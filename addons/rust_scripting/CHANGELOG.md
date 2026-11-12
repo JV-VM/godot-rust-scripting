@@ -2,7 +2,7 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
-## 0.1.10-rc.1 — platform and release-gate candidate
+## 0.1.10-rc.2 — platform and release-gate candidate
 
 - Add guarded GUI/CLI export bundles, successful-hook acknowledgement, parser-error rejection before native staging, interrupted multi-file publication recovery and per-project wrapper ownership. Keep native Godot GUI cancellation explicitly unqualified.
 - Add physical Android ARM64 debug/release, workers and pause/resume campaign; add pinned Windows/macOS native smoke runners with honest partial reports and verified official download hashes.
