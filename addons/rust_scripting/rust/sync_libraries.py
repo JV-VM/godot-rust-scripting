@@ -106,7 +106,17 @@ def synchronize(project: Path) -> dict:
     if auto and (not project_block or not (project_block[0] < auto[0] < auto[1] < project_block[1])):
         raise ValueError('Auto-discovered markers must be inside the project library block')
     without = source if not auto else source[:auto[0]]+source[auto[1]:]
+    original_doc = tomllib.loads(source)
     doc = tomllib.loads(without)
+    # Markers in multiline strings are data, not owned generation regions.
+    # Removing an auto block may only remove complete normal dependency entries.
+    for key in set(original_doc) | set(doc):
+        if key != 'dependencies' and original_doc.get(key) != doc.get(key):
+            raise ValueError('Auto-discovered markers alter user TOML data outside [dependencies]')
+    before_deps=original_doc.get('dependencies',{})
+    for key,value in doc.get('dependencies',{}).items():
+        if key in before_deps and before_deps[key] != value:
+            raise ValueError('Auto-discovered markers cannot rewrite user dependency settings')
     crates = discover(project)
     dependencies = list(resolved_dependencies(manifest, doc))
     names = {alias for _, alias, _, _ in dependencies} | {name for _, _, name, _ in dependencies}

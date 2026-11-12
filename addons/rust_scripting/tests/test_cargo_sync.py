@@ -56,6 +56,14 @@ class CargoSync(unittest.TestCase):
             root,p=self.fixture(directory);text=p.read_text()+sync.AUTO_BEGIN;p.write_text(text)
             with self.assertRaises(ValueError):sync.synchronize(root)
             self.assertEqual(p.read_text(),text)
+    def test_marker_like_text_inside_multiline_string_is_never_modified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root,p=self.fixture(directory)
+            content='[package]\nname="bridge"\nversion="0.1.0"\ndescription="""\n'+sync.PROJECT_BEGIN+sync.AUTO_BEGIN+'User description; not generated data.\n'+sync.AUTO_END+sync.PROJECT_END+'"""\n[dependencies]\n'
+            p.write_text(content)
+            with self.assertRaisesRegex(ValueError,'user TOML data'):sync.synchronize(root)
+            self.assertEqual(p.read_text(),content)
+
     def test_workspace_bridge_isolation_and_user_unlink(self):
         with tempfile.TemporaryDirectory() as directory:
             root,p=self.fixture(directory);crate=self.crate(root,'core','logic')
