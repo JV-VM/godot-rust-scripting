@@ -187,8 +187,20 @@ func _run() -> void:
 		fail("Async action service missing");return
 	# Normal plugin processing stays enabled: real scanning, LSP polling and UI work.
 	plugin.set("_build_pending",false)
+	# Plain text sorts before Rust. Its CodeEdit must never be paired with a Script.
+	var script_editor := get_editor_interface().get_script_editor()
+	for menu in script_editor.find_children("*","MenuButton",true,false):
+		if menu.text=="File":menu.get_popup().id_pressed.emit(2) # pinned FILE_MENU_OPEN
+	for dialog in script_editor.find_children("*","EditorFileDialog",true,false):
+		dialog.file_selected.emit("res://000_notes.txt")
+		dialog.hide()
+	for i in range(5):await frame()
 	var edit := await open(PATH)
 	original=edit.text
+	var mapped: Dictionary=actions.documents()
+	if script_editor.get_open_script_editors().size()<=script_editor.get_open_scripts().size() or mapped.get(PATH,{}).get("source","")!=original:
+		fail("Plain-text tab confused Rust document identities");return
+	metrics["mixed_text_tabs"] = true
 	await warm(edit)
 	point(edit,"contract_target")
 	var hover := await request("hover")

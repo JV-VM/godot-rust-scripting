@@ -1299,27 +1299,22 @@ func _refresh_analyzer() -> void:
 
 
 func _sync_open_rust_buffers() -> void:
-	var script_editor := get_editor_interface().get_script_editor()
-	var scripts := script_editor.get_open_scripts()
-	var editors := script_editor.get_open_script_editors()
+	var documents: Dictionary = _editor_actions.documents()
+	if not _editor_actions.documents_available:
+		return
 	var open_paths := {}
 	var open_sources := {}
-	for index in range(mini(scripts.size(), editors.size())):
-		var script: Script = scripts[index]
-		if script == null or not String(script.resource_path).ends_with(".rs"):
-			continue
-		var code_edit: CodeEdit = editors[index].get_base_editor() as CodeEdit
-		if code_edit != null:
-			var path := String(script.resource_path)
-			open_paths[path] = true
-			var source := code_edit.text
-			open_sources[path] = source
-			var fingerprint := [code_edit.get_instance_id(), source.length(), hash(source)]
-			if _synced_buffers.get(path, []) != fingerprint:
-				var accepted: Variant = _analyzer_language.call("analyzer_sync", path, source)
-				# Older editor binaries return null; a full new queue returns false.
-				if typeof(accepted) != TYPE_BOOL or accepted:
-					_synced_buffers[path] = fingerprint
+	for path in documents:
+		var code_edit: CodeEdit = documents[path].editor
+		open_paths[path] = true
+		var source := code_edit.text
+		open_sources[path] = source
+		var fingerprint := [code_edit.get_instance_id(), source.length(), hash(source)]
+		if _synced_buffers.get(path, []) != fingerprint:
+			var accepted: Variant = _analyzer_language.call("analyzer_sync", path, source)
+			# Older editor binaries return null; a full new queue returns false.
+			if typeof(accepted) != TYPE_BOOL or accepted:
+				_synced_buffers[path] = fingerprint
 	for path in _synced_buffers.keys():
 		if not open_paths.has(path):
 			_synced_buffers.erase(path)

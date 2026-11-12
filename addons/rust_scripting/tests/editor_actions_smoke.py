@@ -49,6 +49,7 @@ def main():
         fixture.write('rust_domain/utility/src/lib.rs','pub fn independent()->usize{17}\n')
         fixture.write('second_core/Cargo.toml','[package]\nname="second_core"\nversion="0.1.0"\nedition="2021"\n')
         fixture.write('second_core/src/lib.rs','pub fn second()->usize{19}\n')
+        fixture.write('000_notes.txt','ordinary text must not become Rust source\n')
         fixture.write('scratch.rs','pub fn scratch()->usize{0}\n')
         fixture.write('icon_scene.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://adapter.rs" id="1"]\n[node name="IconNode3D" type="Node3D"]\nscript=ExtResource("1")\n[connection signal="ready" from="." to="." method="on_ready_signal"]\n')
         fixture.build();fixture.editor_probe((ADDON/'tests/editor_actions_probe.gd').read_text())

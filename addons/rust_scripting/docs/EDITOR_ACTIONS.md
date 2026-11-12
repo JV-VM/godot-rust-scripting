@@ -30,6 +30,8 @@ The worker overlays original author sources onto generated Cargo mirrors before 
 
 Only project-contained user `.rs` files are eligible. Generated add-on internals, traversal and symlink escapes are rejected. LSP document versions are checked where supplied. File create/rename/delete resource operations are explicitly unsupported; text edits are supported. Moving files/UID identity and general Cargo dependency automation remain separate F05/F06 work.
 
+Plain-text tabs are excluded before pairing native script editors with Script resources; a mismatch rejects the operation instead of associating another tab's text with a Rust path. The rendered/headless probes keep an alphabetically earlier text tab open throughout the action suite.
+
 Ranges use LSP UTF-16 units and preserve non-BMP Unicode. Half-surrogate positions and invalid ranges fail. A closed CRLF file is checked against its raw snapshot before opening; Godot CodeEdit normalizes it to LF, so the newly opened buffer is compared using that documented normalization. Saving follows Godot's newline behavior. The required first-line `// godot-rust-script` marker is protected. The plug-in does not directly rewrite files during rename/quick-fix application.
 
 Grouped undo/redo validates every buffer and native history state. If history diverges, the operation refuses destructive restoration; it never reconstructs a user's edits by blindly rewriting saved files. Files remain unsaved until the user saves through Godot.

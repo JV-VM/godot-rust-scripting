@@ -7,6 +7,7 @@ This log describes changes to the installable Rust Scripting add-on. Release can
 - Establish the independent plug-in repository, a pinned release profile and hash-verified durable upgrade baselines. Keep both archives source-only and game-independent.
 - Inventory the pinned engine virtual methods and ScriptInstance ABI, including explicit no-ops, feature gaps, verification plans and ownership; require matrix drift checks.
 - Replace production synchronous definition/hover/references/rename/quick-fix hooks with bounded, cancellable ticket-based actions and cached compatibility hooks. Coalesce open buffers, retry indexing/content-modified responses and retire analyzer clients without UI joins.
+- Exclude ordinary TextFile tabs from script/editor identity pairing; refuse ambiguous associations rather than synchronizing or editing another file.
 - Validate authored-source snapshots, UTF-16 ranges, paths, versions and marker integrity before multi-buffer preview/apply. Integrate grouped native undo/redo and actual keyboard shortcuts; write only on Save All.
 - Format unsaved text in a bounded background rustfmt operation using its Cargo/workspace edition. Match editor icon sizes while preserving native Scene tree node icons.
 - Add headless and rendered X11 action campaigns, source-bound UI latency/heartbeat gates, native template/signal/symbol paths and formatter/baseline/matrix regressions. Existing native-update, debugger, experimental batching and platform limits remain explicit.

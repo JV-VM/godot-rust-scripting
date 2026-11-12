@@ -13,6 +13,7 @@ var _hover: PopupPanel
 var _hover_text: RichTextLabel
 var last_response := {}
 var _tracked_path := ""
+var documents_available := true
 
 func setup(host: EditorPlugin) -> void:
 	_host = weakref(host)
@@ -30,9 +31,14 @@ func host() -> EditorPlugin:
 func documents() -> Dictionary:
 	var script_editor := host().get_editor_interface().get_script_editor()
 	var scripts := script_editor.get_open_scripts()
-	var editors := script_editor.get_open_script_editors()
+	# get_open_scripts excludes TextFile tabs; the editor list includes them.
+	# Filter by the pinned engine's concrete script editor before pairing.
+	var editors := script_editor.get_open_script_editors().filter(func(editor): return editor.is_class("ScriptTextEditor"))
+	documents_available = scripts.size() == editors.size()
+	if not documents_available:
+		return {}
 	var result := {}
-	for index in range(mini(scripts.size(), editors.size())):
+	for index in range(scripts.size()):
 		if scripts[index] != null and String(scripts[index].resource_path).ends_with(".rs"):
 			var edit: CodeEdit = editors[index].get_base_editor() as CodeEdit
 			if edit != null:
@@ -76,6 +82,9 @@ func start(kind: String, argument := "", supplied := {}) -> int:
 		return 0
 	cancel()
 	var sources := buffers()
+	if not documents_available:
+		host()._set_status("Rust action rejected: open script/editor identities could not be matched safely.")
+		return 0
 	language.call("analyzer_open_buffers", JSON.stringify(sources))
 	var id := int(language.call("analyzer_request", kind, data.path, data.code, argument, JSON.stringify(sources)))
 	if id == 0:
@@ -209,6 +218,10 @@ func apply_edits(edits: Array, expected: Dictionary, title: String) -> void:
 			groups[path] = []
 		groups[path].append(edit)
 	var docs := documents()
+	if not documents_available:
+		host()._set_status("Rust edit rejected: editor buffer identities are ambiguous.")
+		_applying = false
+		return
 	var opened_now := {}
 	# Validate all known buffers and disk sources before opening any new editor.
 	for path in groups:

@@ -67,6 +67,7 @@
     "native_node_icon",
     "existing_signal_connection",
     "semantic_tokens",
-    "templates"
+    "templates",
+    "mixed_text_tabs"
   ]
 }
