@@ -30,7 +30,7 @@ pub struct Script {#[export] data:Option<Gd<godot::classes::Resource>>,#[export]
 #[crate::rust_script(fields)]
 impl Script {#[constructor] fn initialize(&mut self,#[default(5)] count:i64){self.count=count;}}
 '''
-PROBE = '''extends SceneTree
+PROBE = r'''extends SceneTree
 var failed:=false
 func check(ok:bool,message:String)->bool:
  if not ok:failed=true;push_error(message)
@@ -103,6 +103,15 @@ func run():
  check(response.status=="ready" and response.get("script")==script,"async main handoff preserves cached Script identity")
  ticket=language.request_source("res://data.rs")
  check(language.cancel_source(ticket) and language.poll_source(ticket).status=="cancelled","source cancellation")
+ var saved_source:String=script.source_code
+ script.source_code=saved_source+"\n// unsaved source must survive a background read\n"
+ ticket=language.request_source("res://data.rs")
+ for i in range(600):
+  response=language.poll_source(ticket)
+  if response.status!="pending":break
+  await process_frame
+ check(response.status=="error" and script.source_code.ends_with("// unsaved source must survive a background read\n"),"async loading preserves conflicting unsaved/cached source")
+ script.source_code=saved_source
  ticket=language.request_source("res://cold.rs")
  for i in range(600):
   response=language.poll_source(ticket)
@@ -156,7 +165,7 @@ def main():
    binary=f.export(runner)
    output=f.run('release',[str(binary),'--headless'])
    if 'PERSISTENCE_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-6000:])
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-constructors','tres','res','tscn','scn','PackedScene','duplicate','local-to-scene','typed-nested-containers','shared-identity','cycle-release','source-handoff','cancellation'],'limits':['cyclic-resource-persistence: pinned native saver drops the back reference in both GDScript and Rust'],'export':a.export})
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-constructors','tres','res','tscn','scn','PackedScene','duplicate','local-to-scene','typed-nested-containers','shared-identity','cycle-release','source-handoff','cancellation','cached-source-preserved'],'limits':['cyclic-resource-persistence: pinned native saver drops the back reference in both GDScript and Rust'],'export':a.export})
   print('Native persistence PASS')
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','error':str(error)});raise
 if __name__=='__main__':main()

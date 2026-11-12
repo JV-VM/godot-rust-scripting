@@ -129,7 +129,7 @@ def generate():
       ('typed-authoring','implemented','F03','Typed fields/methods/defaults/signals/constants/constructors and checked owner injection; legacy traits retained. Type errors retain author-source line/script-map correspondence.'),
       ('signal-futures','implemented','F04','Main-thread weak-provider signal future with emission/freed/cancel/owner-shutdown cleanup; no live Gd crosses workers.'),
       ('inert-editor-storage','implemented','F05','Non-tool/placeholder field storage avoids user getters/setters/constructors; metadata/default/conversion providers must be pure.'),
-      ('async-source-handoff','implemented','F05','Bounded, cancellable Godot worker I/O returns owned UTF-8. Main materializes/updates cached source identity; native object creation is separate.'),
+      ('async-source-handoff','implemented','F05','Bounded, cancellable Godot worker I/O returns owned UTF-8. Main materializes cold source or reuses matching cached identity; conflicting source is rejected and native object creation is separate.'),
       ('cyclic-resource-persistence','blocked','F05','Paired native GDScript/Rust probe confirms dropped back-reference in text and binary Resource saving on Godot 4.7.2. Explicit link reconstruction or qualified engine fix required.'),
       ('safe-workspace-edits','implemented','F02','Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Buffers are saved through Save All; resource create/rename/delete commands are rejected.'),
       ('async-editor-actions','implemented','F02','Ticket/poll/cancel for definition, hover, references, rename and code actions; bounded retry of ContentModified and nonblocking analyzer restart.'),

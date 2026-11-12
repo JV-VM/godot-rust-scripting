@@ -143,12 +143,18 @@ pub(crate) fn poll(id: i64) -> VarDictionary {
             let script = if let Some(resource) =
                 ResourceLoader::singleton().get_cached_ref(job.path.as_str())
             {
-                let Ok(mut script) = resource.try_cast::<crate::script::RustScript>() else {
+                let Ok(script) = resource.try_cast::<crate::script::RustScript>() else {
                     return response("error", "Cached resource has another type");
                 };
-                script
-                    .bind_mut()
-                    .set_source_code(snapshot.source.as_str().into());
+                // Respect cached identity and unsaved editor source. A background
+                // read must not silently overwrite a live Script or refresh its
+                // behavior; the caller must explicitly save/reload conflicting text.
+                if script.bind().get_source_code().to_string() != snapshot.source {
+                    return response(
+                        "error",
+                        "Cached Rust source differs from disk; save or explicitly reload before requesting again",
+                    );
+                }
                 script
             } else {
                 let mut script =

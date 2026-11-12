@@ -60961,7 +60961,7 @@
       "id": "feature.async-source-handoff",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F05",
-      "note": "Bounded, cancellable Godot worker I/O returns owned UTF-8. Main materializes/updates cached source identity; native object creation is separate.",
+      "note": "Bounded, cancellable Godot worker I/O returns owned UTF-8. Main materializes cold source or reuses matching cached identity; conflicting source is rejected and native object creation is separate.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
