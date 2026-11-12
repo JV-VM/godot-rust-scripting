@@ -1,0 +1,5 @@
+//! Ordinary Rust module. Add this file to a Cargo module tree before using it.
+
+pub fn example(value: i32) -> i32 {
+    value
+}

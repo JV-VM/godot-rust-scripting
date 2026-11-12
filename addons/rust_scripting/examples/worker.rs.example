@@ -1,0 +1,59 @@
+// godot-rust-script
+// godot-rust-base: Node
+use std::time::Instant;
+
+use godot::classes::Object;
+use godot::prelude::*;
+use crate::bridge::RustNodeScript;
+use crate::tasks::{ParallelMap, parallel_map};
+
+#[derive(Default)]
+pub struct Script {
+    pending: Option<ParallelMap<u64>>,
+    expected: Vec<u64>,
+    serial_ms: f64,
+    started: Option<Instant>,
+}
+
+fn calculate(seed: u64) -> u64 {
+    let mut value = seed;
+    for _ in 0..200_000 {
+        value = value.wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+    }
+    value
+}
+
+impl RustNodeScript for Script {
+    fn ready(&mut self, _owner: &mut Gd<Object>) {
+        let inputs: Vec<u64> = (0..12).collect();
+        let serial_start = Instant::now();
+        self.expected = inputs.iter().copied().map(calculate).collect();
+        self.serial_ms = serial_start.elapsed().as_secs_f64() * 1000.0;
+        self.started = Some(Instant::now());
+        match parallel_map(inputs, 0, calculate) {
+            Ok(task) => self.pending = Some(task),
+            Err(error) => { godot_error!("Worker submission failed: {:?}", error); }
+        }
+    }
+
+    fn process(&mut self, _owner: &mut Gd<Object>, _delta: f64) {
+        let result = match self.pending.as_mut() {
+            Some(task) => task.try_take(),
+            None => return,
+        };
+        match result {
+            Ok(Some(values)) => {
+                let pool_ms = self.started.take().unwrap().elapsed().as_secs_f64() * 1000.0;
+                godot_print!("Rust worker example: equal={} serial={:.2} ms pool={:.2} ms",
+                    values == self.expected, self.serial_ms, pool_ms);
+                self.pending = None;
+            }
+            Ok(None) => {}
+            Err(error) => {
+                godot_error!("Worker task failed: {:?}", error);
+                self.pending = None;
+            }
+        }
+    }
+}

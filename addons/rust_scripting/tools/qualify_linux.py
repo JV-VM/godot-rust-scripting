@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Run the complete, fail-closed Linux qualification against a frozen source package."""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ADDON=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ADDON/'tests'))
+from qualification_common import Fixture, write_json
+from qualification_display import virtual_display
+from release_evidence import audit_archive, evaluate
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',required=True,type=Path)
+    parser.add_argument('--previous-install-zip',required=True,type=Path)
+    parser.add_argument('--xvfb',help='Optional Xvfb binary; an isolated display is always created')
+    args=parser.parse_args()
+    if args.output.resolve().is_relative_to(ADDON.parents[1]):parser.error('evidence must be outside the source project')
+    if not os.environ.get('GODOT_EXPORT_RELEASE_TEMPLATE'):parser.error('release template is required')
+    if not args.previous_install_zip.is_file():parser.error('previous release ZIP missing')
+    root=args.output.resolve();root.mkdir(parents=True,exist_ok=False)
+    fixture=None;reports={};audits=[]
+    try:
+        fixture=Fixture(root/'runner')
+        source=next((fixture.root/'dist').glob('godot-rust-scripting-v*/addons/rust_scripting'))
+        policy=json.loads((source/'ci/linux-release-policy.json').read_text())
+        for path in (fixture.root/'dist').glob('*.zip'):
+            result=audit_archive(path);audits.append(result)
+            if result['status']!='pass':raise RuntimeError(str(result['errors']))
+        if audit_archive(args.previous_install_zip)['status']!='pass':raise RuntimeError('Previous release archive failed audit')
+        package_sha=fixture.provenance['archive_sha256']
+        baseline={'sha256':hashlib.sha256(args.previous_install_zip.read_bytes()).hexdigest()}
+        sidecar=args.previous_install_zip.with_suffix('.provenance.json')
+        if sidecar.is_file():baseline['origin']=json.loads(sidecar.read_text())
+        write_json(root/'previous-baseline.json',baseline)
+        fixture.build()
+        def execute(name, script, extra=(), env=None, timeout=1200):
+            print('QUALIFICATION',name,flush=True)
+            return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
+        # Block 1: repeated runtime behavior and real shutdown in debug/release.
+        execute('runtime-campaign','runtime_campaign.py',['--output',root/'runtime','--iterations',policy['runtime_iterations'],'--repetitions',policy['runtime_repetitions']])
+        reports['runtime']=json.loads((root/'runtime/result.json').read_text())
+        # Block 2: the same editor workload in headless and rendered X11 modes.
+        common=['--files',policy['editor_files'],'--samples',policy['editor_samples_per_kind'],
+                '--burst',policy['editor_burst'],'--recoveries',policy['editor_recoveries']]
+        execute('editor-headless','editor_scale.py',['--output',root/'editor-headless',*common])
+        reports['editor-headless']=json.loads((root/'editor-headless/result.json').read_text())
+        with virtual_display(root,args.xvfb) as display:
+            env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
+            execute('editor-x11','editor_scale.py',['--output',root/'editor-x11',*common,'--gui'],env=env)
+        reports['editor-x11']=json.loads((root/'editor-x11/result.json').read_text())
+        # Block 3: both archives, a genuine older installation, abrupt kill and
+        # the existing contract regressions remain mandatory release evidence.
+        execute('package-campaign','package_campaign.py',['--output',root/'packages','--previous-install-zip',args.previous_install_zip.resolve(),'--repetitions',policy['install_repetitions_per_zip']])
+        reports['packages']=json.loads((root/'packages/result.json').read_text())
+        checks={}
+        fixture.run('rust-unit',['cargo','test','--locked','--manifest-path',str(fixture.addon/'rust/Cargo.toml'),'--lib'])
+        checks['rust-unit']='pass'
+        fixture.run('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
+        checks['instrumentation']='pass'
+        cases=[('export-gate','test_export_gate.py',None),('transactions','test_transactions.py',None),
+               ('release-gate-tests','test_release_evidence.py',None),
+               ('analyzer','analyzer_smoke.py','RUST_ANALYZER_TEST_DIR'),
+               ('inspector-debugger','editor_integration_smoke.py','RUST_EDITOR_INTEGRATION_DIR'),
+               ('runtime-contract','runtime_contract_smoke.py','RUST_RUNTIME_CONTRACT_DIR'),
+               ('reliability','reliability_smoke.py','RUST_RELIABILITY_TEST_DIR'),
+               ('portable','portable_smoke.py','RUST_PORTABLE_TEST_DIR'),
+               ('contracts','contracts_smoke.py','RUST_CONTRACT_TEST_DIR'),
+               ('batch','batch_semantics_smoke.py',None),('clean-install','clean_install_smoke.py',None)]
+        for name,script,key in cases:
+            env={**fixture.env,'CARGO_NET_OFFLINE':'true'}
+            if key:env[key]=str(root/('regression-'+name))
+            execute(name,script,env=env)
+            checks[name]='pass'
+        reports['regression']={'status':'pass','provenance':fixture.provenance,'checks':checks}
+        write_json(root/'regression-result.json',reports['regression'])
+        result=evaluate(policy,package_sha,reports)
+        result.update(archives=audits,previous_baseline=baseline,source_sha=os.environ.get('GITHUB_SHA','local-working-tree'),
+                      reports={key:str((root/key/'result.json').relative_to(root)) for key in reports if key!='regression'})
+        write_json(root/'qualification.json',result)
+        print(json.dumps(result,indent=2),flush=True)
+        if result['status']!='qualified':raise SystemExit(1)
+    except Exception as error:
+        write_json(root/'qualification.json',{'status':'blocked','error':str(error),'completed_reports':list(reports),'archives':audits})
+        raise
+
+if __name__=='__main__':main()

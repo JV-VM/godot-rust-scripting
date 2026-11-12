@@ -1,0 +1,93 @@
+# Changelog
+
+This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
+
+## 0.1.7-rc.5 — Linux qualification candidate
+
+- Keep completion/signature replies across slow workspace startup, publish only for the matching text/caret and bound/cancel pending requests. Retain diagnostic protocol errors and distinguish indexing from connection.
+- Use a no-SIGPIPE Unix transport for the analyzer's stdin. Killing the analyzer must produce a disconnected state, rather than terminate the Godot host. Other platforms retain their pipe transport.
+- Release the accessible language borrow during frame reaping and shutdown, allowing Godot to reenter its debugger while worker failures are reported.
+- Add repeated debug/release lifecycle, reentrancy, async-scope, worker invalidation, panic recovery and shutdown campaigns; add actual CodeEdit scaling, memory, coalescing and analyzer-crash/restart tests.
+- Add source-bound Linux release evidence, package/link/path audits, both ZIP bootstrap paths, previous-version upgrade and interrupted-build recovery. The gate requires rendered X11 and headless editor evidence and the existing complete regression suite.
+- Exclude per-install generation tokens from source copies and reject them in release audits. Canonicalize receipt JSON so filesystem traversal order cannot change the source ZIP hash; retain previous-artifact provenance with qualification evidence.
+- Separate navigation startup readiness from completion readiness in the live analyzer regression; explicitly suspend/resume its owned server to verify bounded navigation timeout and recovery. Document the remaining synchronous navigation limitation.
+- Pin the validation dependency graph as an input. Qualification never overwrites a user project's dependency policy, enables batching by default or claims native hot replacement.
+
+## 0.1.7-rc.4 — dynamic Inspector and debugger candidate
+
+- Add owned dynamic property lists, schema-revision/explicit notifications, native revert (including nil), native property validation and shared usage-aware storage/snapshots.
+- Refresh metadata after behavior leases, coalesce nested notifications and retain the previous cache after a provider panic. Most-derived declarations own inherited field access/defaults.
+- Supply inherited source frames, native notification/class callback state and explicit helper scope/local capture. Preserve caught failure text/stacks without retaining native objects or attributing later errors to an old stack.
+- Correct step-out depth for frames active before the pause; preserve async poll and worker-submission error origins without native debugger access from workers.
+- Add independent Inspector/UndoRedo, scene/Resource/GDScript round-trip, metadata recovery, batching and real TCP breakpoint/stepping tests. Linux evidence does not establish cross-platform production readiness.
+
+## 0.1.7-rc.3 — runtime safety and native callbacks candidate
+
+- Preserve method/property metadata through reentrancy, queue typed property writes, add opt-in pre-callback property snapshots and contain setter panics.
+- Add weak script-generation owner tokens, owner-bound worker results, cooperative cancellation, nonblocking handle destruction and terminal ParallelMap failures/cancellation. Shutdown still joins native jobs.
+- Reject script-instance access on scene subthreads; use main-thread adapters and owned-data WorkerThreadPool computations. Require panic=unwind for containment.
+- Add typed CanvasItem, Control, RigidBody2D/3D, Node warning, Resource local-scene and CollisionObject2D/3D callbacks, native-base validation and typed reflection.
+- Fix debugger instrumentation introducing self borrows inside valid mutable-field scopes; automatic checkpoints are line-only and skip worker threads.
+- Add independent-project debug/release runtime contracts, native-event evidence, shutdown proof and compile-failure safety probes. Full callback coverage/platform qualification remain pending.
+
+## 0.1.7-rc.2 — startup and installation safety candidate
+
+- Added a native headless editor documentation barrier, tested with cold --quit/--import sessions even when the GDScript dock plugin is disabled. The upstream engine defect remains distinct from this tested containment.
+- Unified Build Rust/Build Editor/native rollback under one compile/validation/promotion lock, with a shared-cache artifact lock when configured.
+- Validate native candidates in an isolated Godot process before journaled promotion of the library, version stamp, descriptor and history; recover interruptions and retain archives after restoration failures.
+- Added receipt-based source upgrades with conflict detection, custom Cargo/user-file preservation, a full previous-installation copy and interrupted directory-swap recovery. Legacy upgrades require an extracted baseline.
+- Added failure/death injection tests and independent-project startup/upgrade/native-rollback checks. Native rollback rejects a different/unknown plugin version.
+
+## 0.1.7-rc.1 — portable scripting candidate
+
+- Added bounded reentrant lifecycle/input/notification delivery after the active Rust callback and explicit rejection of nested synchronous Rust calls. Native Godot method fallback remains available.
+- Fixed zero-reference RefCounted objects remaining in ObjectDB; the binding now allows Godot to destroy them. Failed constructors are checked for actual destruction by instance ID.
+- Added Script resource `instantiate(arguments)`, one-shot parameterized initialization and `invoke_static(method, arguments)` with type/arity/default validation. These are explicit add-on APIs, not automatic GDScript static syntax.
+- Added independent-project safety/factory tests and two-process ENet RPC validation with typed payloads, local execution, authority rejection and disconnect.
+- Pinned godot bindings to 0.5.5 and included a pinned-toolchain Linux CI workflow in generated standalone repositories. Remote CI execution and other platform validation remain pending.
+
+## Unreleased
+
+- Added tree lifecycle, input and notification callbacks, preserving editor execution restrictions and inheritance ordering.
+- Added Inspector PropertyInfo overrides, typed return/signal metadata, trailing method defaults, constants and RPC configuration hooks. Native instance default metadata remains empty to avoid a Godot 4.7 ABI crash; resource metadata and call dispatch expose/apply defaults.
+- Added AsyncScope for main-thread signal/timer futures with behavior-owned cancellation and extension shutdown cleanup.
+- Fixed debugger instrumentation accidentally capturing self inside static futures and closures; added checkpoints for the new synchronous callbacks.
+- Added an isolated language-contract regression and optional standalone Linux release validation.
+
+
+- Added the `RustObjectScript` contract, compatible `RustNodeScript` alias, and Resource/RefCounted templates in the Rust Tools menu. Invalid Godot base classes and node callbacks on non-node objects are rejected.
+- Added explicit target builds and staging for desktop, Android arm64/x86_64 and iOS arm64, plus a prerequisite-gated CLI export wrapper. Mobile device support remains unvalidated.
+- Added regressions for object lifetime, methods, Resource persistence, exported PCK loading, staging failures and the export prerequisite gate.
+- Corrected README links to the bundled documentation.
+
+
+- Prevented non-tool scripts and placeholders from executing callbacks/custom methods in the editor, including after source refresh and late script attachment. This fixes repeated gameplay InputMap errors while editing scenes; Inspector property access remains available.
+- Preserved Godot processing flags under batching so `set_process(false)` and `set_physics_process(false)` stop the corresponding Rust behavior. Godot still enters each enabled script instance with a no-op callback; previous batching benchmarks must be rerun.
+- Restored extracted behavior and the batch schedule after callback panics; batched panicking entries stop dispatching until a source revision refreshes them.
+- Refreshed batched behavior and callback metadata when a script source revision changes, without waiting for a direct script method call.
+- Added disposable batch semantics tests for processing flags, panic recovery and revision refresh.
+- Made batching opt-in after current debug and release benchmarks found it slower than per-node dispatch for minimal callbacks.
+- Deferred GDExtension activation on fresh Python installs until the EditorPlugin has loaded. Rebuilding an existing installation retains its descriptor.
+- Kept headless bootstrap from starting a GUI editor during an automatic restart.
+- Serialized `build_editor.py` compilation and staging for each installation, with an explicit wait message for concurrent builds.
+- Added a pinned Linux clean-install smoke test covering both initial scans, concurrent helper builds, a recoverable Cargo failure, plugin activation, and an active-extension restart.
+- Added [P0–P5 reliability gates](docs/RELIABILITY_PLAN.md). The immediate headless exit abort with an already active GDExtension remains open.
+
+## 0.1.6 — 2026-10-27
+
+- Added a manual upgrade guide for projects with an existing add-on and project-specific Cargo dependencies.
+- Added troubleshooting for first builds, crate downloads, linker failures, Asset Store DNS, ZIP conflicts, and native editor restarts.
+- Updated benchmark reproduction commands to refer to a selected current install ZIP instead of a historical release filename.
+- No runtime or editor feature changes from 0.1.5.
+
+## 0.1.5 — 2026-10-25
+
+- Build Editor and Build Rust try cached Cargo dependencies offline first and retry online only when the local cache is incomplete.
+- Kept separate source-only ZIPs for Python installation and Godot's ZIP importer.
+
+## 0.1.4 — 2026-10-25
+
+- Reduced periodic editor source scanning through incremental discovery and hash audits.
+- Added a Godot ZIP without a project-root Python installer, avoiding that file conflict during a fresh import.
+
+Earlier preview builds are not retrospectively itemized here. See [performance measurements](docs/PERFORMANCE.md) for the dates and methods behind reported timings.

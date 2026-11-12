@@ -1,0 +1,10 @@
+/rust/target/
+/rust/staged/
+/rust/export/
+/rust/rust_script_debug/target/
+/rust/__pycache__/
+/rust/src/bridge/generated.rs
+/rust/src/bridge/scripts/
+/rust/script_map.json
+/rust/invalid_scripts.json
+*.svg.import

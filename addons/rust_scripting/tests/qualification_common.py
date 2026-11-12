@@ -1,0 +1,87 @@
+"""Disposable, source-only qualification fixtures and durable process evidence."""
+from __future__ import annotations
+import json
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+ADDON = Path(__file__).resolve().parents[1]
+
+
+def write_json(path: Path, value: dict) -> None:
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+class Fixture:
+    def __init__(self, root: Path):
+        self.root = root.resolve()
+        self.root.mkdir(parents=True, exist_ok=False)
+        self.project = self.root / "unrelated project"
+        self.addon = self.project / "addons/rust_scripting"
+        self.env = {**os.environ, "GODOT_RUST_SCRIPTING_DIST_DIR": str(self.root / "dist")}
+        self.godot = self.env["GODOT_BIN"]
+        self.commands = []
+        self.run("package", [sys.executable, str(ADDON / "tools/package_rust_plugin.py")])
+        source = next((self.root / "dist").glob("godot-rust-scripting-v*/addons/rust_scripting"))
+        archive = next((self.root / "dist").glob("*-godot.zip"))
+        self.provenance = {"archive_sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
+                           "godot":subprocess.check_output([self.godot,"--version"],text=True).strip(),
+                           "rust":subprocess.check_output(["rustc","--version"],text=True).strip()}
+        write_json(self.root / "fixture.json", self.provenance)
+        shutil.copytree(source, self.addon)
+        shutil.copyfile(self.addon / "ci/validation.Cargo.lock", self.addon / "rust/Cargo.lock")
+        self.config = 'config_version=5\n[application]\nconfig/name="Rust qualification fixture"\n'
+        self.write("project.godot", self.config)
+
+    def write(self, path: str, source: str) -> None:
+        target = self.project / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(source)
+
+    def run(self, name: str, args: list[str], timeout: int = 240, env: dict | None = None) -> str:
+        started = time.monotonic()
+        log = self.root / (name + ".log")
+        record = {"name": name, "command": args, "log": log.name}
+        with log.open("w") as output:
+            process = subprocess.Popen(args, env=env or self.env, stdout=output,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                record["exit"] = process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+                record.update(exit=process.returncode, timeout=True)
+        record["seconds"] = round(time.monotonic() - started, 3)
+        self.commands.append(record)
+        write_json(self.root / "commands.json", {"commands": self.commands})
+        text = log.read_text(errors="replace")
+        if record["exit"]:
+            raise RuntimeError(f"{name}: exit {record['exit']}\n{text[-5000:]}")
+        return text
+
+    def build(self) -> None:
+        self.run("build", [sys.executable, str(self.addon / "rust/build_editor.py")])
+        shutil.copyfile(self.addon / "rust_scripting.gdextension.template",
+                        self.addon / "rust_scripting.gdextension")
+        self.run("import", [self.godot, "--headless", "--editor", "--path", str(self.project), "--import"])
+
+    def editor_probe(self, source: str) -> None:
+        self.write("addons/qualification_probe/plugin.gd", source)
+        self.write("addons/qualification_probe/plugin.cfg", '[plugin]\nname="Qualification Probe"\nscript="plugin.gd"\n')
+        self.write("project.godot", self.config + '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg", "res://addons/qualification_probe/plugin.cfg")\n')
+
+    def export(self, runner: str) -> Path:
+        self.write("runner.gd", runner)
+        self.write("main.tscn", '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://runner.gd" id="1"]\n[node name="Qualification" type="Node"]\nscript=ExtResource("1")\n')
+        self.write("project.godot", self.config + 'run/main_scene="res://main.tscn"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
+        self.write("export_presets.cfg", '[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+self.env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
+        binary = self.root / "export/game.x86_64"
+        self.run("export", [sys.executable, str(self.addon / "tools/export_game.py"), "--godot", self.godot,
+                            "--project", str(self.project), "--os", "linux", "--arch", "x86_64",
+                            "--preset", "Linux", "--output", str(binary)], timeout=600)
+        return binary

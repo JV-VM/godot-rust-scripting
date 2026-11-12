@@ -1,0 +1,28 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = "4.7"
+reloadable = false
+
+[libraries]
+linux.debug.x86_64 = "res://addons/rust_scripting/rust/staged/debug/libgodot_rust_scripting.so"
+linux.debug.arm64 = "res://addons/rust_scripting/rust/staged/debug/libgodot_rust_scripting.so"
+linux.release.x86_64 = "res://addons/rust_scripting/rust/export/linux/x86_64/release/libgodot_rust_scripting.so"
+linux.release.arm64 = "res://addons/rust_scripting/rust/export/linux/arm64/release/libgodot_rust_scripting.so"
+windows.debug.x86_64 = "res://addons/rust_scripting/rust/staged/debug/godot_rust_scripting.dll"
+windows.debug.arm64 = "res://addons/rust_scripting/rust/staged/debug/godot_rust_scripting.dll"
+windows.release.x86_64 = "res://addons/rust_scripting/rust/export/windows/x86_64/release/godot_rust_scripting.dll"
+windows.release.arm64 = "res://addons/rust_scripting/rust/export/windows/arm64/release/godot_rust_scripting.dll"
+macos.debug.x86_64 = "res://addons/rust_scripting/rust/staged/debug/libgodot_rust_scripting.dylib"
+macos.debug.arm64 = "res://addons/rust_scripting/rust/staged/debug/libgodot_rust_scripting.dylib"
+macos.release.x86_64 = "res://addons/rust_scripting/rust/export/macos/x86_64/release/libgodot_rust_scripting.dylib"
+macos.release.arm64 = "res://addons/rust_scripting/rust/export/macos/arm64/release/libgodot_rust_scripting.dylib"
+android.debug.arm64 = "res://addons/rust_scripting/rust/export/android/arm64/debug/libgodot_rust_scripting.so"
+android.debug.x86_64 = "res://addons/rust_scripting/rust/export/android/x86_64/debug/libgodot_rust_scripting.so"
+android.release.arm64 = "res://addons/rust_scripting/rust/export/android/arm64/release/libgodot_rust_scripting.so"
+android.release.x86_64 = "res://addons/rust_scripting/rust/export/android/x86_64/release/libgodot_rust_scripting.so"
+ios.debug.arm64 = "res://addons/rust_scripting/rust/export/ios/arm64/debug/godot_rust_scripting.framework"
+ios.release.arm64 = "res://addons/rust_scripting/rust/export/ios/arm64/release/godot_rust_scripting.framework"
+
+[icons]
+RustScript = "res://addons/rust_scripting/gd-rust.svg"
+RustScriptLanguage = "res://addons/rust_scripting/gd-rust.svg"

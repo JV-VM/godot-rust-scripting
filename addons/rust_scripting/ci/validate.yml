@@ -1,0 +1,91 @@
+name: Validate portable Rust scripting
+on:
+  push:
+    paths:
+      - 'addons/rust_scripting/**'
+      - '.github/workflows/validate.yml'
+  pull_request:
+    paths:
+      - 'addons/rust_scripting/**'
+      - '.github/workflows/validate.yml'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: 4.7.2
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            addons/rust_scripting
+            .github/workflows
+      - name: Install pinned toolchain and runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.99.1 --profile minimal --component rust-analyzer --component rust-src
+          rustup default 1.99.1
+          rustc --version
+          rust-analyzer --version
+          if ! command -v Xvfb >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri
+          fi
+          mkdir -p "$RUNNER_TEMP/godot"
+          curl --retry 3 --retry-all-errors -fL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/editor.zip"
+          unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP/godot"
+          curl --retry 3 --retry-all-errors -fL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -jq "$RUNNER_TEMP/templates.tpz" templates/linux_release.x86_64 -d "$RUNNER_TEMP/godot"
+          rm "$RUNNER_TEMP/editor.zip" "$RUNNER_TEMP/templates.tpz"
+          chmod +x "$RUNNER_TEMP/godot/"*
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+          echo "GODOT_EXPORT_RELEASE_TEMPLATE=$RUNNER_TEMP/godot/linux_release.x86_64" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo-target" >> "$GITHUB_ENV"
+          echo "GODOT_RUST_SCRIPTING_DIST_DIR=$RUNNER_TEMP/dist" >> "$GITHUB_ENV"
+      - name: Generate the standalone source distribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmp .github/workflows/validate.yml addons/rust_scripting/ci/validate.yml
+          python3 addons/rust_scripting/tools/package_rust_plugin.py
+          roots=("$GODOT_RUST_SCRIPTING_DIST_DIR"/godot-rust-scripting-v*/)
+          test "${#roots[@]}" -eq 1
+          test -f "${roots[0]}/addons/rust_scripting/rust/Cargo.toml"
+          echo "VALIDATION_SOURCE=${roots[0]}" >> "$GITHUB_ENV"
+      - name: Fetch the reviewed previous candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ env.VALIDATION_SOURCE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          previous_version=$(python3 -c 'import json; print(json.load(open("addons/rust_scripting/ci/linux-release-policy.json"))["previous_version"])')
+          python3 addons/rust_scripting/tools/fetch_previous_candidate.py --version "$previous_version" --output "$RUNNER_TEMP/previous-install.zip"
+      - name: Qualify Linux runtime, editor and source distribution
+        working-directory: ${{ env.VALIDATION_SOURCE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp addons/rust_scripting/ci/validation.Cargo.lock addons/rust_scripting/rust/Cargo.lock
+          cargo fetch --locked --manifest-path addons/rust_scripting/rust/Cargo.toml
+          python3 addons/rust_scripting/tools/qualify_linux.py --output "$RUNNER_TEMP/proof/qualification" --previous-install-zip "$RUNNER_TEMP/previous-install.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: linux-validation-evidence
+          path: |
+            ${{ runner.temp }}/proof/**/*.log
+            ${{ runner.temp }}/proof/**/*.json
+            ${{ runner.temp }}/proof/**/*.pass
+            ${{ runner.temp }}/dist/*.zip
+            ${{ runner.temp }}/dist/*.sha256

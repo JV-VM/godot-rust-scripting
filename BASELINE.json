@@ -1,0 +1,37 @@
+{
+  "archives": [
+    {
+      "archive": "godot-rust-scripting-v0.1.7-rc.5-godot.zip",
+      "entries": 127,
+      "errors": [],
+      "sha256": "d34137902060e757f1a57dfd0130c5713fc6de211730539c7637f56873705991",
+      "status": "pass"
+    },
+    {
+      "archive": "godot-rust-scripting-v0.1.7-rc.5-install.zip",
+      "entries": 128,
+      "errors": [],
+      "sha256": "42f3d405074a31a67aeee33a729d7dd902976bdb294753990d96ab0718ffd46d",
+      "status": "pass"
+    }
+  ],
+  "artifact_id": 13900009878,
+  "branch": "codex/linux-qualification",
+  "ci_url": "https://github.com/JV-VM/TheBloomOfMihseriePatcham/actions/runs/43119920787",
+  "cross_host_archives_identical": true,
+  "evidence_root": "/home/vihkctormartim/godot-rust-scripting-distribution/diagnostics/linux-qualification",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "limits": [
+    "individual processing is default",
+    "batching remains experimental",
+    "native changes require a new game process/editor restart",
+    "navigation can miss during cold indexing; async navigation remains pending",
+    "other platforms unqualified",
+    "no automatic promotion/tag/merge"
+  ],
+  "profile": "godot-4.7.2-linux-x86_64",
+  "rust": "1.99.1",
+  "source_sha": "92a8b51821faf58ef51cf6555272fcd64705b3e1",
+  "status": "qualified-candidate",
+  "version": "0.1.7-rc.5"
+}

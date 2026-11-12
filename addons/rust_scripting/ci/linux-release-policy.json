@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "profile": "godot-4.7.2-linux-x86_64",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "rust_prefix": "rustc 1.99.1 ",
+  "runtime_iterations": 128,
+  "runtime_repetitions": 3,
+  "runtime_profiles": [
+    "debug",
+    "release"
+  ],
+  "runtime_modes": [
+    "individual",
+    "batch"
+  ],
+  "editor_files": 4096,
+  "editor_samples_per_kind": 64,
+  "editor_burst": 512,
+  "editor_recoveries": 3,
+  "editor_displays": [
+    "headless",
+    "x11"
+  ],
+  "max_periodic_scan_p99_ms": 100,
+  "max_completion_call_p99_ms": 100,
+  "max_warm_completion_p99_ms": 2000,
+  "max_diagnostic_p99_ms": 2000,
+  "max_rss_growth_kib": 131072,
+  "install_repetitions_per_zip": 3,
+  "require_previous_release_upgrade": true,
+  "require_full_regression": true,
+  "experimental_features": [
+    "batch_callbacks",
+    "native_behavior_swap",
+    "non_linux_exports"
+  ],
+  "native_updates": "new game process or editor restart",
+  "previous_version": "0.1.7-rc.4",
+  "regression_checks": [
+    "rust-unit",
+    "instrumentation",
+    "export-gate",
+    "transactions",
+    "inspector-debugger",
+    "runtime-contract",
+    "reliability",
+    "portable",
+    "contracts",
+    "batch",
+    "clean-install",
+    "analyzer",
+    "release-gate-tests"
+  ]
+}

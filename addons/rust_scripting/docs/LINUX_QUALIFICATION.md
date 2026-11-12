@@ -1,0 +1,47 @@
+# Linux qualification and release decisions
+
+The gate qualifies a specific source archive for **Linux x86_64, Godot 4.7.2.stable.official.ed1daf0bf and Rust 1.99.1**. The supported default is individual node processing. Resource/RefCounted contracts, owned-data Godot workers, source-only installation and restart-based native updates are included. Passing does not enable native hot reload, imply GDScript parity, qualify other platforms or promote experimental batching.
+
+## Reproduce outside a game project
+
+Python 3.11+, the pinned Rust toolchain with rust-analyzer/rust-src, a matching Godot editor and release template, and Xvfb are required. Tools create their own virtual X11 display and never attach to the user's desktop.
+
+```sh
+GODOT_BIN=/absolute/path/to/godot \
+GODOT_EXPORT_RELEASE_TEMPLATE=/absolute/path/to/linux_release.x86_64 \
+CARGO_TARGET_DIR=/absolute/path/outside/project/cargo-cache \
+python3 addons/rust_scripting/tools/qualify_linux.py \
+  --output /absolute/path/outside/project/new-qualification \
+  --previous-install-zip /absolute/path/to/previous-install.zip
+```
+
+The output directory must be new. The previous ZIP must be the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.7-rc.4. CI retrieves it from a prior successful workflow artifact, recording its commit, workflow URL and archive digest. A missing/expired baseline blocks the gate; it is never replaced with the candidate itself. A new repository can supply the previous archive explicitly. Updating the baseline version or validation lock requires review.
+
+## Mandatory evidence
+
+- **Runtime:** debug and exported release; individual and opt-in batch modes; three independent process repetitions per combination; 128 lifecycle iterations per process. Check ObjectDB identities, live behavior baseline, pending futures, owner-generation cancellation, reentrant snapshot/write ordering, setter/worker panic recovery, pool drain and shutdown join. Expected injected failures must match the diagnostics; other errors fail the campaign.
+- **Editor:** 4,096 Cargo modules; both adapter and pure-Rust buffers; 64 samples per kind; incremental edit/add/rename/remove; 512 cached duplicate and superseding requests; three analyzer process kills and explicit restart recoveries. The rendered test uses real X11/CodeEdit with software rendering. It does not stand in for every manual editor click path.
+- **Packages:** source-only/path/link/dependency audit of both ZIPs, three clean editor bootstraps per archive, a real previous-version upgrade with a custom Cargo library and user file, rejected-upgrade preservation and recovery after killing the helper/compiler process group.
+- **Regressions:** Rust/macro tests, live analyzer, export/transaction gates, Inspector/UndoRedo and TCP debugger, worker/native-class/lifetime contracts, source upgrades, two-process RPC, batching and clean install.
+
+A first headless bootstrap may require one documented restart to load the newly built native language. The next process must expose the language. The test does not silently retry arbitrary failures. Upgrade and interruption tests operate with the editor closed; native files are validated before promotion.
+
+## Measured limits
+
+The canonical values are in the policy JSON. The current guards require periodic scan and initial completion-call p99 at most 100 ms, warm suggestions and diagnostics p99 at most 2,000 ms, no outstanding requests after drain, at most 64 pending requests and 32 cached completion contexts, and at most 128 MiB analyzer RSS growth across the superseding-request burst. These are regression guardrails for shared CI machines, not FPS guarantees or minimum-RAM claims. Initial indexing is reported separately.
+
+Quantiles use nearest-rank samples, with sample counts recorded. A 64-sample p99 is effectively the maximum observed sample; this is not a statistical guarantee about all workloads. RSS is sampled after warm-up and before analyzer restart, so a restart cannot hide burst growth. A complete fresh workspace can have substantial steady-state analyzer memory even when the growth test passes.
+
+Navigation/hover/refactoring still use bounded synchronous calls (650 ms per attempt). A cold server may not answer the first navigation request even after built-in completion becomes available; invoking navigation again after indexing may be necessary. The live regression waits for startup readiness, fails on a wrong target, and deliberately suspends/resumes its own analyzer to verify a bounded miss and subsequent recovery. This is not a guarantee of first-request navigation during cold indexing. Async navigation is a remaining editor improvement.
+
+## Decisions and artifacts
+
+`qualification.json` is `qualified` only when every requirement passes for the same Godot ZIP SHA-256. Missing/failed reports, another archive's report, reduced counts, absent rendered-editor evidence, missing baseline, latency/capacity regressions or incomplete existing regressions produce a nonzero exit and a blocked result. Logs and JSON reports are retained even on failure.
+
+A qualified candidate is eligible for review/promotion within the declared profile. The tool does not publish tags, merge branches or mark unrelated features stable. Release artifacts should retain the source digest, policy, toolchain and CI provenance. The source ZIP remains free of generated bridges, native libraries and user-specific Cargo dependencies; the validation lock is a test fixture rather than the user's project lock.
+
+## Faults caught by the first campaign
+
+The analyzer crash test exposed SIGPIPE when Godot wrote to a dead child stdin pipe. Unix builds now use a UnixStream transport whose writes suppress SIGPIPE without changing process-global signal handling; the background writer also has a bounded write timeout. The failure becomes a disconnected state and can recover through analyzer restart.
+
+Repeated worker failures exposed debugger reentrancy while the language frame held an accessible mutable borrow. Frame reaping and shutdown now use the Godot base guard, allowing error reporting to reenter the language safely. Panic containment restores the extracted behavior, not arbitrary field mutations or engine side effects; use the documented runtime contract.

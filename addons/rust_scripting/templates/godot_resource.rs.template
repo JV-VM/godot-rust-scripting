@@ -1,0 +1,13 @@
+// godot-rust-script
+{{INHERITANCE}}
+use godot::prelude::*;
+use crate::bridge::RustObjectScript;
+
+#[derive(Default)]
+pub struct Script {
+    pub value: i64,
+}
+
+impl RustObjectScript for Script {
+    crate::rust_script_properties!(value: i64);
+}

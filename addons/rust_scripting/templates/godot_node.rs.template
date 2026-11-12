@@ -1,0 +1,14 @@
+// godot-rust-script
+{{INHERITANCE}}
+use godot::prelude::*;
+use godot::classes::Object;
+use crate::bridge::RustNodeScript;
+
+#[derive(Default)]
+pub struct Script;
+
+impl RustNodeScript for Script {
+    fn ready(&mut self, _owner: &mut Gd<Object>) {
+        godot_print!("Rust script ready");
+    }
+}
