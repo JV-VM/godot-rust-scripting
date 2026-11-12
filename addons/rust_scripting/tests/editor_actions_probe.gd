@@ -347,6 +347,30 @@ func _run() -> void:
 	metrics.scenarios.append("nonblocking restart of suspended analyzer")
 	edit=await open("res://adapter.rs")
 	await warm(edit)
+	point(edit,"adapter_value")
+	var adapter_hover := await request("hover")
+	if not "Adapter author documentation" in str(adapter_hover):
+		fail("Adapter hover did not use original author source");return
+	plugin.get("_insight_dialog").hide()
+	point(edit,"adapter_value")
+	var adapter_refs := await request("references")
+	if adapter_refs.get("data",{}).get("locations",[]).size()<2:
+		fail("Adapter references missing");return
+	point(edit,"adapter_value")
+	var adapter_definition := await request("definition")
+	var adapter_locations: Array=adapter_definition.get("data",{}).get("locations",[])
+	if adapter_locations.is_empty() or adapter_locations[0].path!="res://adapter.rs" or int(adapter_locations[0].line)!=edit.text.split("\n").find("fn adapter_value()->i64{42}"):
+		fail("Adapter definition did not map to original source line");return
+	edit=await open("res://adapter.rs");point(edit,"adapter_value")
+	var adapter_before := edit.text
+	var adapter_rename := await request("rename","renamed_adapter_value")
+	plugin.get("_rename_preview").hide()
+	await actions.apply_edits(adapter_rename.data.edits,adapter_rename.data.expected_sources,"adapter rename")
+	if edit.text!=adapter_before.replace("adapter_value","renamed_adapter_value"):
+		fail("Adapter rename changed original source incorrectly");return
+	plugin.get_undo_redo().get_history_undo_redo(0).undo()
+	if edit.text!=adapter_before:
+		fail("Adapter rename undo failed");return
 	edit.text += "\nfn format_me( )-> i32 {42}\n"
 	var before := edit.text
 	started=Time.get_ticks_usec();actions.format_current();metrics.calls_ms.append((Time.get_ticks_usec()-started)/1000.0)

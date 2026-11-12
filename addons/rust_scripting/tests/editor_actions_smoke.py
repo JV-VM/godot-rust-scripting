@@ -16,7 +16,11 @@ impl RustNodeScript for Script{
  fn call_method(&mut self,_owner:&mut Gd<Object>,name:&str,_args:&[&Variant])->Option<Variant>{
   if name=="on_ready_signal"{self.events+=1;Some(Variant::nil())}else{None}
  }
+
 }
+/// Adapter author documentation.
+fn adapter_value()->i64{42}
+fn adapter_use()->i64{let _emoji="🚀";adapter_value()}
 '''
 CORE='''pub mod helper;
 pub mod consumer;
