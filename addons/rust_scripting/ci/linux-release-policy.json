@@ -155,7 +155,9 @@
         "equivalent-gdscript",
         "individual-batch-equivalence",
         "frame-budgets",
-        "worker-equivalence"
+        "worker-equivalence",
+        "completed-frame-count",
+        "early-late-entry"
       ]
     }
   },

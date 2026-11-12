@@ -34,6 +34,7 @@ use crate::bridge::RustNodeScript;
 impl Script {
     #[func] fn configure(&mut self,kind:i64) { self.kind=kind;self.value=1;self.state=0;self.ticks=0; }
     #[func] fn checksum(&self)->i64 { self.value+self.state+self.ticks }
+    #[func] fn frame_count(&self)->i64 { self.ticks }
     #[func] fn start_workers(&mut self,count:i64) {
         self.jobs.clear();self.job_sum=0;
         for i in 0..count {self.jobs.push(crate::tasks::spawn(move||workload_core::calculate(i+1,16384)).unwrap());}
@@ -97,6 +98,7 @@ func poll_workers()->int:
 func configure(which:int):
     kind=which;value=1;state=0;ticks=0
 func checksum()->int:return value+state+ticks
+func frame_count()->int:return ticks
 func _process(_delta:float):
     ticks+=1
     match kind:
@@ -144,7 +146,10 @@ func signal_value(_value):received+=1
 func _initialize():
     Engine.max_fps=0
     ProjectSettings.set_setting("rust_scripting/batch_callbacks",OS.get_environment("WORKLOAD_MODE")=="batch")
-    call_deferred("run")
+    call_deferred("start")
+func start():
+    if OS.get_environment("WORKLOAD_START_PHASE")=="frame":await process_frame
+    await run()
 func run():
     var records=[]
     for language in ["rust","gdscript"]:
@@ -160,14 +165,21 @@ func run():
                     root.add_child(actor);actors.append(actor)
                 var end=End.new();end.state=state;end.process_priority=2147483647;root.add_child(end)
                 var signal_before=received
-                for _i in range(WARMUP+FRAMES):await process_frame
-                # process_frame precedes callbacks: disable markers after the exact sample count.
-                var samples=state.samples.slice(WARMUP)
+                # Count completed End-marker callbacks, not begin-frame signals.
+                # The first coroutine can start before or after the initial frame signal.
+                while state.samples.size()<WARMUP+FRAMES:await process_frame
+                begin.set_process(false);end.set_process(false)
+                for actor in actors:actor.set_process(false)
+                if state.samples.size()!=WARMUP+FRAMES:
+                    push_error("Workload marker completed an unexpected frame count");quit(1);return
+                var samples=state.samples.slice(WARMUP,WARMUP+FRAMES)
                 var checksum=0
                 var positions=0.0
                 for actor in actors:
+                    if actor.call("frame_count")!=WARMUP+FRAMES:
+                        push_error("Workload callback count differs from completed frame markers");quit(1);return
                     checksum+=actor.call("checksum");positions+=actor.position.x
-                records.append({"language":language,"workload":kind,"nodes":count,"samples_us":samples,"checksum":checksum,"positions":positions,"signals":received-signal_before})
+                records.append({"language":language,"workload":kind,"nodes":count,"samples_us":samples,"completed_frames":WARMUP+FRAMES,"checksum":checksum,"positions":positions,"signals":received-signal_before})
                 for actor in actors:actor.free()
                 begin.free();end.free()
                 await process_frame

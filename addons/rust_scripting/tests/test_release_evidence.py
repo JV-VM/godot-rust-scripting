@@ -51,7 +51,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
         if 'workload_repetitions' in policy:
             reports['workloads']['worker_summaries']=[{'samples':120,'p99_us':1} for _ in range(24)]
             reports['workloads'].update(repetitions=3,hardware={'cpu':'fixture-cpu'},records=[
-                {'profile':profile,'language':language,'mode':mode,'workload':kind,'nodes':count,'repeat':repeat,'samples':128,'p99_us':1}
+                {'profile':profile,'language':language,'mode':mode,'workload':kind,'nodes':count,'repeat':repeat,'samples':128,'completed_frames':144,'p99_us':1}
                 for profile in ['debug','release'] for language in ['rust','gdscript'] for mode in ['individual','batch']
                 for kind in range(8) for count in [32,256] for repeat in range(3)])
         return reports
@@ -89,11 +89,12 @@ class ReleaseEvidenceTests(unittest.TestCase):
 
     def test_workload_samples_and_replay_seed_are_mandatory(self):
         policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
-        for mutation in ['missing-cpu','missing-profile','few-samples','slow','missing-seed']:
+        for mutation in ['missing-cpu','missing-profile','few-samples','slow','wrong-callback-count','missing-seed']:
             reports=self.valid_reports(policy)
             if mutation=='missing-cpu':reports['workloads']['hardware']={}
             elif mutation=='missing-profile':reports['workloads']['records']=[r for r in reports['workloads']['records'] if r['profile']=='debug']
             elif mutation=='few-samples':reports['workloads']['records'][0]['samples']=1
+            elif mutation=='wrong-callback-count':reports['workloads']['records'][0]['completed_frames']=143
             elif mutation=='slow':reports['workloads']['records'][0]['p99_us']=100001
             else:reports['runtime']['records'][0].pop('seed')
             self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked',mutation)

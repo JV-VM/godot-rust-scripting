@@ -112,7 +112,7 @@ def evaluate(policy: dict, archive_sha: str, reports: dict) -> dict:
                 for mode in ['individual','batch']:
                     cases=[r for r in rows if r.get('profile')==profile and r.get('language')==language and r.get('mode')==mode]
                     require(len(cases)>=16*policy['workload_repetitions'],f'workloads: incomplete {profile}/{language}/{mode}')
-                    require(all(r.get('samples',0)>=100 and 0<=r.get('p99_us',-1)<=policy['workload_cpu_p99_limit_us'] for r in cases),'workloads: sample/budget regression')
+                    require(all(r.get('samples',0)==128 and r.get('completed_frames')==144 and 0<=r.get('p99_us',-1)<=policy['workload_cpu_p99_limit_us'] for r in cases),'workloads: sample/budget regression')
         worker_rows=workloads.get('worker_summaries',[])
         require(len(worker_rows)>=24 and all(r.get('samples',0)>=100 and 0<=r.get('p99_us',-1)<=500000 for r in worker_rows),'workloads: worker latency/sample regression')
         runtime_rows=reports.get('runtime',{}).get('records',[])

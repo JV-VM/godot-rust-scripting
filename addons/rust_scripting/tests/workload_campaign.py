@@ -41,7 +41,7 @@ def main():
         for profile,prefix in profiles:
             for repeat in range(args.repetitions):
                 for mode in (['individual','batch'] if repeat%2==0 else ['batch','individual']):
-                    text=f.run(f'{profile}-{mode}-{repeat}',prefix,env={**f.env,'WORKLOAD_MODE':mode},timeout=180)
+                    text=f.run(f'{profile}-{mode}-{repeat}',prefix,env={**f.env,'WORKLOAD_MODE':mode,'WORKLOAD_START_PHASE':'frame' if repeat%2 else 'deferred'},timeout=180)
                     errors=[line for line in text.splitlines() if line.startswith(('ERROR:','SCRIPT ERROR:'))]
                     if errors:raise RuntimeError(str(errors[:4]))
                     rows=[json.loads(line.split(':',1)[1]) for line in text.splitlines() if line.startswith('WORKLOAD_JSON:')]
@@ -49,7 +49,9 @@ def main():
                     for worker in rows[0].get('workers',[]):
                         workers.append({**worker,'profile':profile,'mode':mode,'repeat':repeat})
                     for row in rows[0]['records']:
-                        values=row.pop('samples_us');summary=stats(values)
+                        values=row.pop('samples_us')
+                        if row.get('completed_frames')!=144 or len(values)!=128:raise RuntimeError('Workload did not finish exactly 144 callbacks / 128 measured samples')
+                        summary=stats(values)
                         # A catastrophic CPU regression blocks qualification; relative wins remain hardware-specific.
                         if summary['p99_us']>100000:raise RuntimeError('Frame CPU p99 exceeds 100ms fixture budget')
                         records.append({**row,'profile':profile,'mode':mode,'repeat':repeat,'name':NAMES[row['workload']],**summary})
@@ -62,6 +64,8 @@ def main():
         if len(workers)!=len(profiles)*args.repetitions*2*6:raise RuntimeError('Missing worker measurements')
         for count in [1,8,64]:
             if len({r['checksum'] for r in workers if r['jobs']==count})!=1:raise RuntimeError('Worker checksum mismatch')
+        checks+=['completed-frame-count']
+        if args.repetitions>=2:checks.append('early-late-entry')
         checks+=['worker-equivalence','equivalent-gdscript','individual-batch-equivalence','frame-budgets']
         cpu=platform.processor()
         if Path('/proc/cpuinfo').is_file():cpu=next((line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines() if line.startswith('model name')),cpu)
