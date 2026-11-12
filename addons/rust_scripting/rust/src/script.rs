@@ -1318,7 +1318,11 @@ impl RustScriptInstance {
         else {
             return Err(CallErrorType::InvalidMethod);
         };
-        let defaults = behavior.method_default_arguments(&name);
+        let defaults = if declared.arguments.is_empty() {
+            Vec::new()
+        } else {
+            behavior.method_default_arguments(&name)
+        };
         if defaults.len() > declared.arguments.len() {
             return Err(CallErrorType::InvalidMethod);
         }
@@ -1779,29 +1783,30 @@ impl ScriptInstance for RustScriptInstance {
         let binding = self.behavior.borrow();
         if let Some(behavior) = binding.as_ref() {
             let constructor = behavior.constructor();
-            let args = behavior.method_argument_info("_init").unwrap_or_else(|| {
-                constructor
-                    .arguments
-                    .iter()
-                    .enumerate()
-                    .map(|(i, n)| {
-                        let mut p = PropertyInfo::new_var::<Variant>(n);
-                        p.variant_type = behavior
-                            .method_argument_types("_init")
-                            .get(i)
-                            .copied()
-                            .unwrap_or(VariantType::NIL);
-                        p
-                    })
-                    .collect()
-            });
+            let args = if constructor.arguments.is_empty() {
+                Vec::new()
+            } else {
+                behavior.method_argument_info("_init").unwrap_or_else(|| {
+                    constructor
+                        .arguments
+                        .iter()
+                        .enumerate()
+                        .map(|(i, n)| {
+                            let mut p = PropertyInfo::new_var::<Variant>(n);
+                            p.variant_type = behavior
+                                .method_argument_types("_init")
+                                .get(i)
+                                .copied()
+                                .unwrap_or(VariantType::NIL);
+                            p
+                        })
+                        .collect()
+                })
+            };
             let mut constructor_info = method_info("_init", 0, args);
-            constructor_info.return_type =
-                behavior.method_return_info("_init").unwrap_or_else(|| {
-                    let mut p = PropertyInfo::new_var::<Variant>("");
-                    p.usage = PropertyUsageFlags::NONE;
-                    p
-                });
+            let mut result = PropertyInfo::new_var::<Variant>("");
+            result.usage = PropertyUsageFlags::NONE;
+            constructor_info.return_type = result;
             methods.push(constructor_info);
             for (index, method) in behavior.methods().iter().enumerate() {
                 if self
@@ -2024,33 +2029,46 @@ pub(crate) fn describe_method(
     behavior: &dyn bridge::RustObjectScript,
     method: &bridge::ScriptMethod,
 ) -> AnyDictionary {
-    let mut info = callable_dictionary(
-        method.name,
-        method.arguments,
-        &behavior.method_argument_types(method.name),
-    )
-    .try_cast_var_dictionary()
-    .expect("untyped metadata");
-    info.set(
-        "return",
-        property_dictionary("", behavior.method_return_type(method.name)),
-    );
-    if let Some(args) = behavior.method_argument_info(method.name) {
-        info.set(
-            "args",
-            &args
-                .iter()
-                .map(property_info_dictionary)
-                .collect::<Array<AnyDictionary>>(),
-        );
+    let types = if method.arguments.is_empty() {
+        Vec::new()
+    } else {
+        behavior.method_argument_types(method.name)
+    };
+    let mut info = callable_dictionary(method.name, method.arguments, &types)
+        .try_cast_var_dictionary()
+        .expect("untyped metadata");
+    if !method.arguments.is_empty() {
+        if let Some(args) = behavior.method_argument_info(method.name) {
+            info.set(
+                "args",
+                &args
+                    .iter()
+                    .map(property_info_dictionary)
+                    .collect::<Array<AnyDictionary>>(),
+            );
+        }
     }
-    if let Some(result) = behavior.method_return_info(method.name) {
+    if method.name == "_init" {
+        let mut result = PropertyInfo::new_var::<Variant>("");
+        result.usage = PropertyUsageFlags::NONE;
         info.set("return", property_info_dictionary(&result));
+    } else {
+        info.set(
+            "return",
+            property_dictionary("", behavior.method_return_type(method.name)),
+        );
+        if let Some(result) = behavior.method_return_info(method.name) {
+            info.set("return", property_info_dictionary(&result));
+        }
     }
-    let defaults: Array<Variant> = behavior
-        .method_default_arguments(method.name)
-        .into_iter()
-        .collect();
+    let defaults: Array<Variant> = if method.arguments.is_empty() {
+        Array::new()
+    } else {
+        behavior
+            .method_default_arguments(method.name)
+            .into_iter()
+            .collect()
+    };
     info.set("default_args", &defaults);
     info.upcast_any_dictionary()
 }

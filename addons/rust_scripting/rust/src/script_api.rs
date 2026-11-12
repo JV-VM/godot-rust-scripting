@@ -32,8 +32,15 @@ pub(crate) fn arguments(
     method: &ScriptMethod,
     input: &[Variant],
 ) -> Result<Vec<Variant>, GString> {
-    let defaults = behavior.method_default_arguments(method.name);
     let count = method.arguments.len();
+    // Legacy providers can ignore the name and return the defaults of their
+    // sole exported method. A zero-argument constructor/method has no default
+    // slots, so it must not consult that unrelated provider.
+    let defaults = if count == 0 {
+        Vec::new()
+    } else {
+        behavior.method_default_arguments(method.name)
+    };
     if defaults.len() > count || input.len() > count || input.len() + defaults.len() < count {
         return Err(format!(
             "{} expects {}..{} arguments; got {}",
@@ -48,6 +55,9 @@ pub(crate) fn arguments(
     let mut values = input.to_vec();
     let missing = count - values.len();
     values.extend(defaults[defaults.len() - missing..].iter().cloned());
+    if values.is_empty() {
+        return Ok(values);
+    }
     let types = behavior.method_argument_types(method.name);
     for (index, value) in values.iter_mut().enumerate() {
         let expected = types.get(index).copied().unwrap_or(VariantType::NIL);
@@ -195,4 +205,33 @@ pub(crate) fn get_static_method_list(source: &RustScript) -> Array<AnyDictionary
         }
     }
     result
+}
+
+#[cfg(test)]
+mod constructor_compatibility {
+    use super::*;
+    struct Legacy;
+    impl RustObjectScript for Legacy {
+        fn method_argument_types(&self, _name: &str) -> Vec<VariantType> {
+            panic!("Unrelated legacy types must not be queried");
+        }
+        fn method_default_arguments(&self, _name: &str) -> Vec<Variant> {
+            panic!("Unrelated legacy defaults must not be queried");
+        }
+    }
+    #[test]
+    fn zero_argument_initialization_does_not_query_unrelated_defaults() {
+        assert!(
+            arguments(
+                &Legacy,
+                &ScriptMethod {
+                    name: "_init",
+                    arguments: &[]
+                },
+                &[]
+            )
+            .unwrap()
+            .is_empty()
+        );
+    }
 }

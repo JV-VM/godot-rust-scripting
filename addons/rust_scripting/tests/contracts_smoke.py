@@ -81,7 +81,14 @@ func run():
     if not check(layered.get_meta("order")=="baseenter,childenter,basenotify,childnotify,childnotify,basenotify,childexit,baseexit,","Inheritance lifecycle order wrong"):return
     layered.free()
     print("CONTRACT_INHERITANCE_OK")
+    var strict_script=load("res://strict.rs")
+    var strict=Node.new();strict.set_script(strict_script)
+    var init_info=strict_script.get_script_method_list().filter(func(m):return m.name=="_init")[0]
+    if not check(strict.get("enters")==0 and init_info.args.is_empty() and strict.call("add",3)==10,"Implicit constructor queried strict legacy method providers"):return
+    strict.free()
     var script=load("res://adapter.rs")
+    var constructor=script.get_script_method_list().filter(func(m):return m.name=="_init")[0]
+    if not check(constructor.args.is_empty() and constructor.default_args.is_empty() and constructor["return"].type==TYPE_NIL,"Legacy constructor reflected unrelated method metadata"):return
     var node=Node.new()
     node.set_script(script)
     root.add_child(node)
@@ -158,6 +165,8 @@ def main():
         shutil.copytree(addon,installed)
         (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust Contracts"\nrun/main_scene="res://main.tscn"\n')
         (project/'adapter.rs').write_text(SOURCE)
+        strict=SOURCE.replace('{ vec![VariantType::INT,VariantType::INT] }','{ assert_eq!(_name,"add");vec![VariantType::INT,VariantType::INT] }').replace('{ VariantType::INT }','{ assert_eq!(_name,"add");VariantType::INT }').replace('{ vec![7_i64.to_variant()] }','{ assert_eq!(_name,"add");vec![7_i64.to_variant()] }')
+        (project/'strict.rs').write_text(strict)
         inherited='''// godot-rust-script
 HEADER
 use godot::prelude::*;
