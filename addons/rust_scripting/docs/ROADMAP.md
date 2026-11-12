@@ -15,6 +15,10 @@ This add-on is a release candidate with an explicit Linux qualification profile.
 | Linux x86_64 / Godot 4.7.2 | Debug/release runtime, source installation, editor and exports have regression evidence; the new campaign has a fail-closed release gate. | A candidate is approved only by its own complete `qualification.json`, not an older candidate's passing CI run. |
 | Other exports | Desktop/mobile mappings and build helpers exist. Android x86_64 emulator runtime has limited prior evidence. | Windows/macOS/Linux arm64 and mobile device coverage remain unqualified; Web is not configured. See [export evidence](EXPORTING.md). |
 
+## F00–F02 implementation
+
+The authoritative source and durable release baselines now live in the independent plug-in repository; see [source and release policy](SOURCE_AND_RELEASES.md). F01 supplies the [full contract inventory](SCRIPT_CONTRACT_MATRIX.md), with mandatory gaps retained. F02 adds [asynchronous editor actions and guarded edits](EDITOR_ACTIONS.md), qualified only by each candidate's own complete headless/X11 evidence. Automatic signal-handler generation remains an F03 API-authoring task; existing reflected handlers are exercised in F02.
+
 ## Implementation sequence
 
 1. **Runtime stability campaigns:** repeat scene changes, queue-free during callbacks, reentrant writes, behavior revision invalidation, Resource release, pending-future cancellation, worker panic recovery and process shutdown. Run three independent processes per mode/profile, with 128 lifecycle iterations each.

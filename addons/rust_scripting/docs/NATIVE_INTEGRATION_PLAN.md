@@ -1,6 +1,6 @@
 # Plano de integração nativa de Rust com Godot
 
-Plano proposto em 2026-11-12. Este documento define trabalho futuro; não declara que suas tasks já foram implementadas. O foco é o plug-in reutilizável, sem implementar arquitetura ou funcionalidades do jogo de origem.
+Plano iniciado em 2026-11-12. F00–F02 possuem implementação no candidato rc.6, cuja aprovação depende da evidência própria de qualificação. F03–F10 e R1/R2 continuam futuras. O foco é o plug-in reutilizável, sem implementar arquitetura ou funcionalidades do jogo de origem.
 
 ## Objetivo final e fronteiras
 
@@ -53,6 +53,14 @@ Marcos de entrega:
 - **M3 — produção desktop:** F09 aprovada também para cada combinação Windows/macOS/arquitetura anunciada, seguida de F10.
 - **M4 — mobile:** aparelhos/SDKs efetivamente qualificados em F09, com release e limites próprios. Não é consequência de M3.
 - **M5 — recursos avançados:** R1/R2 somente após seus gates. Uma release desktop estável pode existir sem eles; não pode anunciar essa cobertura antes da comprovação.
+
+## Evidência de execução F00–F02
+
+- F00: [fonte autoritativa, baselines duráveis e contrato de distribuição](SOURCE_AND_RELEASES.md).
+- F01: [matriz integral de contratos](SCRIPT_CONTRACT_MATRIX.md), gerada da API/ABI fixada e verificada no gate.
+- F02: [ações assíncronas, integridade das edições e fluxos reais](EDITOR_ACTIONS.md), com duas campanhas headless/X11 e limites definidos na política.
+
+A geração automática de handlers permanece lacuna F03; F02 verifica a conexão/execução de handlers Rust refletidos existentes. Operações LSP de criar/mover/remover arquivos são rejeitadas explicitamente; identidade de arquivos e Cargo amplo seguem F05/F06. Não confundir a conclusão deste bloco com paridade completa, debugger nativo ou suporte a todas as plataformas.
 
 ## F00 — Consolidar a baseline reutilizável
 

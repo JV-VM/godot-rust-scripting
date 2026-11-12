@@ -23,7 +23,7 @@ Keeping the `.rs` file attachable retains one `ScriptInstance` per object for ex
 
 When batching is enabled, the first marked Rust script that enters a running scene creates one native `RustBatchRuntime` under the scene root. `RustScriptInstance` stores its behavior in shared Rust state and registers a weak handle with the manager. The manager's `process` and `physics_process` each traverse a cached list of active script instances, invoking their compiled `RustNodeScript` methods directly. It sorts by `process_priority` or `process_physics_priority`, then by tree order; `SceneTree.tree_changed` invalidates the list. Adding, freeing, or temporarily removing a node is handled without holding that script instance alive. The manager uses `PROCESS_MODE_ALWAYS` and checks each participant's `can_process()` so pause modes still apply.
 
-The setting `rust_scripting/batch_callbacks = true` opts into batching; an absent or false setting uses per-node behavior dispatch. Set it before running the scene. Scripts in a sub-thread process group also retain per-node behavior dispatch, because the manager runs on the main thread. After changing a node's process priority or thread group programmatically, call `get_tree().root.get_node("RustBatchRuntime").refresh_schedule()`. A participating node's processing flags remain user-controlled: `set_process(false)` or `set_physics_process(false)` stops that behavior, and `true` resumes it. Editor tool scripts retain the original path. A manually invoked `node.call("_process", delta)` on a batched participant follows the same no-op ScriptInstance path; use the per-node mode if manual callback invocation is required. Each node access inside a Rust behavior still calls the Godot API.
+The setting `rust_scripting/batch_callbacks = true` opts into batching; an absent or false setting uses per-node behavior dispatch. Set it before running the scene. Sub-thread process groups are excluded from batching; script-instance access off the main thread is rejected. This exclusion does not establish support for running Rust script callbacks on scene subthreads. Use owned-data workers for parallel computation. After changing a node's process priority or thread group programmatically, call `get_tree().root.get_node("RustBatchRuntime").refresh_schedule()`. A participating node's processing flags remain user-controlled: `set_process(false)` or `set_physics_process(false)` stops that behavior, and `true` resumes it. Editor tool scripts retain the original path. A manually invoked `node.call("_process", delta)` on a batched participant follows the same no-op ScriptInstance path; use the per-node mode if manual callback invocation is required. Each node access inside a Rust behavior still calls the Godot API.
 
 ## Node, script, and engine ownership at runtime
 
@@ -43,7 +43,8 @@ Godot loads a scene and creates a native Node
   -> the Node receives a marked RustScript resource
   -> RustScript::instance_create_rawptr creates one RustScriptInstance for that Node
   -> Godot invokes RustScriptInstance::call for _ready and custom methods
-  -> RustBatchRuntime invokes RustNodeScript::process/physics_process for active nodes
+  -> Godot invokes per-node RustNodeScript::process/physics_process by default
+     (experimental opt-in batching instead uses RustBatchRuntime)
   -> the Rust behavior reads or changes the native Node through its owner: Gd<Object>
 ```
 
@@ -87,6 +88,8 @@ After that restart, **Attach Script → Language → Rust** offers **Node: Godot
 4. Save in the Godot editor. The plugin builds in the background. Cargo errors and warnings appear as colored markers beside the affected lines in the Rust script editor; click one to open its entry in the **Rust** bottom dock. Double-click a dock entry to open its file at the reported line and column. Markers are hidden while the editor text differs from the source used for the build.
 5. **Play** builds synchronously and stops the launch if compilation fails. A new game process loads the new library.
 6. When the Rust dock says **Restart editor to load new Rust code**, use its button or **Project → Tools → Restart Editor for Rust**. The command builds once more before restarting. **Rust dock → Tools → Rollback Rust** restores the previous archived library; the same restart button then loads that version without rebuilding it.
+
+Definition, hover/documentation, references, rename, quick fixes and formatting are asynchronous. Multi-file previews apply to guarded editor buffers with grouped undo/redo; Save All writes the changes. See [editor actions and edit integrity](EDITOR_ACTIONS.md) for cancellation, Unicode/CRLF, request limits, Cargo workspaces and measured UI tests.
 
 Use **Rust dock → Tools → Format Rust** or **Project → Tools → Format Current Rust Script** to run `rustfmt` on the open editor buffer. The change stays in the script editor until you save it, so it can be undone before saving. `rustfmt` must be installed on the machine running the editor.
 

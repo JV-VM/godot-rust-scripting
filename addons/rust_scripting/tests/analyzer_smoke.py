@@ -106,7 +106,7 @@ def main() -> None:
         with config.open("a") as settings:
             settings.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg", "res://addons/lsp_probe/plugin.cfg")\n')
         output = run("editor", [godot, "--headless", "--editor", "--path", str(project)], timeout=270)
-        if output.count("LSP_EDITOR_COMPLETION_PASS") != 2:
+        if "SCRIPT ERROR:" in output or "ERROR:" in output or output.count("LSP_EDITOR_COMPLETION_PASS") != 2:
             raise RuntimeError(output[-5000:])
         print("Godot CodeEdit: asynchronous completion for attached and pure Rust PASS", flush=True)
 

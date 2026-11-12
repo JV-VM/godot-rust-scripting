@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Inventory the pinned Godot script interfaces; absence/no-ops are not coverage."""
+from __future__ import annotations
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import re
+
+ADDON = Path(__file__).resolve().parents[1]
+SNAPSHOT = ADDON / 'ci/script-api.json'
+MATRIX = ADDON / 'ci/script-contract-matrix.json'
+DOC = ADDON / 'docs/SCRIPT_CONTRACT_MATRIX.md'
+PROTOCOL = {
+    'ScriptLanguageExtension': ('rust/src/lib.rs', 'IScriptLanguageExtension'),
+    'ScriptExtension': ('rust/src/script.rs', 'IScriptExtension'),
+    'ResourceFormatLoader': ('rust/src/format.rs', 'IResourceFormatLoader'),
+    'ResourceFormatSaver': ('rust/src/format.rs', 'IResourceFormatSaver'),
+    'EditorPlugin': ('plugin.gd', None),
+}
+NO_BEHAVIOR = {'init_ext','add_global_constant','add_named_global_constant','remove_named_global_constant',
+               'thread_enter','thread_exit','profiling_set_save_native_calls','debug_get_globals',
+               'make_function','get_public_functions','get_public_constants','get_public_annotations','debug_get_stack_level_instance_rawptr'}
+ALIASES = {'_init': 'init_ext', '_debug_get_stack_level_instance': 'debug_get_stack_level_instance_rawptr',
+           '_profiling_get_accumulated_data': 'profiling_get_accumulated_data_rawptr',
+           '_profiling_get_frame_data': 'profiling_get_frame_data_rawptr',
+           '_instance_create': 'instance_create_rawptr', '_placeholder_instance_create': 'placeholder_instance_create_rawptr'}
+TYPED = {
+    ('Node','_ready'): ('ready','tests/contracts_smoke.py'),
+    ('Node','_process'): ('process','tests/batch_semantics_smoke.py'),
+    ('Node','_physics_process'): ('physics_process','tests/runtime_campaign.py'),
+    ('Node','_enter_tree'): ('enter_tree','tests/contracts_smoke.py'),
+    ('Node','_exit_tree'): ('exit_tree','tests/contracts_smoke.py'),
+    ('Node','_input'): ('input','tests/contracts_smoke.py'),
+    ('Node','_unhandled_input'): ('unhandled_input','tests/contracts_smoke.py'),
+    ('Node','_unhandled_key_input'): ('unhandled_key_input','tests/contracts_smoke.py'),
+    ('CanvasItem','_draw'): ('draw','tests/runtime_contract_smoke.py'),
+    ('Control','_gui_input'): ('gui_input','tests/contracts_smoke.py'),
+    ('Control','_get_minimum_size'): ('get_minimum_size','tests/runtime_contract_smoke.py'),
+    ('Control','_has_point'): ('has_point','tests/runtime_contract_smoke.py'),
+    ('RigidBody2D','_integrate_forces'): ('integrate_forces_2d','tests/runtime_contract_smoke.py'),
+    ('RigidBody3D','_integrate_forces'): ('integrate_forces_3d','tests/runtime_contract_smoke.py'),
+    ('Node','_get_configuration_warnings'): ('get_configuration_warnings','tests/runtime_contract_smoke.py'),
+    ('Resource','_setup_local_to_scene'): ('setup_local_to_scene','tests/runtime_contract_smoke.py'),
+    ('CollisionObject2D','_input_event'): ('input_event_2d','tests/runtime_contract_smoke.py'),
+    ('CollisionObject3D','_input_event'): ('input_event_3d','tests/runtime_contract_smoke.py'),
+}
+ABI_METHODS = {'set_func':'set_property','get_func':'get_property','get_property_list_func':'get_property_list',
+ 'property_can_revert_func':'on_property_get_revert','property_get_revert_func':'on_property_get_revert',
+ 'get_owner_func':'get_owner','get_class_category_func':'get_class_category','get_property_state_func':'get_property_state','get_method_list_func':'get_method_list','get_property_type_func':'get_property_type',
+ 'has_method_func':'has_method','call_func':'call','notification_func':'on_notification','to_string_func':'to_string',
+ 'refcount_incremented_func':'on_refcount_incremented','refcount_decremented_func':'on_refcount_decremented',
+ 'get_script_func':'get_script','is_placeholder_func':'is_placeholder','get_language_func':'get_language',
+ 'get_fallback_func':'property_get_fallback','set_fallback_func':'property_set_fallback',
+ 'validate_property_func':'on_validate_property','get_method_argument_count_func':'get_method_argument_count'}
+
+
+def methods(path: str, trait: str | None = None):
+    source = (ADDON/path).read_text()
+    if trait:
+        match = re.search(r'impl '+trait+r' for \w+\s*\{', source)
+        if not match:return {}
+        source = source[match.end():]
+        next_impl = re.search(r'^impl |^#\[godot_api\]|^#\[derive', source, re.M)
+        if next_impl:source = source[:next_impl.start()]
+    pattern = r'^func (\w+)\(' if path.endswith('.gd') else r'^    (?:unsafe )?fn (\w+)\('
+    return {m.group(1): path for m in re.finditer(pattern, source, re.M)}
+
+
+def generate():
+    snapshot = json.loads(SNAPSHOT.read_text())
+    rows=[]
+    for cls in snapshot['classes']:
+        role = PROTOCOL.get(cls['name'])
+        implemented = methods(*role) if role else {}
+        for method in cls['methods']:
+            name=method['name'];rust=ALIASES.get(name,name.lstrip('_'))
+            key=f"{cls['name']}.{name}"
+            row={'id':key,'signature':method,'engine_required':method.get('is_required',False),
+                 'classification':'script_protocol' if role else 'native_virtual',
+                 'requirement':'mandatory_protocol' if method.get('is_required') else 'optional_hook',
+                 'status':'not_implemented','source':None,'rust_api':None,'tests':[],
+                 'next_phase':'F04','note':'No audited typed/generic adapter is recorded; native forwarding is not claimed by inventory.'}
+            if role:
+                row['next_phase']='F02' if cls['name']=='EditorPlugin' else 'F03'
+                if (name if role[0].endswith('.gd') else rust) in implemented:
+                    row.update(status='implemented',source=role[0],rust_api=rust,
+                               note='Source implementation exists; this inventory does not infer semantic validation from function presence.')
+                if rust in NO_BEHAVIOR:
+                    row.update(status='not_implemented',note='Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.')
+            if (cls['name'],name) in TYPED:
+                hook,test=TYPED[(cls['name'],name)]
+                row.update(status='implemented',source='rust/src/bridge.rs',rust_api=hook,tests=[test],next_phase='F04',
+                           note='Typed hook exists. See SAFETY_WORKERS_CALLBACKS.md for actual engine-event versus direct-call evidence; no platform promotion inferred.')
+            rows.append(row)
+    for member in snapshot['script_instance']['members']:
+        name=member['name'];method=ABI_METHODS.get(name)
+        row={'id':'ScriptInstanceInfo3.'+name,'signature':member,'engine_required':True,
+             'classification':'script_instance_abi','requirement':'mandatory_protocol','status':'implemented',
+             'source':'rust/src/script.rs' if method else 'godot-core =0.5.5 / obj/script.rs',
+             'rust_api':method or 'framework-managed','tests':['tests/runtime_contract_smoke.py'],
+             'next_phase':'F04','note':'ABI managed by pinned bindings; project policy is audited separately from low-level allocation callbacks.'}
+        if method in ['get_owner','get_class_category']:
+            row.update(status='not_implemented',source='rust/src/script.rs',tests=[],note='Binding trait default returns None; no project override. Debug owner/category semantics require a probe and deliberate policy.')
+        if method=='on_refcount_incremented':row['note']='Intentional empty increment hook; decremented/free own release policy. Requires lifecycle evidence, not a no-op coverage claim.'
+        rows.append(row)
+    features=[
+      ('native-default-arguments','blocked','F03','Godot 4.7 MethodInfo ABI limitation; dictionary metadata + dispatch fallback is not native default metadata parity.'),
+      ('automatic-static-syntax','not_implemented','F03','Explicit invoke_static exists; automatic named-class syntax remains open.'),
+      ('embedded-rust-scripts','not_implemented','F03','File-backed Rust only; define compilation and resource identity before embedded support.'),
+      ('native-debug-locals','not_implemented','F07','Snapshot debugger is not native stack/locals evaluation.'),
+      ('thread-group-dispatch','blocked','F04','Attached behavior is main-thread-bound; keep rejection until binding/lifetime guarantees permit a safe design.'),
+      ('background-script-materialization','blocked','F05','Script-bearing object creation currently requires main thread; loader handoff must avoid circular waits.'),
+      ('arbitrary-reentrancy','blocked','F04','Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation.'),
+      ('native-hot-reload','not_implemented','R1','Text reload does not replace machine code; restart workflow remains supported.'),
+      ('web-export','not_implemented','R2','Separate upstream and browser viability; no support claim.'),
+      ('windows-macos-qualification','not_implemented','F09','Mappings/build helpers are not target execution evidence.'),
+      ('signal-handler-generation','not_implemented','F03','can_make_function remains false; connecting existing reflected methods is separate from generating Rust dispatch/declarations.'),
+      ('resource-operation-edits','not_implemented','F06','LSP CreateFile/RenameFile/DeleteFile operations are explicitly rejected; source text refactors are supported.'),
+      ('uid-resource-moves','not_implemented','F05','Rust path/mirror identity needs explicit UID/move probes.'),
+      ('safe-workspace-edits','implemented','F02','Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Buffers are saved through Save All; resource create/rename/delete commands are rejected.'),
+      ('async-editor-actions','implemented','F02','Ticket/poll/cancel for definition, hover, references, rename and code actions; bounded retry of ContentModified and nonblocking analyzer restart.'),
+    ]
+    for name,status,phase,note in features:
+        rows.append({'id':'feature.'+name,'classification':'feature','requirement':'research' if phase.startswith('R') else 'mandatory_workflow',
+                     'status':status,'source':'docs/NATIVE_INTEGRATION_PLAN.md','rust_api':None,'tests':[], 'next_phase':phase,'note':note})
+    for row in rows:
+        row['implementation_owner']=row['source'] or (PROTOCOL.get(row['id'].split('.')[0],('rust/src/class_callbacks.rs',None))[0])
+        row['verification_plan']={
+            'case_id':'contract.'+row['id'],
+            'phase':row['next_phase'],
+            'steps':['Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.',
+                     'Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.',
+                     'Record profile, source hash and probe result before setting validated status.'],
+            'existing_probes':row['tests']}
+        if row['id'] in ['feature.safe-workspace-edits','feature.async-editor-actions']:
+            row.update(source='rust_editor_actions.gd',tests=['tests/editor_actions_smoke.py'])
+            row['verification_plan']['existing_probes']=row['tests']
+    return {'schema':1,'engine':snapshot['engine'],'snapshot_sha256':hashlib.sha256(SNAPSHOT.read_bytes()).hexdigest(),
+            'evidence_policy':'Presence is implemented, never automatically validated. Each release needs source-bound evidence. All currently recorded platform evidence is Linux x86_64.',
+            'rows':rows}
+
+
+def render(value):
+    rows=value['rows'];counts=Counter(r['status'] for r in rows)
+    out=['# Script contract matrix — Godot 4.7.2','',
+         'Generated by `python3 addons/rust_scripting/tools/contract_matrix.py`. The [machine-readable matrix](../ci/script-contract-matrix.json) contains every signature and classification. The [pinned API](../ci/script-api.json) comes from the qualified Godot executable and the pinned binding ABI; its hashes detect drift.','',
+         '**An implementation is not validation.** No new platform or complete-parity claim follows from this inventory. `not_implemented` includes hooks without an audited adapter; optional hooks are distinct from mandatory protocol/workflow gaps. Native class forwarding still needs F04 evidence.','',
+         f"Inventory: {len(rows)} rows; "+', '.join(f'{k}: {v}' for k,v in sorted(counts.items()))+'.','',
+         '## Protocol interfaces','', '| ID | State | Source / API | Next |','| --- | --- | --- | --- |']
+    for row in rows:
+        if row['classification'] not in ['script_protocol','script_instance_abi']:continue
+        out.append(f"| `{row['id']}` | {row['status']} | {row['source'] or '—'} / {row['rust_api'] or '—'} | {row['next_phase']} |")
+    out += ['', '## Functional gaps and decisions','', '| ID | State | Phase | Decision / limit |','| --- | --- | --- | --- |']
+    for row in rows:
+        if row['classification']=='feature':out.append(f"| `{row['id']}` | {row['status']} | {row['next_phase']} | {row['note']} |")
+    out += ['', '## Required decisions','',
+      '- Plug-in-owned adaptations must use public, version-matched APIs. Unsafe ABI fabrication is not a remedy for native defaults.',
+      '- Any mandatory feature needing an engine/binding correction remains blocked until fixed and tested. A custom-engine profile must be declared separately.',
+      '- Keep snapshots/deferred writes/main-thread guards documented rather than claiming unrestricted GDScript semantics.',
+      '- Reconcile older stage guides against current contracts. Runtime safety explicitly rejects scene sub-thread dispatch; older batch prose describing a fallback does not qualify threaded callbacks.',
+      '- The full native virtual inventory is in JSON, including all unimplemented optional hooks, rather than silently excluding class families from the goal.',
+      '', 'See the [execution plan](NATIVE_INTEGRATION_PLAN.md), [runtime contracts](SAFETY_WORKERS_CALLBACKS.md), [Inspector/debugger](INSPECTOR_DEBUGGER.md), and [release profile](../ci/release-profile.json).','']
+    return '\n'.join(out)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--check',action='store_true');args=parser.parse_args()
+    value=generate();text=json.dumps(value,indent=2,sort_keys=True)+'\n';doc=render(value)
+    ids=[r['id'] for r in value['rows']]
+    if len(ids)!=len(set(ids)):raise SystemExit('duplicate contract IDs')
+    for row in value['rows']:
+        for test in row['tests']:
+            if not (ADDON/test).is_file():raise SystemExit('missing probe '+test)
+    if args.check:
+        if not MATRIX.exists() or MATRIX.read_text()!=text or not DOC.exists() or DOC.read_text()!=doc:raise SystemExit('contract inventory is stale; regenerate and review it')
+    else:MATRIX.write_text(text);DOC.write_text(doc)
+    print(len(ids),'contracts classified; source/ABI snapshot',value['snapshot_sha256'])
+
+
+if __name__=='__main__':main()

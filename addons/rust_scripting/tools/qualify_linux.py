@@ -40,6 +40,7 @@ def main():
         sidecar=args.previous_install_zip.with_suffix('.provenance.json')
         if sidecar.is_file():baseline['origin']=json.loads(sidecar.read_text())
         write_json(root/'previous-baseline.json',baseline)
+        fixture.run('contract-matrix',[sys.executable,str(source/'tools/contract_matrix.py'),'--check'])
         fixture.build()
         def execute(name, script, extra=(), env=None, timeout=1200):
             print('QUALIFICATION',name,flush=True)
@@ -52,21 +53,25 @@ def main():
                 '--burst',policy['editor_burst'],'--recoveries',policy['editor_recoveries']]
         execute('editor-headless','editor_scale.py',['--output',root/'editor-headless',*common])
         reports['editor-headless']=json.loads((root/'editor-headless/result.json').read_text())
+        execute('editor-actions-headless','editor_actions_smoke.py',['--output',root/'editor-actions-headless'])
+        reports['editor-actions-headless']=json.loads((root/'editor-actions-headless/result.json').read_text())
         with virtual_display(root,args.xvfb) as display:
             env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
             execute('editor-x11','editor_scale.py',['--output',root/'editor-x11',*common,'--gui'],env=env)
+            execute('editor-actions-x11','editor_actions_smoke.py',['--output',root/'editor-actions-x11','--gui'],env=env)
+            reports['editor-actions-x11']=json.loads((root/'editor-actions-x11/result.json').read_text())
         reports['editor-x11']=json.loads((root/'editor-x11/result.json').read_text())
         # Block 3: both archives, a genuine older installation, abrupt kill and
         # the existing contract regressions remain mandatory release evidence.
         execute('package-campaign','package_campaign.py',['--output',root/'packages','--previous-install-zip',args.previous_install_zip.resolve(),'--repetitions',policy['install_repetitions_per_zip']])
         reports['packages']=json.loads((root/'packages/result.json').read_text())
-        checks={}
+        checks={'contract-matrix':'pass'}
         fixture.run('rust-unit',['cargo','test','--locked','--manifest-path',str(fixture.addon/'rust/Cargo.toml'),'--lib'])
         checks['rust-unit']='pass'
         fixture.run('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
         checks['instrumentation']='pass'
         cases=[('export-gate','test_export_gate.py',None),('transactions','test_transactions.py',None),
-               ('release-gate-tests','test_release_evidence.py',None),('baseline','test_baseline.py',None),
+               ('release-gate-tests','test_release_evidence.py',None),('baseline','test_baseline.py',None),('formatter','test_format_buffer.py',None),
                ('analyzer','analyzer_smoke.py','RUST_ANALYZER_TEST_DIR'),
                ('inspector-debugger','editor_integration_smoke.py','RUST_EDITOR_INTEGRATION_DIR'),
                ('runtime-contract','runtime_contract_smoke.py','RUST_RUNTIME_CONTRACT_DIR'),

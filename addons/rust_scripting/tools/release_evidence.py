@@ -83,6 +83,16 @@ def evaluate(policy: dict, archive_sha: str, reports: dict) -> dict:
         snapshot=m.get('after_burst',{});requests=snapshot.get('requests',{})
         require(requests.get('pending')==0 and requests.get('peak_pending',65)<=64 and snapshot.get('completion_contexts',33)<=32,f'editor-{display}: unbounded/outstanding requests')
         require(m.get('duplicate_requests',5)<=4 and m.get('incremental_detection') and m.get('recoveries',0)>=policy['editor_recoveries'],f'editor-{display}: coalescing/scanning/recovery failed')
+    for display in policy.get('editor_action_displays',[]):
+        report=reports.get('editor-actions-'+display,{})
+        metrics=report.get('metrics',{})
+        require(report.get('display')==display,'editor-actions: missing '+display)
+        for key,limit in [('call_p99_ms',policy['max_editor_action_call_p99_ms']),('heartbeat_p99_ms',policy['max_editor_heartbeat_p99_ms']),('restart_call_ms',policy['max_analyzer_restart_call_ms'])]:
+            value=metrics.get(key)
+            require(isinstance(value,(int,float)) and 0<=value<=limit,f'editor-actions-{display}: missing/exceeded {key}')
+        for check in policy['editor_action_checks']:
+            require(metrics.get(check) is True,f'editor-actions-{display}: missing {check}')
+        require(len(metrics.get('scenarios',[]))>=11,f'editor-actions-{display}: incomplete UI/fault scenarios')
     packages=reports.get('packages',{})
     for kind in ['install','godot']:
         rows=[r for r in packages.get('records',[]) if r.get('zip')==kind and r.get('source_only') and r.get('editor_ready')]

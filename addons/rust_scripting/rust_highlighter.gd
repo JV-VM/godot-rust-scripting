@@ -43,9 +43,11 @@ func set_semantic_tokens(tokens: Array, source: String) -> void:
 func _utf16_index(source: String, column: int) -> int:
 	var units := 0
 	for index in range(source.length()):
-		if units >= column:
+		if units == column:
 			return index
 		units += 2 if source.unicode_at(index) > 0xffff else 1
+		if units > column:
+			return -1
 	return source.length() if units == column else -1
 
 

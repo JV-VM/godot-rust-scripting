@@ -2,6 +2,15 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.7-rc.6 — independent source and asynchronous editor candidate
+
+- Establish the independent plug-in repository, a pinned release profile and hash-verified durable upgrade baselines. Keep both archives source-only and game-independent.
+- Inventory the pinned engine virtual methods and ScriptInstance ABI, including explicit no-ops, feature gaps, verification plans and ownership; require matrix drift checks.
+- Replace production synchronous definition/hover/references/rename/quick-fix hooks with bounded, cancellable ticket-based actions and cached compatibility hooks. Coalesce open buffers, retry indexing/content-modified responses and retire analyzer clients without UI joins.
+- Validate authored-source snapshots, UTF-16 ranges, paths, versions and marker integrity before multi-buffer preview/apply. Integrate grouped native undo/redo and actual keyboard shortcuts; write only on Save All.
+- Format unsaved text in a bounded background rustfmt operation using its Cargo/workspace edition. Match editor icon sizes while preserving native Scene tree node icons.
+- Add headless and rendered X11 action campaigns, source-bound UI latency/heartbeat gates, native template/signal/symbol paths and formatter/baseline/matrix regressions. Existing native-update, debugger, experimental batching and platform limits remain explicit.
+
 ## 0.1.7-rc.5 — Linux qualification candidate
 
 - Keep completion/signature replies across slow workspace startup, publish only for the matching text/caret and bound/cancel pending requests. Retain diagnostic protocol errors and distinguish indexing from connection.

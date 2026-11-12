@@ -1,6 +1,7 @@
 name: Validate portable Rust scripting
 on:
   push:
+    branches: ['main', 'codex/**']
     paths:
       - 'addons/rust_scripting/**'
       - '.github/workflows/validate.yml'
@@ -33,7 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rustup toolchain install 1.99.1 --profile minimal --component rust-analyzer --component rust-src
+          rustup toolchain install 1.99.1 --profile minimal --component rust-analyzer --component rust-src --component rustfmt
           rustup default 1.99.1
           rustc --version
           rust-analyzer --version
@@ -87,5 +88,6 @@ jobs:
             ${{ runner.temp }}/proof/**/*.log
             ${{ runner.temp }}/proof/**/*.json
             ${{ runner.temp }}/proof/**/*.pass
+            ${{ runner.temp }}/proof/**/*.png
             ${{ runner.temp }}/dist/*.zip
             ${{ runner.temp }}/dist/*.sha256

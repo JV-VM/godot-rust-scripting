@@ -179,12 +179,21 @@ impl Completions {
         self.entries.len()
     }
 
+    pub fn forget(&mut self, uri: &str) {
+        self.entries.remove(uri);
+    }
+
     pub fn clear(&mut self) {
         self.entries.clear();
     }
 }
 
 pub(super) enum Purpose {
+    Action {
+        id: u64,
+        context: Box<super::actions::Context>,
+        cancelled: Arc<AtomicBool>,
+    },
     Call {
         reply: mpsc::Sender<Result<Value, RpcError>>,
         cancelled: Arc<AtomicBool>,
@@ -249,7 +258,9 @@ impl Requests {
                 .iter()
                 .filter_map(|(id, entry)| {
                     let stale = match &entry.purpose {
-                        Purpose::Call { cancelled, .. } => cancelled.load(Ordering::Acquire),
+                        Purpose::Call { cancelled, .. } | Purpose::Action { cancelled, .. } => {
+                            cancelled.load(Ordering::Acquire)
+                        }
                         Purpose::Completion { uri, generation } => {
                             !completions.current(uri, *generation)
                         }

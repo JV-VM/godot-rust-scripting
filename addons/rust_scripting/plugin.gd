@@ -97,6 +97,10 @@ var _actions_dialog: ConfirmationDialog
 var _action_items: ItemList
 var _actions: Array = []
 var _completion_elapsed := 0.0
+var _editor_actions: RefCounted
+var _pending_edit_sources := {}
+var _rename_context := {}
+var _action_open_signature := 0
 var _analyzer_language: Object
 var _synced_buffers: Dictionary = {}
 var _script_map_hash := ""
@@ -148,6 +152,8 @@ func _enter_tree() -> void:
 	_source_signature = _current_signature(true)
 	_loaded_library_hash = _library_hash()
 	_analyzer_language = _find_rust_language()
+	_editor_actions = preload("res://addons/rust_scripting/rust_editor_actions.gd").new()
+	_editor_actions.setup(self)
 	_script_map_hash = _current_script_map_hash()
 	_set_status("Ready. Save a Rust script or press Build Rust.")
 	call_deferred("_refresh_current_markers")
@@ -166,6 +172,9 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if _editor_actions != null:
+		_editor_actions.shutdown()
+		_editor_actions = null
 	for hook in _script_dialog_hooks:
 		if is_instance_valid(hook.language) and hook.language.item_selected.is_connected(hook.language_callback):
 			hook.language.item_selected.disconnect(hook.language_callback)
@@ -810,6 +819,9 @@ func _read_svg_icon(path: String) -> Texture2D:
 	var image := Image.new()
 	if image.load_svg_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
 		return null
+	var stock := get_editor_interface().get_base_control().get_theme_icon("Script", "EditorIcons")
+	if stock != null:
+		image.resize(stock.get_width(), stock.get_height(), Image.INTERPOLATE_LANCZOS)
 	return ImageTexture.create_from_image(image)
 
 
@@ -1199,6 +1211,9 @@ func _find_rust_language() -> Object:
 
 
 func _restart_analyzer() -> void:
+	if _editor_actions != null:
+		_editor_actions.cancel()
+	_action_open_signature = 0
 	_synced_buffers.clear()
 	if _analyzer_language != null:
 		_analyzer_language.call("analyzer_restart")
@@ -1206,6 +1221,8 @@ func _restart_analyzer() -> void:
 
 # LSP reader threads only publish Rust data. Godot UI work stays here.
 func _refresh_analyzer_completion() -> void:
+	if _editor_actions != null:
+		_editor_actions.tick()
 	if _analyzer_language == null or not _analyzer_language.has_method("analyzer_completion_update"):
 		return
 	var script_editor := get_editor_interface().get_script_editor()
@@ -1286,6 +1303,7 @@ func _sync_open_rust_buffers() -> void:
 	var scripts := script_editor.get_open_scripts()
 	var editors := script_editor.get_open_script_editors()
 	var open_paths := {}
+	var open_sources := {}
 	for index in range(mini(scripts.size(), editors.size())):
 		var script: Script = scripts[index]
 		if script == null or not String(script.resource_path).ends_with(".rs"):
@@ -1295,6 +1313,7 @@ func _sync_open_rust_buffers() -> void:
 			var path := String(script.resource_path)
 			open_paths[path] = true
 			var source := code_edit.text
+			open_sources[path] = source
 			var fingerprint := [code_edit.get_instance_id(), source.length(), hash(source)]
 			if _synced_buffers.get(path, []) != fingerprint:
 				var accepted: Variant = _analyzer_language.call("analyzer_sync", path, source)
@@ -1304,6 +1323,11 @@ func _sync_open_rust_buffers() -> void:
 	for path in _synced_buffers.keys():
 		if not open_paths.has(path):
 			_synced_buffers.erase(path)
+
+	var signature := hash(_synced_buffers)
+	if signature != _action_open_signature and _analyzer_language.has_method("analyzer_open_buffers"):
+		_action_open_signature = signature
+		_analyzer_language.call("analyzer_open_buffers", JSON.stringify(open_sources))
 
 
 func _clear_analyzer_marks() -> void:
@@ -1360,9 +1384,7 @@ func _on_analyzer_gutter_clicked(line: int, gutter: int) -> void:
 
 func _open_analyzer_diagnostic(index: int) -> void:
 	var location: Dictionary = _analyzer_diagnostics.get_item_metadata(index)
-	var script = load(String(location.path))
-	if script is Script:
-		get_editor_interface().edit_script(script, maxi(0, location.line - 1), maxi(0, location.column - 1))
+	_editor_actions.open_location({"path":location.path,"line":int(location.line)-1,"column":int(location.column)-1})
 
 
 func _rust_cursor_context() -> Dictionary:
@@ -1386,45 +1408,21 @@ func _rust_cursor_context() -> Dictionary:
 
 
 func _show_hover() -> void:
-	var context := _rust_cursor_context()
-	if context.is_empty():
-		return
-	if not _analyzer_language.has_method("analyzer_hover"):
-		_set_status("Restart the editor to load the new Rust analysis tools.")
-		return
-	var detail := String(_analyzer_language.call("analyzer_hover", context.path, context.code))
-	_insight_dialog.title = "Rust documentation"
-	_insight_dialog.dialog_text = detail if not detail.is_empty() else "No rust-analyzer documentation at the caret."
-	_insight_dialog.popup_centered()
+	_editor_actions.start("hover")
 
 
 func _show_references() -> void:
-	var context := _rust_cursor_context()
-	if context.is_empty():
-		return
-	if not _analyzer_language.has_method("analyzer_references"):
-		_set_status("Restart the editor to load the new Rust analysis tools.")
-		return
-	var items: Array = _analyzer_language.call("analyzer_references", context.path, context.code)
-	_references.clear()
-	for item in items:
-		var path := String(item.path)
-		var location := {"path": path, "line": int(item.line) + 1, "column": int(item.column) + 1}
-		var index := _references.add_item("%s:%d:%d" % [path, location.line, location.column])
-		_references.set_item_metadata(index, location)
-	_dock.open()
-	_set_status("Found %d Rust reference(s). Double-click a result to open it." % items.size())
+	_editor_actions.start("references")
 
 
 func _open_reference(index: int) -> void:
 	var location: Dictionary = _references.get_item_metadata(index)
-	var script = load(String(location.path))
-	if script is Script:
-		get_editor_interface().edit_script(script, maxi(0, location.line - 1), maxi(0, location.column - 1))
+	_editor_actions.open_location({"path":location.path,"line":int(location.line)-1,"column":int(location.column)-1})
 
 
 func _request_rename() -> void:
-	if _rust_cursor_context().is_empty():
+	_rename_context = _editor_actions.context()
+	if _rename_context.is_empty():
 		return
 	_rename_name.text = ""
 	_rename_dialog.popup_centered()
@@ -1432,27 +1430,7 @@ func _request_rename() -> void:
 
 
 func _show_code_actions() -> void:
-	var context := _rust_cursor_context()
-	if context.is_empty():
-		return
-	if not _analyzer_language.has_method("analyzer_code_actions"):
-		_set_status("Restart the editor to load Rust code actions.")
-		return
-	var code_edit: CodeEdit = context.edit
-	var line := code_edit.get_caret_line()
-	var column := code_edit.get_caret_column()
-	var utf16_column := 0
-	for index in range(column):
-		utf16_column += 2 if code_edit.get_line(line).unicode_at(index) > 0xffff else 1
-	_actions = _analyzer_language.call("analyzer_code_actions", context.path, code_edit.text, line, utf16_column)
-	_action_items.clear()
-	for action in _actions:
-		_action_items.add_item(String(action.title))
-	if _actions.is_empty():
-		_set_status("No Rust quick fix at the caret.")
-		return
-	_action_items.select(0)
-	_actions_dialog.popup_centered()
+	_editor_actions.start("code_actions")
 
 
 func _preview_code_action() -> void:
@@ -1460,6 +1438,9 @@ func _preview_code_action() -> void:
 	if selected.is_empty():
 		return
 	var action: Dictionary = _actions[selected[0]]
+	if action.has("disabled_reason"):
+		_set_status(String(action.disabled_reason))
+		return
 	_pending_action_label = String(action.title)
 	_pending_rename = action.edits
 	_show_edit_preview()
@@ -1467,24 +1448,19 @@ func _preview_code_action() -> void:
 
 func _preview_rename() -> void:
 	var name := _rename_name.text.strip_edges()
-	if not name.is_valid_identifier():
-		_set_status("Rename needs a valid Rust identifier.")
+	if name.is_empty():
+		_set_status("Enter a Rust identifier.")
 		return
-	var context := _rust_cursor_context()
-	if context.is_empty():
+	if _rename_context.is_empty() or not _editor_actions.current(_rename_context):
+		_set_status("Rename context changed; request rename again.")
 		return
-	if not _analyzer_language.has_method("analyzer_rename"):
-		_set_status("Restart the editor to load the new Rust analysis tools.")
-		return
-	_pending_rename = _analyzer_language.call("analyzer_rename", context.path, context.code, name)
-	if _pending_rename.is_empty():
-		_set_status("rust-analyzer found no editable project script references.")
-		return
-	_pending_action_label = "Rename to " + name
-	_show_edit_preview()
+	_editor_actions.start("rename", name, _rename_context)
 
 
 func _show_edit_preview() -> void:
+	if _pending_rename.is_empty():
+		_set_status("No editable Rust references found.")
+		return
 	var preview: PackedStringArray = []
 	for item in _pending_rename:
 		preview.append("%s:%d:%d → %s" % [item.path, int(item.line) + 1, int(item.column) + 1, item.new_text])
@@ -1502,85 +1478,7 @@ func _utf16_column_to_index(line: String, column: int) -> int:
 
 
 func _apply_rename() -> void:
-	var script_editor := get_editor_interface().get_script_editor()
-	var open_scripts := script_editor.get_open_scripts()
-	var open_editors := script_editor.get_open_script_editors()
-	var groups := {}
-	for item in _pending_rename:
-		var path := String(item.path)
-		if not path.begins_with("res://") or not path.ends_with(".rs") or path.begins_with(RUST_ROOT + "/"):
-			_set_status("Rename rejected an unsafe target path.")
-			return
-		if not groups.has(path):
-			groups[path] = []
-		groups[path].append(item)
-	var prepared := {}
-	for path in groups:
-		var code_edit: CodeEdit = null
-		for index in range(mini(open_scripts.size(), open_editors.size())):
-			if open_scripts[index] != null and String(open_scripts[index].resource_path) == path:
-				code_edit = open_editors[index].get_base_editor() as CodeEdit
-				break
-		var source := code_edit.text if code_edit != null else FileAccess.get_file_as_string(path)
-		if source.is_empty() and not FileAccess.file_exists(path):
-			_set_status("Rename source missing: " + path)
-			return
-		if code_edit == null and script_editor.get_unsaved_files().has(path):
-			_set_status("Open unsaved script could not be matched; save it and retry rename: " + path)
-			return
-		if code_edit == null:
-			var mapping = JSON.parse_string(FileAccess.get_file_as_string(RUST_ROOT.path_join("script_map.json")))
-			if mapping is Dictionary and mapping.has(path):
-				var mirror := FileAccess.get_file_as_string(String(mapping[path]))
-				if mirror.substr(mirror.find("\n") + 1) != source.substr(source.find("\n") + 1):
-					_set_status("Rename source changed since Cargo generation; build and retry: " + path)
-					return
-		var lines := source.split("\n")
-		var edits: Array = []
-		for item in groups[path]:
-			var start_line := int(item.line)
-			var end_line := int(item.end_line)
-			if start_line < 0 or end_line >= lines.size() or end_line < start_line:
-				_set_status("Rename range is stale; retry after saving.")
-				return
-			var start_column := _utf16_column_to_index(lines[start_line], int(item.column))
-			var end_column := _utf16_column_to_index(lines[end_line], int(item.end_column))
-			if start_column < 0 or end_column < 0:
-				_set_status("Rename range is stale; retry after saving.")
-				return
-			edits.append({"start_line": start_line, "start_column": start_column, "end_line": end_line, "end_column": end_column, "text": String(item.new_text)})
-		edits.sort_custom(func(a, b): return a.start_line > b.start_line or (a.start_line == b.start_line and a.start_column > b.start_column))
-		prepared[path] = {"editor": code_edit, "source": source, "edits": edits}
-	for path in prepared:
-		var entry: Dictionary = prepared[path]
-		var code_edit: CodeEdit = entry.editor
-		if code_edit != null:
-			code_edit.begin_complex_operation()
-			for edit in entry.edits:
-				code_edit.remove_text(edit.start_line, edit.start_column, edit.end_line, edit.end_column)
-				code_edit.insert_text(edit.text, edit.start_line, edit.start_column)
-			code_edit.end_complex_operation()
-		else:
-			var lines := String(entry.source).split("\n")
-			var source := String(entry.source)
-			for edit in entry.edits:
-				var start := 0
-				var finish := 0
-				for index in range(edit.start_line):
-					start += lines[index].length() + 1
-				for index in range(edit.end_line):
-					finish += lines[index].length() + 1
-				start += edit.start_column
-				finish += edit.end_column
-				source = source.substr(0, start) + edit.text + source.substr(finish)
-			var file := FileAccess.open(path, FileAccess.WRITE)
-			if file == null:
-				_set_status("Could not write renamed Rust script: " + path)
-				return
-			file.store_string(source)
-			file.close()
-	_pending_rename.clear()
-	_set_status("Rust edit applied: %s. Save open scripts to build." % _pending_action_label)
+	_editor_actions.apply_edits(_pending_rename.duplicate(true), _pending_edit_sources.duplicate(true), _pending_action_label)
 
 
 func _ensure_rust_highlighter(code_edit: CodeEdit) -> void:
@@ -2019,48 +1917,7 @@ func _cargo_path() -> String:
 
 
 func _format_current_rust() -> void:
-	var script_editor := get_editor_interface().get_script_editor()
-	var script := script_editor.get_current_script()
-	var editor := script_editor.get_current_editor()
-	var code_edit: CodeEdit = editor.get_base_editor() as CodeEdit if editor != null else null
-	if script == null or not script.resource_path.ends_with(".rs") or code_edit == null:
-		_set_status("Open a Rust script to format it.")
-		return
-	var rustfmt := OS.get_environment("HOME").path_join(".cargo/bin/rustfmt")
-	if not FileAccess.file_exists(rustfmt):
-		rustfmt = "rustfmt"
-	var temp_path := ProjectSettings.globalize_path("user://rust-format-%d.rs" % Time.get_ticks_usec())
-	var file := FileAccess.open(temp_path, FileAccess.WRITE)
-	if file == null:
-		_set_status("Could not create a temporary Rust formatting file.")
-		return
-	file.store_string(code_edit.text)
-	file.close()
-	var output: Array = []
-	var status := OS.execute(rustfmt, PackedStringArray(["--edition", "2024", temp_path]), output, true)
-	if status != 0:
-		DirAccess.remove_absolute(temp_path)
-		var detail := "\n".join(output).strip_edges().left(300)
-		_set_status("rustfmt failed. %s" % detail)
-		return
-	var formatted := FileAccess.get_file_as_string(temp_path)
-	DirAccess.remove_absolute(temp_path)
-	if formatted == code_edit.text:
-		_set_status("Rust script is already formatted.")
-		return
-	var old_line := code_edit.get_caret_line()
-	var old_column := code_edit.get_caret_column()
-	var last_line := code_edit.get_line_count() - 1
-	var last_column := code_edit.get_line(last_line).length()
-	code_edit.begin_complex_operation()
-	code_edit.remove_secondary_carets()
-	code_edit.remove_text(0, 0, last_line, last_column)
-	code_edit.insert_text(formatted, 0, 0)
-	var new_line := mini(old_line, code_edit.get_line_count() - 1)
-	code_edit.set_caret_line(new_line)
-	code_edit.set_caret_column(mini(old_column, code_edit.get_line(new_line).length()))
-	code_edit.end_complex_operation()
-	_set_status("Rust script formatted. Save to build it.")
+	_editor_actions.format_current()
 
 
 func _cargo_arguments() -> PackedStringArray:

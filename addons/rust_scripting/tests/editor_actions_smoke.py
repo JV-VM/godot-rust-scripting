@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Real editor actions, guarded multi-file edits and UI heartbeat under LSP faults."""
+import argparse
+import json
+from pathlib import Path
+from qualification_common import ADDON,Fixture,write_json
+
+ADAPTER='''// godot-rust-script
+use godot::prelude::*;use godot::classes::Object;use crate::bridge::RustNodeScript;
+#[derive(Default)]pub struct Script{events:i64}
+impl RustNodeScript for Script{
+ crate::rust_script_properties!(events:i64);
+ crate::rust_script_declarations!{methods{"on_ready_signal"=>[]}signals{}}
+ fn is_editor_tool(&self)->bool{true}
+ fn ready(&mut self,_owner:&mut Gd<Object>) {}
+ fn call_method(&mut self,_owner:&mut Gd<Object>,name:&str,_args:&[&Variant])->Option<Variant>{
+  if name=="on_ready_signal"{self.events+=1;Some(Variant::nil())}else{None}
+ }
+}
+'''
+CORE='''pub mod helper;
+pub mod consumer;
+#[cfg(feature="demo")]
+pub fn featured()->u32{7}
+/// Documentation from the real Rust analyzer.
+pub fn contract_target()->i64{42}
+pub fn use_it()->i64{let _emoji="🚀";contract_target()}
+#[cfg(target_os="linux")]
+pub fn platform_marker()->u32{9}
+'''
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',required=True,type=Path)
+    parser.add_argument('--gui',action='store_true')
+    args=parser.parse_args();fixture=Fixture(args.output)
+    try:
+        fixture.write('adapter.rs',ADAPTER)
+        fixture.write('rust_domain/Cargo.toml','[workspace]\nmembers=["core","utility"]\nresolver="3"\n[workspace.package]\nedition="2024"\n')
+        fixture.write('rust_domain/core/Cargo.toml','[package]\nname="pure_core"\nversion="0.1.0"\nedition.workspace=true\n[features]\ndefault=["demo"]\ndemo=[]\n[dependencies]\nutility={path="../utility"}\n')
+        fixture.write('rust_domain/core/src/lib.rs',CORE)
+        fixture.write('rust_domain/core/src/helper.rs','pub fn use_target()->i64{super::contract_target()}\n')
+        fixture.write('rust_domain/core/src/consumer.rs','pub fn consume()->i64{super::contract_target()}\r\n')
+        fixture.write('rust_domain/utility/Cargo.toml','[package]\nname="utility"\nversion="0.1.0"\nedition.workspace=true\n')
+        fixture.write('rust_domain/utility/src/lib.rs','pub fn independent()->usize{17}\n')
+        fixture.write('second_core/Cargo.toml','[package]\nname="second_core"\nversion="0.1.0"\nedition="2021"\n')
+        fixture.write('second_core/src/lib.rs','pub fn second()->usize{19}\n')
+        fixture.write('scratch.rs','pub fn scratch()->usize{0}\n')
+        fixture.write('icon_scene.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://adapter.rs" id="1"]\n[node name="IconNode3D" type="Node3D"]\nscript=ExtResource("1")\n[connection signal="ready" from="." to="." method="on_ready_signal"]\n')
+        fixture.build();fixture.editor_probe((ADDON/'tests/editor_actions_probe.gd').read_text())
+        prefix=['--display-driver','x11','--rendering-method','gl_compatibility'] if args.gui else ['--headless']
+        output=fixture.run('editor',[fixture.godot,*prefix,'--editor','--path',str(fixture.project)],timeout=600)
+        lines=[s.split(':',1)[1] for s in output.splitlines() if s.startswith('EDITOR_ACTIONS_JSON:')]
+        if len(lines)!=1 or 'SCRIPT ERROR:' in output or 'ERROR:' in output:raise RuntimeError(output[-10000:])
+        metrics=json.loads(lines[0])
+        write_json(fixture.root/'result.json',{'status':'pass','display':'x11' if args.gui else 'headless','provenance':fixture.provenance,'metrics':metrics})
+        print(json.dumps({k:v for k,v in metrics.items() if k not in ["calls_ms","heartbeat_ms"]},indent=2))
+    except Exception as error:
+        write_json(fixture.root/'result.json',{'status':'fail','error':str(error)});raise
+
+if __name__=='__main__':main()

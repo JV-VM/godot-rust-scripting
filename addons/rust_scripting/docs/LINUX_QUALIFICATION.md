@@ -32,7 +32,9 @@ The canonical values are in the policy JSON. The current guards require periodic
 
 Quantiles use nearest-rank samples, with sample counts recorded. A 64-sample p99 is effectively the maximum observed sample; this is not a statistical guarantee about all workloads. RSS is sampled after warm-up and before analyzer restart, so a restart cannot hide burst growth. A complete fresh workspace can have substantial steady-state analyzer memory even when the growth test passes.
 
-Navigation/hover/refactoring still use bounded synchronous calls (650 ms per attempt). A cold server may not answer the first navigation request even after built-in completion becomes available; invoking navigation again after indexing may be necessary. The live regression waits for startup readiness, fails on a wrong target, and deliberately suspends/resumes its own analyzer to verify a bounded miss and subsequent recovery. This is not a guarantee of first-request navigation during cold indexing. Async navigation is a remaining editor improvement.
+Definition, hover, references, rename, quick fixes and formatting now use the asynchronous [editor actions contract](EDITOR_ACTIONS.md). Both headless and rendered X11 action campaigns are mandatory, including native keyboard/symbol paths, templates/icons, existing signal handlers, stale multi-file edits, paused-analyzer cancellation and restart. API-call p99 and restart-call time must be at most 100 ms; frame-heartbeat p99 must be at most 250 ms. These loose CI regression ceilings do not describe the typical measured latency. The separate scale campaign records cold indexing and kills/restarts the analyzer three times.
+
+The complete virtual/ScriptInstance inventory must regenerate without drift. The full regression set now includes 16 named families, adding durable-baseline verification, contract-matrix drift and the bounded formatter to the previous 13.
 
 ## Decisions and artifacts
 

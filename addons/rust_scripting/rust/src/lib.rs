@@ -66,10 +66,43 @@ fn analyzer_root() -> Option<String> {
 #[godot_api]
 impl RustScriptLanguage {
     #[func]
-    fn analyzer_sync(&self, path: GString, source: GString) -> bool {
-        analyzer_root().is_some_and(|root| {
-            analyzer::sync(&root, &path.to_string(), &source.to_string())
+    fn analyzer_request(
+        &self,
+        kind: GString,
+        path: GString,
+        code: GString,
+        argument: GString,
+        buffers: GString,
+    ) -> i64 {
+        analyzer_root().map_or(0, |root| {
+            analyzer::request_action(
+                &root,
+                &kind.to_string(),
+                &path.to_string(),
+                &code.to_string(),
+                &argument.to_string(),
+                &buffers.to_string(),
+            ) as i64
         })
+    }
+    #[func]
+    fn analyzer_poll(&self, id: i64) -> GString {
+        GString::from(analyzer::poll_action(id as u64).to_string().as_str())
+    }
+    #[func]
+    fn analyzer_cancel(&self, id: i64) {
+        analyzer::cancel_action(id as u64);
+    }
+    #[func]
+    fn analyzer_open_buffers(&self, buffers: GString) {
+        if let Some(root) = analyzer_root() {
+            analyzer::open_buffers(&root, &buffers.to_string());
+        }
+    }
+    #[func]
+    fn analyzer_sync(&self, path: GString, source: GString) -> bool {
+        analyzer_root()
+            .is_some_and(|root| analyzer::sync(&root, &path.to_string(), &source.to_string()))
     }
 
     #[func]
@@ -91,7 +124,7 @@ impl RustScriptLanguage {
 
     #[func]
     fn analyzer_restart(&self) {
-        analyzer::stop();
+        analyzer::restart();
     }
 
     #[func]
@@ -126,7 +159,10 @@ impl RustScriptLanguage {
     #[func]
     fn analyzer_hover(&self, path: GString, code: GString) -> GString {
         analyzer_root()
-            .and_then(|root| analyzer::hover(&root, &path.to_string(), &code.to_string()))
+            .and_then(|root| {
+                analyzer::cached_action(&root, "hover", &path.to_string(), &code.to_string(), "")
+                    .and_then(|v| v["text"].as_str().map(str::to_owned))
+            })
             .map_or_else(GString::new, |value| GString::from(value.as_str()))
     }
 
@@ -134,12 +170,20 @@ impl RustScriptLanguage {
     fn analyzer_references(&self, path: GString, code: GString) -> Array<AnyDictionary> {
         let mut output = Array::new();
         if let Some(root) = analyzer_root() {
-            for item in analyzer::references(&root, &path.to_string(), &code.to_string()) {
-                let mut value = VarDictionary::new();
-                value.set("path", item.path.as_str());
-                value.set("line", item.line);
-                value.set("column", item.column);
-                output.push(value.upcast_any_dictionary());
+            if let Some(data) = analyzer::cached_action(
+                &root,
+                "references",
+                &path.to_string(),
+                &code.to_string(),
+                "",
+            ) {
+                for item in data["locations"].as_array().into_iter().flatten() {
+                    let mut value = VarDictionary::new();
+                    value.set("path", item["path"].as_str().unwrap_or_default());
+                    value.set("line", item["line"].as_i64().unwrap_or(0));
+                    value.set("column", item["column"].as_i64().unwrap_or(0));
+                    output.push(value.upcast_any_dictionary());
+                }
             }
         }
         output
@@ -154,20 +198,16 @@ impl RustScriptLanguage {
     ) -> Array<AnyDictionary> {
         let mut output = Array::new();
         if let Some(root) = analyzer_root() {
-            for item in analyzer::rename(
+            if let Some(data) = analyzer::cached_action(
                 &root,
+                "rename",
                 &path.to_string(),
                 &code.to_string(),
                 &new_name.to_string(),
             ) {
-                let mut value = VarDictionary::new();
-                value.set("path", item.location.path.as_str());
-                value.set("line", item.location.line);
-                value.set("column", item.location.column);
-                value.set("end_line", item.end_line);
-                value.set("end_column", item.end_column);
-                value.set("new_text", item.new_text.as_str());
-                output.push(value.upcast_any_dictionary());
+                for edit in data["edits"].as_array().into_iter().flatten() {
+                    output.push(action_edit_dictionary(edit));
+                }
             }
         }
         output
@@ -199,28 +239,41 @@ impl RustScriptLanguage {
     ) -> Array<AnyDictionary> {
         let mut output = Array::new();
         if let Some(root) = analyzer_root() {
-            for action in
-                analyzer::code_actions(&root, &path.to_string(), &source.to_string(), line, column)
+            let text = source.to_string();
+            let Some(at) = analyzer::action_offset(&text, line, column) else {
+                return output;
+            };
+            let code = format!("{}\u{ffff}{}", &text[..at], &text[at..]);
+            if let Some(data) =
+                analyzer::cached_action(&root, "code_actions", &path.to_string(), &code, "")
             {
-                let mut item = VarDictionary::new();
-                item.set("title", action.title.as_str());
-                let mut edits = Array::<AnyDictionary>::new();
-                for edit in action.edits {
-                    let mut value = VarDictionary::new();
-                    value.set("path", edit.location.path.as_str());
-                    value.set("line", edit.location.line);
-                    value.set("column", edit.location.column);
-                    value.set("end_line", edit.end_line);
-                    value.set("end_column", edit.end_column);
-                    value.set("new_text", edit.new_text.as_str());
-                    edits.push(value.upcast_any_dictionary());
+                for action in data["actions"].as_array().into_iter().flatten() {
+                    if action.get("disabled_reason").is_some() {
+                        continue;
+                    }
+                    let mut item = VarDictionary::new();
+                    item.set("title", action["title"].as_str().unwrap_or_default());
+                    let mut edits = Array::<AnyDictionary>::new();
+                    for edit in action["edits"].as_array().into_iter().flatten() {
+                        edits.push(action_edit_dictionary(edit));
+                    }
+                    item.set("edits", &edits);
+                    output.push(item.upcast_any_dictionary());
                 }
-                item.set("edits", &edits);
-                output.push(item.upcast_any_dictionary());
             }
         }
         output
     }
+}
+
+fn action_edit_dictionary(edit: &serde_json::Value) -> AnyDictionary {
+    let mut value = VarDictionary::new();
+    value.set("path", edit["path"].as_str().unwrap_or_default());
+    for key in ["line", "column", "end_line", "end_column"] {
+        value.set(key, edit[key].as_i64().unwrap_or(0));
+    }
+    value.set("new_text", edit["new_text"].as_str().unwrap_or_default());
+    value.upcast_any_dictionary()
 }
 
 #[godot_api]
@@ -562,17 +615,20 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     ) -> AnyDictionary {
         let mut result = VarDictionary::new();
         if let Some(root) = analyzer_root() {
-            if let Some((target, line)) = analyzer::definition(
+            if let Some(value) = analyzer::cached_action(
                 &root,
+                "definition",
                 &path.to_string(),
                 &code.to_string(),
-                &symbol.to_string(),
+                "",
             ) {
-                result.set("result", Error::OK.ord());
-                result.set("type", 0);
-                result.set("script_path", target);
-                result.set("location", line);
-                return result.upcast_any_dictionary();
+                if let Some(location) = value["locations"].as_array().and_then(|v| v.first()) {
+                    result.set("result", Error::OK.ord());
+                    result.set("type", 0);
+                    result.set("script_path", location["path"].as_str().unwrap_or_default());
+                    result.set("location", location["line"].as_i64().unwrap_or(0));
+                    return result.upcast_any_dictionary();
+                }
             }
         }
         if let Some(found) = editor::symbols(&code.to_string())
@@ -706,6 +762,7 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         // Reaping/logging can reenter language debugger methods through Godot.
         // Keep the language borrow inaccessible across those engine calls.
         let _base = self.base_mut();
+        analyzer::reap_finished();
         debug::refresh_active();
         profiling::next_frame();
         tasks::reap_completed();

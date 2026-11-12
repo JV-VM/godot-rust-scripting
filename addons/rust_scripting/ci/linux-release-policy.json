@@ -50,6 +50,23 @@
     "clean-install",
     "analyzer",
     "release-gate-tests",
-    "baseline"
+    "baseline",
+    "contract-matrix",
+    "formatter"
+  ],
+  "editor_action_displays": [
+    "headless",
+    "x11"
+  ],
+  "max_editor_action_call_p99_ms": 100,
+  "max_editor_heartbeat_p99_ms": 250,
+  "max_analyzer_restart_call_ms": 100,
+  "editor_action_checks": [
+    "native_shortcuts",
+    "native_symbol_lookup",
+    "native_node_icon",
+    "existing_signal_connection",
+    "semantic_tokens",
+    "templates"
   ]
 }

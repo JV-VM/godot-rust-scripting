@@ -15,6 +15,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicBool, Ordering};
+#[path = "analyzer_actions.rs"]
+mod actions;
 #[path = "analyzer_requests.rs"]
 mod requests;
 use requests::{Completions, Purpose, Requests, RpcError};
@@ -35,12 +37,14 @@ pub struct Completion {
 }
 
 #[derive(Clone)]
+#[cfg(test)]
 pub struct Location {
     pub path: String,
     pub line: i32,
     pub column: i32,
 }
 
+#[cfg(test)]
 pub struct TextEdit {
     pub location: Location,
     pub end_line: i32,
@@ -48,6 +52,7 @@ pub struct TextEdit {
     pub new_text: String,
 }
 
+#[cfg(test)]
 pub struct CodeAction {
     pub title: String,
     pub edits: Vec<TextEdit>,
@@ -84,6 +89,11 @@ struct Shared {
     last_error: Option<RpcError>,
     workspace_ready: bool,
     pid: u32,
+    actions: actions::Actions,
+    pinned_documents: std::collections::HashSet<String>,
+    compat_actions: HashMap<String, (u64, Option<Value>)>,
+    retry_actions: std::collections::VecDeque<(Instant, actions::Job)>,
+    pending_buffers: Option<HashMap<String, String>>,
 }
 
 enum Request {
@@ -111,6 +121,8 @@ enum Request {
         generation: u64,
         method: &'static str,
     },
+    Action(actions::Job),
+    OpenBuffers(HashMap<String, String>),
     Stop,
 }
 
@@ -120,23 +132,28 @@ struct Client {
     shared: Arc<Mutex<Shared>>,
     worker: thread::JoinHandle<()>,
     pending: Arc<Mutex<Requests>>,
+    stopping: Arc<AtomicBool>,
 }
 
 static CLIENT: OnceLock<Mutex<Option<Client>>> = OnceLock::new();
+static RETIRED: OnceLock<Mutex<Vec<Client>>> = OnceLock::new();
 
 fn slot() -> &'static Mutex<Option<Client>> {
     CLIENT.get_or_init(|| Mutex::new(None))
 }
 
 fn sender(root: &str) -> Option<(mpsc::SyncSender<Request>, Arc<Mutex<Shared>>)> {
+    reap_finished();
     let mut current = slot().lock().ok()?;
     if current.as_ref().is_some_and(|client| client.root != root) {
         if let Some(client) = current.take() {
-            let _ = client.sender.send(Request::Stop);
-            let _ = client.worker.join();
+            retire(client);
         }
     }
     if current.is_none() {
+        if RETIRED.get_or_init(Default::default).lock().unwrap().len() >= 8 {
+            return None;
+        }
         let shared = Arc::new(Mutex::new(Shared {
             status: "Starting rust-analyzer…".into(),
             versions: HashMap::new(),
@@ -150,19 +167,32 @@ fn sender(root: &str) -> Option<(mpsc::SyncSender<Request>, Arc<Mutex<Shared>>)>
             last_error: None,
             workspace_ready: false,
             pid: 0,
+            actions: actions::Actions::default(),
+            pinned_documents: Default::default(),
+            compat_actions: Default::default(),
+            retry_actions: Default::default(),
+            pending_buffers: None,
         }));
         let (tx, rx) = mpsc::sync_channel(128);
         let root_owned = root.to_owned();
         let state = shared.clone();
         let pending = Arc::new(Mutex::new(Requests::default()));
         let requests = pending.clone();
-        let worker = thread::spawn(move || run(&root_owned, rx, state, requests));
+        let stopping = Arc::new(AtomicBool::new(false));
+        let stop_worker = stopping.clone();
+        let worker = thread::spawn(move || {
+            run(&root_owned, rx, state.clone(), requests, stop_worker);
+            let mut state = state.lock().unwrap();
+            let message = state.status.clone();
+            state.actions.fail_all(&message);
+        });
         *current = Some(Client {
             root: root.into(),
             sender: tx,
             shared,
             worker,
             pending,
+            stopping,
         });
     }
     current
@@ -181,7 +211,7 @@ pub fn metrics() -> Value {
     json!({"started":true,"status":state.status,"pid":state.pid,
         "workspace_ready":state.workspace_ready,"documents":state.sources.len(),
         "completion_contexts":state.completions.len(),"completion_capacity":requests::MAX_CONTEXTS,
-        "requests":pending.metrics()})
+        "requests":pending.metrics(),"actions":state.actions.len()})
 }
 
 pub fn status() -> String {
@@ -201,12 +231,49 @@ pub fn status() -> String {
         .unwrap_or_else(|| "rust-analyzer has not started".into())
 }
 
-pub fn stop() {
-    if let Ok(mut current) = slot().lock() {
-        if let Some(client) = current.take() {
-            let _ = client.sender.send(Request::Stop);
+fn retire(client: Client) {
+    client.stopping.store(true, Ordering::Release);
+    client
+        .shared
+        .lock()
+        .unwrap()
+        .actions
+        .fail_all("rust-analyzer restarting");
+    let _ = client.sender.try_send(Request::Stop);
+    RETIRED
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap()
+        .push(client);
+}
+
+pub fn reap_finished() {
+    let Some(retired) = RETIRED.get() else { return };
+    let mut retired = retired.lock().unwrap();
+    let mut index = 0;
+    while index < retired.len() {
+        if retired[index].worker.is_finished() {
+            let client = retired.swap_remove(index);
             let _ = client.worker.join();
+        } else {
+            index += 1;
         }
+    }
+}
+
+/// UI restart is nonblocking. Teardown joins every retired worker before unload.
+pub fn restart() {
+    if let Some(client) = slot().lock().unwrap().take() {
+        retire(client);
+    }
+    reap_finished();
+}
+
+pub fn stop() {
+    restart();
+    let retired = std::mem::take(&mut *RETIRED.get_or_init(Default::default).lock().unwrap());
+    for client in retired {
+        let _ = client.worker.join();
     }
 }
 
@@ -244,6 +311,7 @@ pub fn sync(root: &str, path: &str, source: &str) -> bool {
         return false;
     };
     let mut state = shared.lock().unwrap();
+    state.pinned_documents.insert(uri.clone());
     state.completions.invalidate_source(&uri, source);
     state
         .completions
@@ -257,6 +325,144 @@ pub fn sync(root: &str, path: &str, source: &str) -> bool {
         .is_ok()
 }
 
+pub fn action_offset(source: &str, line: i32, column: i32) -> Option<usize> {
+    actions::offset_at(source, line, column)
+}
+
+/// Submit an editor action without waiting for the server, analysis or disk snapshot.
+pub fn request_action(
+    root: &str,
+    kind: &str,
+    path: &str,
+    code: &str,
+    argument: &str,
+    buffers: &str,
+) -> u64 {
+    if !matches!(
+        kind,
+        "definition" | "hover" | "references" | "rename" | "code_actions" | "format"
+    ) || code.len() > 4 * 1024 * 1024
+        || buffers.len() > 8 * 1024 * 1024
+    {
+        return 0;
+    }
+    let Some((sender, shared)) = sender(root) else {
+        return 0;
+    };
+    let (source, offset) = cursor_source(code);
+    let Ok(buffers) = serde_json::from_str::<HashMap<String, String>>(buffers) else {
+        return 0;
+    };
+    let (id, cancelled) = shared.lock().unwrap().actions.begin();
+    if kind == "rename" && syn::parse_str::<syn::Ident>(argument).is_err() {
+        shared.lock().unwrap().actions.finish(
+            id,
+            Err(RpcError::local(
+                "Rename requires a valid Rust identifier (raw identifiers are supported)",
+            )),
+        );
+        return id;
+    }
+    let job = actions::Job {
+        id,
+        kind: kind.into(),
+        root: root.into(),
+        path: path.into(),
+        source,
+        offset,
+        argument: argument.into(),
+        buffers,
+        cancelled,
+    };
+    if sender.try_send(Request::Action(job)).is_err() {
+        shared
+            .lock()
+            .unwrap()
+            .actions
+            .finish(id, Err(RpcError::local("Analysis queue is full; retry")));
+    }
+    id
+}
+
+pub fn poll_action(id: u64) -> Value {
+    let current = slot().lock().unwrap();
+    current
+        .as_ref()
+        .map(|c| c.shared.lock().unwrap().actions.poll(id))
+        .unwrap_or_else(|| json!({"status":"error","message":"rust-analyzer is not connected"}))
+}
+
+pub fn cancel_action(id: u64) {
+    if let Some(client) = slot().lock().unwrap().as_ref() {
+        client.shared.lock().unwrap().actions.cancel(id);
+    }
+}
+
+/// Compatibility hooks are now cached/nonblocking; new consumers use ticket/poll.
+pub fn cached_action(
+    root: &str,
+    kind: &str,
+    path: &str,
+    code: &str,
+    argument: &str,
+) -> Option<Value> {
+    let key = format!("{kind}\0{path}\0{code}\0{argument}");
+    let (_, shared) = sender(root)?;
+    let existing = shared.lock().unwrap().compat_actions.get(&key).cloned();
+    if let Some((id, value)) = existing {
+        if value.is_some() {
+            return value;
+        }
+        let result = shared.lock().unwrap().actions.poll(id);
+        if result["status"] == "ready" {
+            let data = result["data"].clone();
+            let mut state = shared.lock().unwrap();
+            let empty = data["text"].as_str().is_none_or(str::is_empty)
+                && ["locations", "edits", "actions"]
+                    .iter()
+                    .all(|k| data[*k].as_array().is_none_or(Vec::is_empty));
+            if empty && !state.workspace_ready {
+                state.compat_actions.remove(&key);
+                return None;
+            }
+            state.compat_actions.insert(key, (id, Some(data.clone())));
+            return Some(data);
+        }
+        if result["status"] != "pending" {
+            shared.lock().unwrap().compat_actions.remove(&key);
+        }
+        return None;
+    }
+    let (source, _) = cursor_source(code);
+    let buffers = json!({path:source}).to_string();
+    let id = request_action(root, kind, path, code, argument, &buffers);
+    if id == 0 {
+        return None;
+    }
+    let mut state = shared.lock().unwrap();
+    if state.compat_actions.len() >= 16 {
+        let old = state.compat_actions.keys().next().cloned().unwrap();
+        if let Some((ticket, _)) = state.compat_actions.remove(&old) {
+            state.actions.cancel(ticket);
+        }
+    }
+    state.compat_actions.insert(key, (id, None));
+    None
+}
+
+pub fn open_buffers(root: &str, buffers: &str) {
+    if buffers.len() > 8 * 1024 * 1024 {
+        return;
+    }
+    if let (Some((_, shared)), Ok(values)) = (
+        sender(root),
+        serde_json::from_str::<HashMap<String, String>>(buffers),
+    ) {
+        shared.lock().unwrap().pending_buffers = Some(values);
+    }
+}
+
+#[cfg(test)]
 fn call(root: &str, method: &'static str, params: Value) -> Option<Value> {
     let (sender, _) = sender(root)?;
     let (reply, result) = mpsc::channel();
@@ -395,6 +601,7 @@ pub fn signature_help(root: &str, path: &str, code: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
+#[cfg(test)]
 pub fn definition(root: &str, path: &str, code: &str, symbol: &str) -> Option<(String, i32)> {
     let uri = uri(root, path)?;
     let (source, marker_offset) = cursor_source(code);
@@ -486,6 +693,7 @@ pub fn semantic_tokens(root: &str, path: &str, source: &str) -> Vec<SemanticToke
         .unwrap_or_default()
 }
 
+#[cfg(test)]
 fn at_cursor(
     root: &str,
     path: &str,
@@ -505,6 +713,7 @@ fn at_cursor(
     call(root, method, params)
 }
 
+#[cfg(test)]
 pub fn hover(root: &str, path: &str, code: &str) -> Option<String> {
     let value = at_cursor(root, path, code, "textDocument/hover", Value::Null)?;
     let contents = &value["contents"];
@@ -515,6 +724,7 @@ pub fn hover(root: &str, path: &str, code: &str) -> Option<String> {
     Some(text.to_owned())
 }
 
+#[cfg(test)]
 fn location(root: &str, value: &Value) -> Option<Location> {
     let uri = value["uri"].as_str()?;
     let start = &value["range"]["start"];
@@ -525,6 +735,7 @@ fn location(root: &str, value: &Value) -> Option<Location> {
     })
 }
 
+#[cfg(test)]
 pub fn references(root: &str, path: &str, code: &str) -> Vec<Location> {
     at_cursor(
         root,
@@ -540,6 +751,7 @@ pub fn references(root: &str, path: &str, code: &str) -> Vec<Location> {
     .collect()
 }
 
+#[cfg(test)]
 pub fn rename(root: &str, path: &str, code: &str, new_name: &str) -> Vec<TextEdit> {
     let Some(value) = at_cursor(
         root,
@@ -553,6 +765,7 @@ pub fn rename(root: &str, path: &str, code: &str, new_name: &str) -> Vec<TextEdi
     workspace_edits(root, &value).unwrap_or_default()
 }
 
+#[cfg(test)]
 pub fn code_actions(
     root: &str,
     path: &str,
@@ -588,6 +801,7 @@ pub fn code_actions(
         .collect()
 }
 
+#[cfg(test)]
 fn workspace_edits(root: &str, value: &Value) -> Option<Vec<TextEdit>> {
     let mut edits = Vec::new();
     if let Some(changes) = value["changes"].as_object() {
@@ -611,6 +825,7 @@ fn workspace_edits(root: &str, value: &Value) -> Option<Vec<TextEdit>> {
     Some(edits)
 }
 
+#[cfg(test)]
 fn collect_edits(root: &str, uri: &str, items: &Value, output: &mut Vec<TextEdit>) -> bool {
     let Some(path) = uri_to_project_path(root, uri) else {
         return false;
@@ -667,6 +882,7 @@ fn run(
     commands: mpsc::Receiver<Request>,
     shared: Arc<Mutex<Shared>>,
     pending: Arc<Mutex<Requests>>,
+    stopping: Arc<AtomicBool>,
 ) {
     let executable = env::var_os("HOME")
         .map(PathBuf::from)
@@ -738,7 +954,7 @@ fn run(
         "params": {
             "processId": std::process::id(), "rootUri": root_uri,
             "workspaceFolders": [{"uri": root_uri, "name": "Rust scripts"}],
-            "capabilities": {"experimental": {"serverStatusNotification": true}, "textDocument": {
+            "capabilities": {"workspace":{"workspaceEdit":{"documentChanges":true}},"experimental": {"serverStatusNotification": true}, "textDocument": {
                 "completion": {"completionItem": {"snippetSupport": false}},
                 "hover": {}, "references": {}, "rename": {}, "signatureHelp": {}, "codeAction": {"codeActionLiteralSupport": {"codeActionKind": {"valueSet": ["quickfix", "refactor"]}}},
                 "semanticTokens": {"requests": {"full": true}, "tokenTypes": ["namespace", "type", "class", "enum", "interface", "struct", "typeParameter", "parameter", "variable", "property", "enumMember", "event", "function", "method", "macro", "keyword", "modifier", "comment", "string", "number", "regexp", "operator"], "tokenModifiers": [], "formats": ["relative"]}
@@ -755,10 +971,17 @@ fn run(
         }
     });
     let init_result = if write_message(&input, &init).is_ok() {
-        init_reply
-            .recv_timeout(Duration::from_secs(20))
-            .ok()
-            .and_then(Result::ok)
+        let started = Instant::now();
+        loop {
+            if stopping.load(Ordering::Acquire) || started.elapsed() >= Duration::from_secs(20) {
+                break None;
+            }
+            match init_reply.recv_timeout(Duration::from_millis(100)) {
+                Ok(value) => break value.ok(),
+                Err(mpsc::RecvTimeoutError::Disconnected) => break None,
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+            }
+        }
     } else {
         None
     };
@@ -784,17 +1007,21 @@ fn run(
     );
     let mut next_id = 2_i64;
     'worker: loop {
-        if shared.lock().unwrap().pid == 0 {
+        if stopping.load(Ordering::Acquire) || shared.lock().unwrap().pid == 0 {
             break;
         }
         let expired = {
-            let state = shared.lock().unwrap();
+            let mut state = shared.lock().unwrap();
+            state.actions.expire();
             pending
                 .lock()
                 .unwrap()
                 .reap(&state.completions, &state.versions, Instant::now())
         };
         for (id, request) in expired {
+            if let Purpose::Action { context, .. } = &request.purpose {
+                context.close_temporary(&input, &shared);
+            }
             if let Err(error) = write_message(
                 &input,
                 &json!({"jsonrpc":"2.0", "method":"$/cancelRequest", "params":{"id":id}}),
@@ -808,15 +1035,51 @@ fn run(
                 RpcError::local("LSP request cancelled or expired"),
             );
         }
-        let command = match commands.recv_timeout(Duration::from_millis(100)) {
-            Ok(command) => command,
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                if process.try_wait().ok().flatten().is_some() {
-                    break;
-                }
-                continue;
+        let buffers = shared
+            .lock()
+            .unwrap()
+            .pending_buffers
+            .take()
+            .map(Request::OpenBuffers);
+        let retry = if buffers.is_some() {
+            None
+        } else {
+            let mut state = shared.lock().unwrap();
+            while state
+                .retry_actions
+                .front()
+                .is_some_and(|(_, job)| job.cancelled.load(Ordering::Acquire))
+            {
+                state.retry_actions.pop_front();
             }
-            Err(_) => break,
+            if state
+                .retry_actions
+                .front()
+                .is_some_and(|(when, _)| *when <= Instant::now())
+            {
+                state
+                    .retry_actions
+                    .pop_front()
+                    .map(|(_, job)| Request::Action(job))
+            } else {
+                None
+            }
+        };
+        let command = if let Some(buffers) = buffers {
+            buffers
+        } else if let Some(retry) = retry {
+            retry
+        } else {
+            match commands.recv_timeout(Duration::from_millis(100)) {
+                Ok(command) => command,
+                Err(mpsc::RecvTimeoutError::Timeout) => {
+                    if process.try_wait().ok().flatten().is_some() {
+                        break;
+                    }
+                    continue;
+                }
+                Err(_) => break,
+            }
         };
         let is_semantic = matches!(&command, Request::Semantic { .. });
         let (method, params, purpose) = match command {
@@ -826,6 +1089,73 @@ fn run(
                     break;
                 }
                 continue;
+            }
+            Request::OpenBuffers(buffers) => {
+                let mut pinned = std::collections::HashSet::new();
+                for (path, source) in buffers {
+                    if let Some(target) = uri(root, &path) {
+                        pinned.insert(target.clone());
+                        if let Err(error) = sync_document(&input, &shared, &target, &source) {
+                            write_failure(&shared, error);
+                            break 'worker;
+                        }
+                    }
+                }
+                let closed = {
+                    let mut state = shared.lock().unwrap();
+                    let closed = state
+                        .pinned_documents
+                        .difference(&pinned)
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    state.pinned_documents = pinned;
+                    for target in &closed {
+                        state.sources.remove(target);
+                        state.versions.remove(target);
+                        state.diagnostics.remove(target);
+                        state.semantic.remove(target);
+                        state.completions.forget(target);
+                        state
+                            .completions
+                            .forget(&cache_key(target, "textDocument/signatureHelp"));
+                    }
+                    closed
+                };
+                for target in closed {
+                    if let Err(error) = write_message(
+                        &input,
+                        &json!({"jsonrpc":"2.0","method":"textDocument/didClose","params":{"textDocument":{"uri":target}}}),
+                    ) {
+                        write_failure(&shared, error);
+                        break 'worker;
+                    }
+                }
+                continue;
+            }
+            Request::Action(job) => {
+                if job.cancelled.load(Ordering::Acquire) {
+                    continue;
+                }
+                let id = job.id;
+                let cancelled = job.cancelled.clone();
+                let context = match actions::Context::prepare(job, &input, &shared) {
+                    Ok(context) => context,
+                    Err(error) => {
+                        shared.lock().unwrap().actions.finish(id, Err(error));
+                        continue;
+                    }
+                };
+                let method = context.method();
+                let params = context.params();
+                (
+                    method,
+                    params,
+                    Purpose::Action {
+                        id,
+                        context: Box::new(context),
+                        cancelled,
+                    },
+                )
             }
             Request::Call {
                 method,
@@ -900,6 +1230,9 @@ fn run(
         if let Err(purpose) = inserted {
             let error = RpcError::local("Too many outstanding LSP requests");
             shared.lock().unwrap().last_error = Some(error.clone());
+            if let Purpose::Action { context, .. } = &purpose {
+                context.close_temporary(&input, &shared);
+            }
             fail_request(purpose, &shared, error);
             continue;
         }
@@ -966,6 +1299,7 @@ fn fail_request(purpose: Purpose, shared: &Arc<Mutex<Shared>>, error: RpcError) 
         Purpose::Call { reply, .. } => {
             let _ = reply.send(Err(error));
         }
+        Purpose::Action { id, .. } => shared.lock().unwrap().actions.finish(id, Err(error)),
         Purpose::Completion { uri, generation } => shared.lock().unwrap().completions.finish(
             &uri,
             generation,
@@ -1057,6 +1391,34 @@ fn read_loop(
                     shared.lock().unwrap().last_error = Some(error.clone());
                 }
                 match request.purpose {
+                    Purpose::Action {
+                        id,
+                        context,
+                        cancelled,
+                    } => {
+                        let state = shared.lock().unwrap();
+                        let settled = state.workspace_ready;
+                        drop(state);
+                        let retryable = match &result {
+                            Err(error) => matches!(error.code, -32800 | -32801),
+                            Ok(value) => {
+                                !settled
+                                    && (value.is_null()
+                                        || value.as_array().is_some_and(|a| a.is_empty()))
+                            }
+                        };
+                        if retryable && !cancelled.load(Ordering::Acquire) {
+                            context.close_temporary(&input, &shared);
+                            shared.lock().unwrap().retry_actions.push_back((
+                                Instant::now() + Duration::from_millis(500),
+                                context.job.clone(),
+                            ));
+                            continue;
+                        }
+                        let converted = result.and_then(|value| context.convert(&value));
+                        context.close_temporary(&input, &shared);
+                        shared.lock().unwrap().actions.finish(id, converted);
+                    }
                     Purpose::Call { reply, .. } => {
                         let _ = reply.send(result);
                     }
@@ -1134,6 +1496,9 @@ fn read_loop(
     }
     let abandoned = pending.lock().unwrap().drain();
     for request in abandoned {
+        if let Purpose::Action { context, .. } = &request.purpose {
+            context.close_temporary(&input, &shared);
+        }
         fail_request(
             request.purpose,
             &shared,
@@ -1142,6 +1507,11 @@ fn read_loop(
     }
     let mut state = shared.lock().unwrap();
     state.completions.clear();
+    state
+        .actions
+        .fail_all("rust-analyzer disconnected; restart and retry");
+    state.compat_actions.clear();
+    state.retry_actions.clear();
     state.workspace_ready = false;
     state.pid = 0;
     state.status = "rust-analyzer disconnected".into();
@@ -1542,7 +1912,10 @@ mod tests {
             attempts += 1;
             if let Some((target, _)) = definition(root, path, code, symbol) {
                 assert_eq!(target, path, "navigation returned the wrong document");
-                eprintln!("Definition ready after {attempts} attempts in {:?}", started.elapsed());
+                eprintln!(
+                    "Definition ready after {attempts} attempts in {:?}",
+                    started.elapsed()
+                );
                 return;
             }
             eprintln!("Definition not ready: {}", metrics());
@@ -1586,13 +1959,28 @@ mod tests {
         #[cfg(unix)]
         {
             let pid = metrics()["pid"].as_u64().unwrap().to_string();
-            assert!(Command::new("kill").args(["-STOP", &pid]).status().unwrap().success());
+            assert!(
+                Command::new("kill")
+                    .args(["-STOP", &pid])
+                    .status()
+                    .unwrap()
+                    .success()
+            );
             let started = Instant::now();
             let missed = definition(root, path, &reference, "metadata");
             let elapsed = started.elapsed();
-            assert!(Command::new("kill").args(["-CONT", &pid]).status().unwrap().success());
+            assert!(
+                Command::new("kill")
+                    .args(["-CONT", &pid])
+                    .status()
+                    .unwrap()
+                    .success()
+            );
             assert!(missed.is_none(), "suspended analyzer unexpectedly answered");
-            assert!(elapsed < Duration::from_secs(2), "navigation blocked the caller: {elapsed:?}");
+            assert!(
+                elapsed < Duration::from_secs(2),
+                "navigation blocked the caller: {elapsed:?}"
+            );
             await_definition(root, path, &reference, "metadata");
         }
         stop();

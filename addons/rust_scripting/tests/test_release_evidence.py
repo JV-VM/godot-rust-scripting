@@ -41,6 +41,10 @@ class ReleaseEvidenceTests(unittest.TestCase):
             for key in ['periodic_scan_ms','completion_call_ms','completion_ms','diagnostic_ms']:
                 metrics[key]={'samples':64 if key=='periodic_scan_ms' else 128,'p99':1}
             reports['editor-'+display]={'status':'pass','display':display,'provenance':provenance,'metrics':metrics}
+        for display in policy.get('editor_action_displays',[]):
+            metrics={'call_p99_ms':1,'heartbeat_p99_ms':16,'restart_call_ms':1,'scenarios':['case']*11}
+            metrics.update({name:True for name in policy['editor_action_checks']})
+            reports['editor-actions-'+display]={'status':'pass','display':display,'provenance':provenance,'metrics':metrics}
         return reports
 
     def test_complete_evidence_qualifies_but_latency_regression_blocks(self):
@@ -55,6 +59,15 @@ class ReleaseEvidenceTests(unittest.TestCase):
         reports=self.valid_reports(policy)
         del reports['editor-x11']
         reports['runtime']['records']=reports['runtime']['records'][:1]
+        self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
+
+    def test_missing_or_nonresponsive_editor_actions_block_release(self):
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        reports=self.valid_reports(policy)
+        del reports['editor-actions-x11']
+        self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
+        reports=self.valid_reports(policy)
+        reports['editor-actions-headless']['metrics']['heartbeat_p99_ms']=10000
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
 
     def test_archive_rejects_paths_artifacts_links_and_external_dependencies(self):
