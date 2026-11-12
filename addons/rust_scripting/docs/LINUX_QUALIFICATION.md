@@ -4,7 +4,7 @@ The gate qualifies a specific source archive for **Linux x86_64, Godot 4.7.2.sta
 
 ## Reproduce outside a game project
 
-Python 3.11+, the pinned Rust toolchain with rust-analyzer/rust-src, a matching Godot editor and release template, and Xvfb are required. Tools create their own virtual X11 display and never attach to the user's desktop.
+Python 3.11+, the pinned Rust toolchain with rust-analyzer/rust-src, a matching Godot editor and release template, and Xvfb are required. Tools create their own virtual X11 display and never attach to the user's desktop. Rendered probes explicitly select OpenGL and Dummy audio; CI installs Mesa's software Vulkan driver and pins both Vulkan ICD environment variables to lavapipe, because Godot also probes RenderingDevice in the editor. Missing audio hardware or a globally selected headless ICD must not masquerade as plug-in failures. The action probe still rejects every engine/script ERROR; it never filters these startup failures out.
 
 ```sh
 GODOT_BIN=/absolute/path/to/godot \

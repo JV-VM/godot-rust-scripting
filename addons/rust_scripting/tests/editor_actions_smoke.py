@@ -52,10 +52,17 @@ def main():
         fixture.write('scratch.rs','pub fn scratch()->usize{0}\n')
         fixture.write('icon_scene.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://adapter.rs" id="1"]\n[node name="IconNode3D" type="Node3D"]\nscript=ExtResource("1")\n[connection signal="ready" from="." to="." method="on_ready_signal"]\n')
         fixture.build();fixture.editor_probe((ADDON/'tests/editor_actions_probe.gd').read_text())
-        prefix=['--display-driver','x11','--rendering-method','gl_compatibility'] if args.gui else ['--headless']
+        prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if args.gui else ['--headless']
         output=fixture.run('editor',[fixture.godot,*prefix,'--editor','--path',str(fixture.project)],timeout=600)
         lines=[s.split(':',1)[1] for s in output.splitlines() if s.startswith('EDITOR_ACTIONS_JSON:')]
-        if len(lines)!=1 or 'SCRIPT ERROR:' in output or 'ERROR:' in output:raise RuntimeError(output[-10000:])
+        errors=[]
+        loglines=output.splitlines()
+        for index,line in enumerate(loglines):
+            if 'SCRIPT ERROR:' in line or 'ERROR:' in line:
+                errors.extend(loglines[index:index+4])
+        if len(lines)!=1 or errors:
+            tail='\n'.join(line for line in loglines[-15:] if not line.startswith('EDITOR_ACTIONS_JSON:'))
+            raise RuntimeError('Editor errors (none are ignored):\n'+'\n'.join(errors[:40])+'\n'+tail)
         metrics=json.loads(lines[0])
         write_json(fixture.root/'result.json',{'status':'pass','display':'x11' if args.gui else 'headless','provenance':fixture.provenance,'metrics':metrics})
         print(json.dumps({k:v for k,v in metrics.items() if k not in ["calls_ms","heartbeat_ms"]},indent=2))
