@@ -93,6 +93,11 @@ def recover(root: Path, destination: Path) -> None:
                (destination.parent/'.plugin-version', record['version'], False),
                (root.parent/'rust_scripting.gdextension', record['descriptor'], False),
                (versions/'history.json', record['history'], False)]
+    metadata_key=record.get('candidate')
+    if metadata_key is not None:
+        if not isinstance(metadata_key,str) or len(metadata_key)!=64 or any(c not in '0123456789abcdef' for c in metadata_key):
+            raise RuntimeError('Invalid candidate metadata digest; transaction retained')
+        entries.append((versions/(metadata_key+'.json'),record.get('candidate_metadata'),False))
     for path, old, binary in entries:
         if old is None:
             path.unlink(missing_ok=True)
@@ -114,6 +119,15 @@ def retain(source: Path, versions: Path, suffix: str) -> str:
     return key
 
 
+def prune_archives(versions: Path, suffix: str, keep: set[str]) -> None:
+    """Only owned, unreferenced archives; never invalidate a working transaction."""
+    for archived in versions.glob('*'+suffix):
+        if len(archived.stem)==64 and all(c in '0123456789abcdef' for c in archived.stem) and archived.stem not in keep:
+            try:
+                archived.unlink(); (versions/(archived.stem+'.json')).unlink(missing_ok=True)
+            except OSError: pass  # Retry cleanup on the next promotion.
+
+
 def promote(root: Path, source: Path, destination: Path, *, godot: str | None = None,
             activate: bool = False, version: str | None = None) -> None:
     retention = int(os.environ.get("RUST_SCRIPTING_RETAIN_BUILDS", "3"))
@@ -122,28 +136,37 @@ def promote(root: Path, source: Path, destination: Path, *, godot: str | None = 
     if not source.is_file(): raise FileNotFoundError(source)
     versions, journal = paths(root, destination)
     versions.mkdir(parents=True, exist_ok=True)
+    old_history = text(versions/'history.json') if (versions/'history.json').exists() else None
+    history = json.loads(old_history) if old_history else []
+    if not isinstance(history, list) or any(not isinstance(key,str) or len(key)!=64 or any(c not in '0123456789abcdef' for c in key) for key in history):
+        raise RuntimeError('Invalid Rust version history; refusing promotion')
     old_digest = retain(destination, versions, destination.suffix) if destination.exists() else None
     new_digest = retain(source, versions, destination.suffix)
     candidate = versions/(new_digest+destination.suffix)
-    if old_digest:
-        metadata=versions/(old_digest+'.json')
-        if not metadata.exists():atomic_bytes(metadata,json.dumps({'plugin_version':text(destination.parent/'.plugin-version').strip() if (destination.parent/'.plugin-version').exists() else None}).encode())
-    if version:atomic_bytes(versions/(new_digest+'.json'),json.dumps({'plugin_version':version}).encode())
+    protected = set(history) | ({old_digest} if old_digest else set())
+    # Retire orphan candidates left by a prior process death before validation.
+    prune_archives(versions,destination.suffix,protected | {new_digest})
     stamp = destination.parent/'.plugin-version'; descriptor = root.parent/'rust_scripting.gdextension'
-    old_history = text(versions/'history.json') if (versions/'history.json').exists() else None
-    history = json.loads(old_history) if old_history else []
-    if not isinstance(history, list): raise RuntimeError('Invalid Rust version history; refusing promotion')
     new_version = version+'\n' if version else (text(stamp) if stamp.exists() else None)
     new_descriptor = text(descriptor) if descriptor.exists() else (text(root.parent/'rust_scripting.gdextension.template') if activate else None)
-    if godot: probe(candidate, godot)
+    try:
+        if old_digest:
+            metadata=versions/(old_digest+'.json')
+            if not metadata.exists():atomic_bytes(metadata,json.dumps({'plugin_version':text(stamp).strip() if stamp.exists() else None}).encode())
+        if godot: probe(candidate, godot)
+    except BaseException:
+        prune_archives(versions,destination.suffix,protected)
+        raise
     # Matching bytes are safe only after pending recovery and explicit validation.
     if old_digest == new_digest and (text(stamp) if stamp.exists() else None) == new_version and (text(descriptor) if descriptor.exists() else None) == new_descriptor:
         print(f'Rust library already staged: {destination}', flush=True); return
-    record = dict(format=1, library=old_digest, version=text(stamp) if stamp.exists() else None,
+    candidate_metadata = versions/(new_digest+'.json')
+    record = dict(format=1, library=old_digest, candidate=new_digest, candidate_metadata=text(candidate_metadata) if candidate_metadata.exists() else None, version=text(stamp) if stamp.exists() else None,
                   descriptor=text(descriptor) if descriptor.exists() else None, history=old_history)
     atomic_bytes(journal, json.dumps(record).encode())
     try:
         if old_digest!=new_digest:copy_checked(candidate, destination)
+        if new_version:atomic_bytes(candidate_metadata,json.dumps({'plugin_version':new_version.strip()}).encode())
         if new_version is not None and new_version!=record['version']: atomic_bytes(stamp, new_version.encode())
         if new_descriptor is not None and new_descriptor!=record['descriptor']: atomic_bytes(descriptor, new_descriptor.encode())
         for key in (old_digest, new_digest):
@@ -152,12 +175,9 @@ def promote(root: Path, source: Path, destination: Path, *, godot: str | None = 
         journal.unlink(); sync_directory(journal.parent)
     except BaseException:
         recover(root, destination)
+        prune_archives(versions,destination.suffix,protected)
         raise
     # Cleanup runs after commit; preserve all referenced versions and the current binary.
     keep = set(history[-retention:]) | {new_digest}
-    for archived in versions.glob('*'+destination.suffix):
-        if archived.stem not in keep:
-            try:
-                archived.unlink(); (versions/(archived.stem+'.json')).unlink(missing_ok=True)
-            except OSError: pass  # Cleanup failure cannot invalidate a committed build.
+    prune_archives(versions,destination.suffix,keep)
     print(f'Staged validated Rust library: {destination}' if godot else f'Staged Rust library: {destination}', flush=True)

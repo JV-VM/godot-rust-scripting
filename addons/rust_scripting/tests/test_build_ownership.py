@@ -61,6 +61,45 @@ class BuildOwnership(unittest.TestCase):
             self.assertEqual(cargo_with_network([sys.executable,str(script)],{**env,'RUST_SCRIPTING_NETWORK':'auto','FAILURE':'linker cc not found'}),101)
             self.assertEqual(len(log.read_text().splitlines()),1)
 
+    def test_rejected_candidates_do_not_accumulate_or_replace_rollback_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root,dest,candidate=self.fixture(temp)
+            versions=dest.parent/'.versions';old=tx.digest(dest)
+            (versions/(old+'.json')).write_text('{"plugin_version":"old-version"}')
+            for iteration in range(12):
+                candidate.write_bytes(f'rejected-{iteration}'.encode())
+                with patch.object(tx,'probe',side_effect=RuntimeError('rejected candidate')):
+                    with self.assertRaisesRegex(RuntimeError,'rejected'):tx.promote(root,candidate,dest,godot='probe',version='new-version')
+                self.check_old(root,dest)
+                self.assertEqual(len(list(versions.glob('*.so'))),1)
+                self.assertEqual((versions/(old+'.json')).read_text(),'{"plugin_version":"old-version"}')
+            # A killed probe can leave an orphan; the next promotion removes it.
+            orphan=versions/('f'*64+'.so');orphan.write_bytes(b'orphan after killed validation')
+            tx.promote(root,candidate,dest,version='new-version')
+            self.assertFalse(orphan.exists())
+
+    def test_same_binary_metadata_is_restored_when_stamp_commit_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root,dest,_=self.fixture(temp);versions=dest.parent/'.versions';key=tx.digest(dest)
+            metadata=versions/(key+'.json');original='{"plugin_version":"old-version"}'
+            metadata.write_text(original);atomic=tx.atomic_bytes;fired=False
+            def fail_once(path,data):
+                nonlocal fired
+                if path.name=='.plugin-version' and not fired:fired=True;raise OSError(28,'ENOSPC during version stamp')
+                return atomic(path,data)
+            with patch.object(tx,'atomic_bytes',side_effect=fail_once):
+                with self.assertRaises(OSError):tx.promote(root,dest,dest,version='new-version')
+            self.assertEqual(metadata.read_text(),original);self.check_old(root,dest)
+
+    def test_promotion_without_override_keeps_stamp_and_archive_versions_consistent(self):
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            root,dest,candidate=self.fixture(temp)
+            tx.promote(root,candidate,dest)
+            self.assertEqual((dest.parent/'.plugin-version').read_text(),'old-version\n')
+            info=dest.parent/'.versions'/(tx.digest(dest)+'.json')
+            self.assertEqual(json.loads(info.read_text())['plugin_version'],'old-version')
+
     def test_retention_protects_current_and_rollback(self):
         with tempfile.TemporaryDirectory() as temp,patch.dict(os.environ,{'RUST_SCRIPTING_RETAIN_BUILDS':'2'}):
             root,dest,candidate=self.fixture(temp)

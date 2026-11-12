@@ -2,6 +2,7 @@
 """Build and stage one explicit Godot export target; never use a host binary as fallback."""
 from __future__ import annotations
 import argparse
+import configparser
 import json
 import os
 from pathlib import Path
@@ -72,7 +73,8 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
     if triple == host: probe(source, godot_executable())
     stage_file(source, destination)
     if debug and os_name in ('linux', 'windows', 'macos'):
-        promote(root, source, root/'staged/debug'/library, godot=godot_executable())
+        config=configparser.ConfigParser();config.read(root.parent/'plugin.cfg')
+        promote(root, source, root/'staged/debug'/library, godot=godot_executable(),version=config['plugin']['version'].strip('"'))
     if os_name == 'ios':
         framework = destination.parent / 'godot_rust_scripting.framework'
         stage_file(source, framework / 'godot_rust_scripting')
