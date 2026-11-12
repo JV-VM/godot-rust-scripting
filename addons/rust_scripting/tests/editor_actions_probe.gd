@@ -26,6 +26,18 @@ func frame() -> void:
 	await get_tree().process_frame
 	metrics.heartbeat_ms.append((Time.get_ticks_usec()-start)/1000.0)
 
+func cancelled_within_deadline(reason: String) -> bool:
+	# The production coordinator polls every 100 ms. Frame counts are not a
+	# duration: X11 without VSync can render ten frames before one poll.
+	var started := Time.get_ticks_msec()
+	while not actions.get("_pending").is_empty() and Time.get_ticks_msec()-started<1000:
+		await frame()
+	if not actions.get("_pending").is_empty():
+		fail(reason+" within 1000 ms");return false
+	if not metrics.has("cancellation_ms"):metrics["cancellation_ms"]=[]
+	metrics.cancellation_ms.append(Time.get_ticks_msec()-started)
+	return true
+
 func open(path: String) -> CodeEdit:
 	get_editor_interface().edit_script(load(path))
 	await frame()
@@ -323,17 +335,17 @@ func _run() -> void:
 	var started := Time.get_ticks_usec()
 	var id: int=actions.start("references")
 	metrics.calls_ms.append((Time.get_ticks_usec()-started)/1000.0)
-	for i in range(10):await frame()
+	if id<=0 or actions.get("_pending").is_empty():
+		fail("Paused analyzer did not queue the cancellation probe");return
+	var previous_caret := Vector2i(edit.get_caret_line(),edit.get_caret_column())
 	edit.set_caret_column(0)
-	for i in range(10):await frame()
-	if not actions.get("_pending").is_empty():
-		fail("Caret movement did not cancel pending action");return
+	if previous_caret==Vector2i(edit.get_caret_line(),edit.get_caret_column()):
+		fail("Cancellation probe did not move the caret");return
+	if not await cancelled_within_deadline("Caret movement did not cancel pending action"):return
 	point(edit,"contract_target")
 	actions.start("hover")
 	edit.begin_complex_operation();edit.insert_text("\n// typing while pending\n",edit.get_line_count()-1,edit.get_line(edit.get_line_count()-1).length());edit.end_complex_operation()
-	for i in range(10):await frame()
-	if not actions.get("_pending").is_empty():
-		fail("Source change did not cancel pending action");return
+	if not await cancelled_within_deadline("Source change did not cancel pending action"):return
 	edit.undo()
 	var scratch := await open("res://scratch.rs")
 	point(scratch,"scratch")
