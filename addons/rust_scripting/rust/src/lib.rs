@@ -15,12 +15,13 @@ use std::cell::RefCell;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicI64, Ordering};
 
-pub use rust_script_debug::debug_script;
+pub use rust_script_debug::{debug_script,rust_script,rust_handlers,RustScriptProperties};
 
 mod analyzer;
 pub mod async_scope;
 pub mod bridge;
 mod class_callbacks;
+mod native_virtuals;
 mod debug;
 mod dispatch_state;
 mod editor;
@@ -65,6 +66,10 @@ fn analyzer_root() -> Option<String> {
 
 #[godot_api]
 impl RustScriptLanguage {
+    #[func]
+    fn generate_signal_handler(&self,name:GString,args:PackedStringArray)->GString {
+        editor::make_handler(&name.to_string(),&args.as_slice().iter().map(ToString::to_string).collect::<Vec<_>>()).unwrap_or_default().as_str().into()
+    }
     #[func]
     fn analyzer_request(
         &self,
@@ -512,13 +517,16 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     fn make_function(
         &self,
         _class_name: GString,
-        _function_name: GString,
-        _function_args: PackedStringArray,
+        function_name: GString,
+        function_args: PackedStringArray,
     ) -> GString {
-        GString::new()
+        editor::make_handler(&function_name.to_string(),&function_args.as_slice().iter().map(ToString::to_string).collect::<Vec<_>>()).unwrap_or_else(|error|{godot_error!("Rust handler: {}",error);String::new()}).as_str().into()
     }
     fn can_make_function(&self) -> bool {
-        false
+        if !Engine::singleton().is_editor_hint(){return false}
+        let interface=godot::classes::EditorInterface::singleton();
+        let Some(editor)=interface.get_script_editor().and_then(|se|se.get_current_editor()).and_then(|se|se.get_base_editor()).and_then(|e|e.try_cast::<godot::classes::CodeEdit>().ok()) else{return false};
+        syn::parse_file(&editor.get_text().to_string()).ok().is_some_and(|file|file.items.iter().any(|item|matches!(item,syn::Item::Impl(i) if editor::typed_script_impl(i))))
     }
     fn open_in_external_editor(
         &mut self,
@@ -766,6 +774,7 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         debug::refresh_active();
         profiling::next_frame();
         tasks::reap_completed();
+        async_scope::frame();
     }
     fn handles_global_class_type(&self, type_: GString) -> bool {
         type_ == "RustScript"

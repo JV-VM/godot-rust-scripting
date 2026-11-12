@@ -2,12 +2,14 @@
 {{INHERITANCE}}
 use godot::prelude::*;
 use godot::classes::Object;
-use crate::bridge::RustNodeScript;
 
-#[derive(Default)]
-pub struct Script;
+// The attribute generates the RustNodeScript adapter from typed declarations.
+#[derive(Default,crate::RustScriptProperties)]
+pub struct Script {}
 
-impl RustNodeScript for Script {
+#[crate::rust_script(fields)]
+impl Script {
+    #[callback]
     fn ready(&mut self, _owner: &mut Gd<Object>) {
         godot_print!("Rust script ready");
     }

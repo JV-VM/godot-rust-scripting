@@ -4,6 +4,8 @@ use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use proc_macro2::Span;
+use quote::ToTokens;
+use syn::spanned::Spanned;
 
 fn main() {
     let crate_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -110,19 +112,45 @@ fn instrumented_source(source: &str) -> String {
     for (offset, byte) in source.bytes().enumerate() {
         if byte == b'\n' { starts.push(offset + 1); }
     }
-    let mut insertions = Vec::new();
+    let mut insertions:Vec<(usize,String)>=Vec::new();
+    // Native Signals dock appends separate handler impls. Feed their signatures
+    // into the primary attribute as generated tokens, keeping bodies/source lines intact.
+    let mut handlers=String::new();
+    for item in &file.items {
+        let syn::Item::Impl(value)=item else{continue};
+        if value.attrs.iter().any(|a|a.path().segments.last().is_some_and(|s|s.ident=="rust_handlers")) {
+            for item in &value.items {if let syn::ImplItem::Fn(method)=item {
+                handlers.push_str("#[func] ");handlers.push_str(&method.sig.to_token_stream().to_string());handlers.push_str("{} ");
+            }}
+        }
+    }
+    if !handlers.is_empty() {
+        for item in &file.items {
+            let syn::Item::Impl(value)=item else{continue};
+            for attr in &value.attrs {
+                if !attr.path().segments.last().is_some_and(|s|s.ident=="rust_script"){continue}
+                let end=attr.meta.span().end();
+                if let Some(start)=starts.get(end.line.saturating_sub(1)) {
+                    let offset=start+end.column;
+                    let text=if matches!(attr.meta,syn::Meta::Path(_)){format!("(handlers{{{handlers}}})")}else{format!(",handlers{{{handlers}}}")};
+                    insertions.push((if matches!(attr.meta,syn::Meta::Path(_)){offset}else{offset-1},text));
+                }
+            }
+        }
+    }
     for item in file.items {
         let syn::Item::Impl(implementation) = item else { continue };
         let syn::Type::Path(self_type) = implementation.self_ty.as_ref() else { continue };
         if !self_type.path.segments.last().is_some_and(|part| part.ident == "Script") { continue }
         let location = Span::start(&implementation.impl_token.span);
         if let Some(start) = starts.get(location.line.saturating_sub(1)) {
-            insertions.push(start + location.column);
+            insertions.push((start + location.column,"#[crate::debug_script] ".to_owned()));
         }
     }
     let mut output = source.to_owned();
-    for offset in insertions.into_iter().rev() {
-        output.insert_str(offset, "#[crate::debug_script] ");
+    insertions.sort_by_key(|(offset,_)|*offset);
+    for (offset,text) in insertions.into_iter().rev() {
+        output.insert_str(offset, &text);
     }
     output
 }

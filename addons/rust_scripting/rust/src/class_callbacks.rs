@@ -37,7 +37,7 @@ pub(crate) fn active(caps: &CallbackMethods, base: &StringName) -> Vec<Kind> {
         .collect()
 }
 pub(crate) fn errors(caps: &CallbackMethods, base: &StringName) -> Vec<String> {
-    ALL.iter()
+    let mut errors:Vec<_>=ALL.iter()
         .filter(|kind| {
             kind.enabled(caps) && !ClassDb::singleton().is_parent_class(base, kind.base())
         })
@@ -48,7 +48,9 @@ pub(crate) fn errors(caps: &CallbackMethods, base: &StringName) -> Vec<String> {
                 kind.base()
             )
         })
-        .collect()
+        .collect();
+    if caps.gui_input && !ClassDb::singleton().is_parent_class(base,"Control") {errors.push("Rust gui_input callback requires a Control-derived base".into());}
+    errors
 }
 impl Kind {
     pub(crate) fn name(self) -> &'static str {

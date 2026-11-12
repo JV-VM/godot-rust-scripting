@@ -182,6 +182,9 @@ impl CallbackMethods {
     }
 }
 
+pub fn typed_script_impl(value:&syn::ItemImpl)->bool {
+    value.trait_.is_none()&&value.attrs.iter().any(|a|a.path().segments.last().is_some_and(|p|p.ident=="rust_script"))
+}
 fn script_trait_impl(file: &syn::File) -> Option<&syn::ItemImpl> {
     file.items.iter().find_map(|item| {
         let syn::Item::Impl(value) = item else { return None };
@@ -190,7 +193,7 @@ fn script_trait_impl(file: &syn::File) -> Option<&syn::ItemImpl> {
         let is_trait = value.trait_.as_ref()
             .and_then(|(_, path, _)| path.segments.last())
             .is_some_and(|segment| segment.ident == "RustNodeScript" || segment.ident == "RustObjectScript");
-        (is_script && is_trait).then_some(value)
+        (is_script && (is_trait || typed_script_impl(value))).then_some(value)
     })
 }
 
@@ -200,6 +203,7 @@ pub fn callback_methods(source: &str) -> CallbackMethods {
     let mut callbacks = CallbackMethods::default();
     for item in &script_impl.items {
         let syn::ImplItem::Fn(method) = item else { continue };
+        if typed_script_impl(script_impl) && !method.attrs.iter().any(|a|a.path().is_ident("callback")){continue}
         match method.sig.ident.to_string().as_str() {
             "ready" => callbacks.ready = true,
             "enter_tree" => callbacks.enter_tree = true,
@@ -292,7 +296,7 @@ pub fn symbols(source: &str) -> Vec<Symbol> {
 
 fn push(result: &mut Vec<Symbol>, name: &str, span: Span, kind: i32) {
     result.push(Symbol {
-        name: name.into(),
+        name: name.trim_start_matches("r#").into(),
         line: span.start().line as i32,
         kind,
     });
@@ -368,12 +372,16 @@ pub fn contract_errors(source: &str) -> Vec<(i32, i32, String)> {
         ));
         return errors;
     };
+    if !typed_script_impl(script_impl) && file.items.iter().any(|item|matches!(item,syn::Item::Impl(value) if value.attrs.iter().any(|a|a.path().segments.last().is_some_and(|p|p.ident=="rust_handlers")))) {
+        errors.push((1,1,"Automatic handlers require #[crate::rust_script] on the primary inherent impl; legacy call_method declarations remain supported.".into()));
+    }
     let mut has_ready = false;
     let mut has_enter = false;
     for item in &script_impl.items {
         let syn::ImplItem::Fn(method) = item else {
             continue;
         };
+        if typed_script_impl(script_impl) && !method.attrs.iter().any(|a|a.path().is_ident("callback")){continue}
         let name = method.sig.ident.to_string();
         if name == "ready" {
             has_ready = true;
@@ -513,7 +521,9 @@ mod tests {
         let attached = include_str!("../../templates/godot_node.rs.template");
         let pure = include_str!("../../templates/pure_module.rs.template");
         assert!(has_script_marker(attached));
-        assert!(attached.contains("impl RustNodeScript for Script"));
+        let attached=attached.replace("{{INHERITANCE}}","// godot-rust-base: Node");
+        assert!(contract_errors(&attached).is_empty());
+        assert!(callback_methods(&attached).ready);
         assert!(!has_script_marker(pure));
         assert!(!pure.contains("RustNodeScript"));
     }
@@ -581,4 +591,45 @@ mod tests {
                 .any(|item| item.2.contains("Gd<Object>"))
         );
     }
+}
+
+/// Native Signals dock appends an inherent handler block. build.rs feeds its
+/// signature to the typed primary adapter without changing original line numbers.
+pub fn make_handler(name:&str,args:&[String])->Result<String,String>{
+    fn identifier(value:&str)->Result<String,String>{
+        if syn::parse_str::<syn::Ident>(value).is_ok(){return Ok(value.to_owned())}
+        let raw=format!("r#{value}");
+        if syn::parse_str::<syn::Ident>(&raw).is_ok(){return Ok(raw)}
+        Err("Signal handler names/arguments must be Rust identifiers".into())
+    }
+    let name=identifier(name)?;
+    let mut parameters=Vec::new();let mut seen=std::collections::HashSet::new();
+    for (index,arg) in args.iter().enumerate(){
+        let (label,kind)=arg.split_once(':').unwrap_or((arg,"Variant"));
+        let label=if label.trim().is_empty(){format!("argument_{index}")}else{label.trim().to_owned()};
+        let label=identifier(&label)?;
+        if !seen.insert(label.clone()){return Err("Signal argument names must be unique".into())}
+        let ty=match kind.trim(){
+            "int"=>"i64","float"=>"f64","bool"=>"bool","String"=>"godot::prelude::GString",
+            "StringName"=>"godot::prelude::StringName","Vector2"=>"godot::prelude::Vector2","Vector3"=>"godot::prelude::Vector3",
+            "Color"=>"godot::prelude::Color",_=>"godot::prelude::Variant",
+        };
+        parameters.push(format!(", {label}: {ty}"));
+    }
+    Ok(format!("#[crate::rust_handlers]\nimpl Script {{\n    #[func]\n    fn {name}(&mut self{}) {{\n        // Handle the signal here.\n    }}\n}}\n",parameters.join("")))
+}
+
+#[cfg(test)]
+mod typed_authoring_tests {
+ use super::*;
+ #[test] fn callbacks_are_only_explicit_on_typed_adapters(){
+  let source="struct Script;#[crate::rust_script]impl Script{#[callback]fn ready(&mut self,owner:&mut Gd<Object>){}fn process(&mut self,delta:f64){}}";
+  assert!(contract_errors(source).is_empty());let flags=callback_methods(source);assert!(flags.ready);assert!(!flags.process);
+ }
+ #[test] fn handler_generation_rejects_invalid_names_and_retains_types(){
+  let value=make_handler("_on_changed",&["value:int".into(),"name:String".into()]).unwrap();
+  assert!(value.contains("value: i64")&&value.contains("name: godot::prelude::GString"));assert!(syn::parse_file(&value).is_ok());
+  assert!(make_handler("bad-name",&[]).is_err());assert!(make_handler("ok",&["x:int".into(),"x:int".into()]).is_err());
+  assert!(syn::parse_file(&make_handler("type",&[]).unwrap()).is_ok());
+ }
 }

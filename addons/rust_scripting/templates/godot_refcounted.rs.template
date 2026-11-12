@@ -1,13 +1,13 @@
 // godot-rust-script
 {{INHERITANCE}}
 use godot::prelude::*;
-use crate::bridge::RustObjectScript;
 
-#[derive(Default)]
+// The attribute generates RustObjectScript; ordinary Cargo modules stay unmarked.
+#[derive(Default,crate::RustScriptProperties)]
 pub struct Script {
+    #[export]
     pub value: i64,
 }
 
-impl RustObjectScript for Script {
-    crate::rust_script_properties!(value: i64);
-}
+#[crate::rust_script(fields)]
+impl Script {}
