@@ -7,7 +7,8 @@ import hashlib
 import argparse
 import sys
 if sys.version_info < (3,11):raise SystemExit('Rust Scripting native builder requires Python 3.11 or newer')
-from library_transaction import promote, recover
+from library_transaction import promote, recover, atomic_bytes
+from script_inputs import prepare
 import configparser
 from contextlib import contextmanager
 import json
@@ -23,7 +24,7 @@ RUST_DIR = Path(__file__).resolve().parent
 
 
 @contextmanager
-def file_lock(path: Path):
+def file_lock(path: Path, wait: bool = True):
     """OS-released lock: process death cannot leave a stale ownership marker."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a+b") as lock:
@@ -38,6 +39,7 @@ def file_lock(path: Path):
             try:
                 msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
             except OSError:
+                if not wait: raise RuntimeError("A Rust build/export owns Cargo.toml; retry synchronization when it finishes")
                 print("Another Rust editor build is running; waiting for it.", flush=True)
                 deadline = time.monotonic() + 600
                 while True:
@@ -61,8 +63,16 @@ def file_lock(path: Path):
             try:
                 fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
+                if not wait: raise RuntimeError("A Rust build/export owns Cargo.toml; retry synchronization when it finishes")
                 print("Another Rust editor build is running; waiting for it.", flush=True)
-                fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+                deadline = time.monotonic() + 600
+                while True:
+                    try:
+                        fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        if time.monotonic() >= deadline: raise TimeoutError("Timed out waiting for Rust build ownership")
+                        time.sleep(0.2)
             try:
                 yield
             finally:
@@ -90,11 +100,21 @@ def offline_cache_missing(output: str) -> bool:
 
 
 def run_cargo_build(cargo: str, json_messages: bool = False) -> int:
+    os.environ["RUST_SCRIPT_INPUTS"] = str(prepare(RUST_DIR))
     command = [cargo, "build", "--manifest-path", str(RUST_DIR / "Cargo.toml")]
     if json_messages: command.append("--message-format=json")
+    return cargo_with_network(command)
+
+
+def cargo_with_network(command: list[str], environment: dict | None = None) -> int:
+    policy = (environment or os.environ).get("RUST_SCRIPTING_NETWORK", "auto")
+    if policy not in ("auto", "offline", "online"):
+        raise ValueError("RUST_SCRIPTING_NETWORK must be auto, offline or online")
+    if policy == "online":
+        return subprocess.run(command, env=environment, check=False).returncode
     with subprocess.Popen(
         [*command, "--offline"], stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, text=True, bufsize=1,
+        stderr=subprocess.STDOUT, text=True, bufsize=1, env=environment,
     ) as offline:
         output = []
         assert offline.stdout is not None
@@ -102,10 +122,10 @@ def run_cargo_build(cargo: str, json_messages: bool = False) -> int:
             output.append(line)
             print(line, end="", flush=True)
         status = offline.wait()
-    if status == 0 or not offline_cache_missing("".join(output)):
+    if policy == "offline" or status == 0 or not offline_cache_missing("".join(output)):
         return status
     print("Cargo cache is incomplete; retrying with network access.", flush=True)
-    return subprocess.run(command, check=False).returncode
+    return subprocess.run(command, env=environment, check=False).returncode
 
 
 def library_name() -> str:
@@ -176,6 +196,8 @@ def godot_executable() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stage', type=Path)
+    parser.add_argument('--network', choices=['auto','offline','online'], default=os.environ.get('RUST_SCRIPTING_NETWORK','auto'))
+    parser.add_argument('--retain-builds', type=int, default=int(os.environ.get('RUST_SCRIPTING_RETAIN_BUILDS','3')))
     parser.add_argument('--json', action='store_true', help='Emit Cargo JSON diagnostics for the editor')
     parser.add_argument('--cargo', help='Explicit Cargo executable')
     parser.add_argument('--godot')
@@ -183,6 +205,9 @@ def main() -> int:
     parser.add_argument('--recover', action='store_true')
     parser.add_argument('--rollback', action='store_true')
     options = parser.parse_args()
+    if not 2 <= options.retain_builds <= 32: parser.error("--retain-builds must be between 2 and 32 (current and rollback are protected)")
+    os.environ["RUST_SCRIPTING_RETAIN_BUILDS"] = str(options.retain_builds)
+    os.environ["RUST_SCRIPTING_NETWORK"] = options.network
     if options.godot: os.environ['GODOT_BIN'] = options.godot
     if options.cargo: os.environ['CARGO'] = options.cargo
     with build_lock():

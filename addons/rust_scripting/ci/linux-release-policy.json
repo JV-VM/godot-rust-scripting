@@ -35,7 +35,7 @@
     "non_linux_exports"
   ],
   "native_updates": "new game process or editor restart",
-  "previous_version": "0.1.7-rc.6",
+  "previous_version": "0.1.8-rc.1",
   "regression_checks": [
     "rust-unit",
     "instrumentation",
@@ -52,7 +52,10 @@
     "release-gate-tests",
     "baseline",
     "contract-matrix",
-    "formatter"
+    "formatter",
+    "cargo-sync",
+    "build-ownership",
+    "native-debugger"
   ],
   "editor_action_displays": [
     "headless",
@@ -129,6 +132,41 @@
         "native-signal-handler",
         "handler-runtime"
       ]
+    },
+    "iteration": {
+      "checks": [
+        "cargo-freshness",
+        "adapter-breakpoint",
+        "pure-crate-breakpoint",
+        "struct-enum-container",
+        "stack-locals-modules",
+        "worker-thread",
+        "panic-source",
+        "stale-handles-rejected",
+        "owned-shutdown",
+        "new-process-session",
+        "native-dock",
+        "panic-backend",
+        "pause-continue"
+      ]
+    },
+    "workloads": {
+      "checks": [
+        "equivalent-gdscript",
+        "individual-batch-equivalence",
+        "frame-budgets",
+        "worker-equivalence"
+      ]
     }
-  }
+  },
+  "workload_repetitions": 3,
+  "workload_profiles": [
+    "debug",
+    "release"
+  ],
+  "workload_cpu_p99_limit_us": 100000,
+  "debugger_versions": [
+    "GNU gdb (Debian 16.3-1) 16.3",
+    "GNU gdb (Ubuntu 15.0.50.20240403-0ubuntu1) 15.0.50.20240403-git"
+  ]
 }

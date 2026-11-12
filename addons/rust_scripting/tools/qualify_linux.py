@@ -66,6 +66,10 @@ def main():
             execute(name,script,['--output',root/name,*extra])
             reports[name]=json.loads((root/name/'result.json').read_text())
             if reports[name]['status']=='pass':retire_native_copies(root/name)
+        for name,script,extra in [('iteration','iteration_smoke.py',[]),('workloads','workload_campaign.py',['--repetitions',policy['workload_repetitions']])]:
+            execute(name,script,['--output',root/name,*extra],timeout=1500)
+            reports[name]=json.loads((root/name/'result.json').read_text())
+            if reports[name]['status']=='pass':retire_native_copies(root/name)
         # Block 1: repeated runtime behavior and real shutdown in debug/release.
         execute('runtime-campaign','runtime_campaign.py',['--output',root/'runtime','--iterations',policy['runtime_iterations'],'--repetitions',policy['runtime_repetitions']])
         reports['runtime']=json.loads((root/'runtime/result.json').read_text())
@@ -102,7 +106,7 @@ def main():
         fixture.run('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
         checks['instrumentation']='pass'
         retire_native_copies(fixture.root)
-        cases=[('export-gate','test_export_gate.py',None),('transactions','test_transactions.py',None),
+        cases=[('cargo-sync','test_cargo_sync.py',None),('build-ownership','test_build_ownership.py',None),('native-debugger','test_native_debugger.py',None),('export-gate','test_export_gate.py',None),('transactions','test_transactions.py',None),
                ('release-gate-tests','test_release_evidence.py',None),('baseline','test_baseline.py',None),('formatter','test_format_buffer.py',None),
                ('analyzer','analyzer_smoke.py','RUST_ANALYZER_TEST_DIR'),
                ('inspector-debugger','editor_integration_smoke.py','RUST_EDITOR_INTEGRATION_DIR'),

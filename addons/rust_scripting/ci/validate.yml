@@ -19,7 +19,7 @@ permissions:
 jobs:
   linux:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       GODOT_VERSION: 4.7.2
       CARGO_BUILD_JOBS: '2'
@@ -39,7 +39,7 @@ jobs:
           rustc --version
           rust-analyzer --version
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri mesa-vulkan-drivers
+          sudo apt-get install -y --allow-downgrades --no-install-recommends xvfb libgl1-mesa-dri mesa-vulkan-drivers gdb=15.0.50.20240403-0ubuntu1
           # GitHub images may select a headless SwiftShader ICD globally. Godot
           # also probes RenderingDevice in the editor, even in OpenGL mode.
           vulkan_icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)

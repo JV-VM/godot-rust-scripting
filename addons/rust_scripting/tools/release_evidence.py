@@ -100,6 +100,23 @@ def evaluate(policy: dict, archive_sha: str, reports: dict) -> dict:
             if key=='checks':
                 for check in value:require(check in report.get('checks',[]),name+': missing '+check)
             else:require(report.get(key)==value,name+': missing '+key+' evidence')
+    if 'debugger_versions' in policy:
+        require(reports.get('iteration',{}).get('debugger') in policy['debugger_versions'],'iteration: unpinned native debugger backend')
+    if 'workload_repetitions' in policy:
+        workloads=reports.get('workloads',{})
+        require(workloads.get('repetitions',0)>=policy['workload_repetitions'],'workloads: insufficient repetitions')
+        require(bool(workloads.get('hardware',{}).get('cpu')),'workloads: missing CPU provenance')
+        rows=workloads.get('records',[])
+        for profile in policy['workload_profiles']:
+            for language in ['rust','gdscript']:
+                for mode in ['individual','batch']:
+                    cases=[r for r in rows if r.get('profile')==profile and r.get('language')==language and r.get('mode')==mode]
+                    require(len(cases)>=16*policy['workload_repetitions'],f'workloads: incomplete {profile}/{language}/{mode}')
+                    require(all(r.get('samples',0)>=100 and 0<=r.get('p99_us',-1)<=policy['workload_cpu_p99_limit_us'] for r in cases),'workloads: sample/budget regression')
+        worker_rows=workloads.get('worker_summaries',[])
+        require(len(worker_rows)>=24 and all(r.get('samples',0)>=100 and 0<=r.get('p99_us',-1)<=500000 for r in worker_rows),'workloads: worker latency/sample regression')
+        runtime_rows=reports.get('runtime',{}).get('records',[])
+        require(bool(runtime_rows) and all(isinstance(r.get('seed'),int) and len(r.get('trace',[]))>=policy['runtime_iterations'] for r in runtime_rows),'runtime: missing replay seed/trace')
     packages=reports.get('packages',{})
     for kind in ['install','godot']:
         rows=[r for r in packages.get('records',[]) if r.get('zip')==kind and r.get('source_only') and r.get('editor_ready')]

@@ -40,6 +40,9 @@ impl RustObjectScript for Script{crate::rust_script_properties!(value:i64);}
 '''
 PROBE = '''extends SceneTree
 var iterations=128
+var seed_value=6060801
+var trace:Array[int]=[]
+var rng=RandomNumberGenerator.new()
 var batch=false
 var monitor
 var observed=-1
@@ -56,6 +59,8 @@ func wait_value(actor,field,value):
 func _initialize():
     var args=OS.get_cmdline_user_args()
     iterations=int(args[0]);batch=args[1]=="batch";shutdown_path=args[2]
+    if args.size()>3:seed_value=int(args[3])
+    rng.seed=seed_value
     call_deferred("run")
 func receive(actor):
     observed=actor.get("value");actor.set("value",23)
@@ -77,7 +82,9 @@ func run():
         controller.call("bind",actor)
         if not await wait_value(controller,"started_value",1):return
         var actor_id=actor.get_instance_id()
-        match i%4:
+        var branch=rng.randi_range(0,3)
+        trace.append(branch)
+        match branch:
             0: actor.call("arm_self")
             1: actor.set_script(null)
             2:
@@ -113,6 +120,6 @@ func run():
     if not check(worker.call("pending")==0,"pool retained completed/cancelled tasks"):return
     worker.call("shutdown_task",shutdown_path)
     if not await wait_value(worker,"started_value",1):return
-    print("RUNTIME_CAMPAIGN_JSON:",JSON.stringify({"iterations":iterations,"batch":batch,"live_baseline":1,"drops":monitor.call("dropped")-drops,"pool_drained":true,"futures_drained":true}))
+    print("RUNTIME_CAMPAIGN_JSON:",JSON.stringify({"seed":seed_value,"trace":trace,"iterations":iterations,"batch":batch,"live_baseline":1,"drops":monitor.call("dropped")-drops,"pool_drained":true,"futures_drained":true}))
     quit(0)
 '''

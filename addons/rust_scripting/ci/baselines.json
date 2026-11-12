@@ -18,6 +18,12 @@
       "asset": "godot-rust-scripting-v0.1.7-rc.6-install.zip",
       "sha256": "2e4531da1d5f3092b47c6448cc65dd32657b682d5c656bfa62a11d70594fc282",
       "source_sha": "24034d1c874b87bacd52c8c8d5c17f509e2bf277"
+    },
+    "0.1.8-rc.1": {
+      "tag": "v0.1.8-rc.1",
+      "asset": "godot-rust-scripting-v0.1.8-rc.1-install.zip",
+      "sha256": "ee19a16691b83cf51421282efc5f25ec3c7b772c77402d66f5fd7dba23d858fb",
+      "source_sha": "a9df3364facb3c8a526a9c3d721db5a71b6bb410"
     }
   }
 }

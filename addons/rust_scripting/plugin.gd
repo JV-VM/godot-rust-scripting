@@ -340,6 +340,9 @@ func _create_dock() -> void:
 	tabs.add_child(_diagnostics)
 	tabs.add_child(_analyzer_diagnostics)
 	tabs.add_child(_references)
+	var native_debugger := preload("res://addons/rust_scripting/native_debugger.gd").new()
+	native_debugger.setup(self)
+	tabs.add_child(native_debugger)
 	content.add_child(tabs)
 	_analyzer_status = Label.new()
 	_analyzer_status.text = "rust-analyzer has not started"

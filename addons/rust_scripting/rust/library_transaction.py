@@ -116,6 +116,8 @@ def retain(source: Path, versions: Path, suffix: str) -> str:
 
 def promote(root: Path, source: Path, destination: Path, *, godot: str | None = None,
             activate: bool = False, version: str | None = None) -> None:
+    retention = int(os.environ.get("RUST_SCRIPTING_RETAIN_BUILDS", "3"))
+    if not 2 <= retention <= 32: raise ValueError("RUST_SCRIPTING_RETAIN_BUILDS must be between 2 and 32")
     recover(root, destination)
     if not source.is_file(): raise FileNotFoundError(source)
     versions, journal = paths(root, destination)
@@ -146,13 +148,13 @@ def promote(root: Path, source: Path, destination: Path, *, godot: str | None = 
         if new_descriptor is not None and new_descriptor!=record['descriptor']: atomic_bytes(descriptor, new_descriptor.encode())
         for key in (old_digest, new_digest):
             if key and (not history or history[-1] != key): history.append(key)
-        atomic_bytes(versions/'history.json', json.dumps(history[-3:]).encode())
+        atomic_bytes(versions/'history.json', json.dumps(history[-retention:]).encode())
         journal.unlink(); sync_directory(journal.parent)
     except BaseException:
         recover(root, destination)
         raise
     # Cleanup runs after commit; preserve all referenced versions and the current binary.
-    keep = set(history[-3:]) | {new_digest}
+    keep = set(history[-retention:]) | {new_digest}
     for archived in versions.glob('*'+destination.suffix):
         if archived.stem not in keep:
             try:

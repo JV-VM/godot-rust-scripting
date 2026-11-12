@@ -68,6 +68,8 @@ def write_zip(source: Path, destination: Path, *, include_root_installer: bool) 
 
 def validate_package(addon: Path) -> None:
     required = (
+        "native_debugger.gd", "tools/native_debugger.py", "rust/sync_libraries.py", "rust/script_inputs.py",
+        "tests/iteration_smoke.py", "tests/workload_campaign.py", "docs/ITERATION_AND_DEBUGGING.md",
         "plugin.cfg",
         "docs/AUTHORING_API.md",
         "docs/PERSISTENCE_AND_LOADING.md",

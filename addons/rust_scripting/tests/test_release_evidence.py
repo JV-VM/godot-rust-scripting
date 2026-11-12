@@ -27,7 +27,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
     def valid_reports(self, policy):
         provenance={'archive_sha256':'candidate','godot':policy['godot'],'rust':policy['rust_prefix']+'test'}
         runtime={'status':'pass','provenance':provenance,'iterations':128,'repetitions':3,'records':[
-            {'profile':profile,'mode':mode,'repeat':repeat,'iterations':128,'shutdown_joined':True,'pool_drained':True,'futures_drained':True,'live_baseline':1}
+            {'profile':profile,'mode':mode,'repeat':repeat,'iterations':128,'shutdown_joined':True,'pool_drained':True,'futures_drained':True,'live_baseline':1,'seed':6060801+repeat,'trace':[0,1,2,3]*32}
             for profile in ['debug','release'] for mode in ['individual','batch'] for repeat in range(3)]}
         reports={'runtime':runtime,'packages':{'status':'pass','provenance':provenance,
             'records':[{'zip':kind,'repeat':repeat,'source_only':True,'editor_ready':True} for kind in ['install','godot'] for repeat in range(3)],
@@ -47,6 +47,13 @@ class ReleaseEvidenceTests(unittest.TestCase):
             reports['editor-actions-'+display]={'status':'pass','display':display,'provenance':provenance,'metrics':metrics}
         for name,contract in policy.get('integration_contracts',{}).items():
             reports[name]={'status':'pass','provenance':provenance,**deepcopy(contract)}
+        if 'debugger_versions' in policy:reports['iteration']['debugger']=policy['debugger_versions'][0]
+        if 'workload_repetitions' in policy:
+            reports['workloads']['worker_summaries']=[{'samples':120,'p99_us':1} for _ in range(24)]
+            reports['workloads'].update(repetitions=3,hardware={'cpu':'fixture-cpu'},records=[
+                {'profile':profile,'language':language,'mode':mode,'workload':kind,'nodes':count,'repeat':repeat,'samples':128,'p99_us':1}
+                for profile in ['debug','release'] for language in ['rust','gdscript'] for mode in ['individual','batch']
+                for kind in range(8) for count in [32,256] for repeat in range(3)])
         return reports
 
     def test_complete_evidence_qualifies_but_latency_regression_blocks(self):
@@ -79,6 +86,17 @@ class ReleaseEvidenceTests(unittest.TestCase):
             self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked',name)
         reports=self.valid_reports(policy);reports['persistence']['export']=False
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
+
+    def test_workload_samples_and_replay_seed_are_mandatory(self):
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        for mutation in ['missing-cpu','missing-profile','few-samples','slow','missing-seed']:
+            reports=self.valid_reports(policy)
+            if mutation=='missing-cpu':reports['workloads']['hardware']={}
+            elif mutation=='missing-profile':reports['workloads']['records']=[r for r in reports['workloads']['records'] if r['profile']=='debug']
+            elif mutation=='few-samples':reports['workloads']['records'][0]['samples']=1
+            elif mutation=='slow':reports['workloads']['records'][0]['p99_us']=100001
+            else:reports['runtime']['records'][0].pop('seed')
+            self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked',mutation)
 
     def test_archive_rejects_paths_artifacts_links_and_external_dependencies(self):
         with tempfile.TemporaryDirectory() as directory:

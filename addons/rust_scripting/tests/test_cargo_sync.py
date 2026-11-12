@@ -1,0 +1,88 @@
+"""Cargo text belongs to the user, including aliases, workspace/target policies."""
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'rust'))
+import sync_libraries as sync
+from script_inputs import prepare
+
+class CargoSync(unittest.TestCase):
+    def fixture(self, directory):
+        root=Path(directory);manifest=root/'addons/rust_scripting/rust/Cargo.toml'
+        manifest.parent.mkdir(parents=True);manifest.write_text('[package]\nname="bridge"\nversion="0.1.0"\n[dependencies]\n')
+        return root,manifest
+    def crate(self,root,path,name,extra=''):
+        p=root/path;(p/'src').mkdir(parents=True)
+        (p/'Cargo.toml').write_text(f'[package]\nname="{name}"\nversion="0.1.0"\n'+extra)
+        (p/'src/lib.rs').write_text('pub fn run() {}\n');return p
+    def test_workspace_alias_target_features_and_exact_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root,p=self.fixture(directory)
+            self.crate(root,'members/core','core')
+            self.crate(root,'members/ai','ai')
+            self.crate(root,'members/tools','tools','[package.metadata.rust-scripting]\nsync=false\n')
+            (root/'Cargo.toml').write_text('[workspace]\nmembers=["members/*"]\n[workspace.dependencies]\nengine_core={package="core",path="members/core",features=["custom"]}\n')
+            original=p.read_text()+'engine_core={workspace=true,default-features=false}\n[target.\'cfg(unix)\'.dependencies.brain]\npackage="ai"\npath="../../../members/ai"\nfeatures=["a", "b"] # retain comment\n'
+            p.write_text(original)
+            self.assertFalse(sync.synchronize(root)['changed']);self.assertEqual(p.read_text(),original)
+    def test_idempotence_move_and_exclusion(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root,p=self.fixture(directory);crate=self.crate(root,'core','logic')
+            self.assertTrue(sync.synchronize(root)['changed'])
+            before=p.read_bytes();stamp=p.stat().st_mtime_ns
+            self.assertFalse(sync.synchronize(root)['changed']);self.assertEqual(p.stat().st_mtime_ns,stamp)
+            crate.rename(root/'relocated');sync.synchronize(root)
+            self.assertIn('../../../relocated',p.read_text());self.assertNotIn('../../../core',p.read_text())
+            (root/'relocated/Cargo.toml').write_text('[package]\nname="logic"\nversion="0.1.0"\n[package.metadata.rust-scripting]\nsync=false\n')
+            sync.synchronize(root);self.assertNotIn('"logic" =',p.read_text())
+            self.assertNotEqual(before,p.read_bytes())
+    def test_moved_user_dependency_and_duplicate_names_fail_without_write(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root,p=self.fixture(directory);self.crate(root,'new','core')
+            text=p.read_text()+'alias={package="core",path="../../../old",optional=true}\n';p.write_text(text)
+            with self.assertRaisesRegex(ValueError,'moved/missing'):sync.synchronize(root)
+            self.assertEqual(p.read_text(),text)
+            self.crate(root,'other','core')
+            with self.assertRaisesRegex(ValueError,'Multiple project crates'):sync.synchronize(root)
+    def test_dev_dependency_and_multiline_paths_are_authoritative(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root,p=self.fixture(directory);self.crate(root,'core','core')
+            text=p.read_text()+'[dev-dependencies.renamed]\npackage="core"\npath="../../../core"\nfeatures=[\n "special",\n]\n';p.write_text(text)
+            self.assertFalse(sync.synchronize(root)['changed']);self.assertEqual(p.read_text(),text)
+    def test_invalid_marker_cannot_corrupt_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root,p=self.fixture(directory);text=p.read_text()+sync.AUTO_BEGIN;p.write_text(text)
+            with self.assertRaises(ValueError):sync.synchronize(root)
+            self.assertEqual(p.read_text(),text)
+    def test_workspace_bridge_isolation_and_user_unlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root,p=self.fixture(directory);crate=self.crate(root,'core','logic')
+            (root/'Cargo.toml').write_text('[workspace]\nmembers=["core"]\n')
+            sync.synchronize(root)
+            self.assertIn('[workspace]',p.read_text())
+            self.assertFalse(sync.synchronize(root)['changed'])
+            original=p.read_text();(root/'.godot').mkdir();crate.rename(root/'.godot/removed')
+            result=sync.unlink_removed(root,'res://core')
+            self.assertEqual(result['original'],original);self.assertNotIn('"logic" =',p.read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root,p=self.fixture(directory)
+            p.write_text(p.read_text()+'alias={package="logic",path="../../../core"}\n')
+            before=p.read_bytes()
+            with self.assertRaisesRegex(ValueError,'user-owned'):sync.unlink_removed(root,'res://core')
+            self.assertEqual(before,p.read_bytes())
+
+    def test_inventory_ignores_outputs_and_pure_crate_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project,manifest=self.fixture(directory);root=manifest.parent
+            script=project/'adapter.rs';script.write_text('// godot-rust-script\nstruct Script;\n')
+            inventory=prepare(root);stamp=inventory.stat().st_mtime_ns
+            (root/'staged').mkdir();(root/'staged/library.so').write_bytes(b'not an input')
+            (project/'pure.rs').write_text('pub struct Core;\n')
+            self.assertEqual(prepare(root).stat().st_mtime_ns,stamp)
+            Path(str(script)+'.uid').write_text('uid://abc')
+            prepare(root);self.assertEqual(json.loads(inventory.read_text())[0]['uid'],'uid://abc')
+            script.unlink();prepare(root);self.assertEqual(json.loads(inventory.read_text()),[])
+
+if __name__=='__main__':unittest.main()

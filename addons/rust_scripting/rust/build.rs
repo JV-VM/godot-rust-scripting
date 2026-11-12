@@ -16,6 +16,10 @@ fn main() {
         .parent()
         .unwrap()
         .to_path_buf();
+    println!("cargo:rerun-if-env-changed=RUST_SCRIPT_INPUTS");
+    if let Ok(inventory) = env::var("RUST_SCRIPT_INPUTS") {
+        println!("cargo:rerun-if-changed={inventory}");
+    }
     let mut files = Vec::new();
     visit(&root, &root, &mut files);
     files.sort();
@@ -42,7 +46,9 @@ fn main() {
         let mirror = mirror_dir.join(format!("{module}.rs"));
         let source = fs::read_to_string(file).unwrap();
         let uid_path = PathBuf::from(format!("{}.uid", file.display()));
-        println!("cargo:rerun-if-changed={}", uid_path.display());
+        if uid_path.is_file() {
+            println!("cargo:rerun-if-changed={}", uid_path.display());
+        }
         if let Ok(uid) = fs::read_to_string(&uid_path) {
             let uid = uid.trim();
             if uid.starts_with("uid://") && uid.len() > 6 {
@@ -239,14 +245,21 @@ fn write_if_changed(path: &Path, content: &str) {
 }
 
 fn visit(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) {
-    println!("cargo:rerun-if-changed={}", dir.display());
+    // Direct cargo users retain discovery; builders provide a content inventory
+    // instead of recursive directory watches that include target/staged output.
+    if env::var_os("RUST_SCRIPT_INPUTS").is_none() {
+        println!("cargo:rerun-if-changed={}", dir.display());
+    }
     for entry in fs::read_dir(dir).unwrap() {
         let entry = entry.unwrap();
         let path = entry.path();
         let name = entry.file_name();
         let kind = entry.file_type().unwrap();
         if kind.is_dir() {
-            if name == "target" || path.join(".gdignore").exists() {
+            if ["target", ".godot", ".codex", ".git", "dist", "build"]
+                .contains(&name.to_string_lossy().as_ref())
+                || path.join(".gdignore").exists()
+            {
                 continue;
             }
             if path == root.join("addons/rust_scripting")

@@ -9,7 +9,8 @@ import plistlib
 import shutil
 import subprocess
 import sys
-from build_editor import build_lock, godot_executable
+from build_editor import build_lock, godot_executable, cargo_with_network
+from script_inputs import prepare
 from library_transaction import copy_checked, probe, promote
 
 TARGETS = {
@@ -36,6 +37,7 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
     library = ('godot_rust_scripting' if os_name == 'windows' else 'libgodot_rust_scripting') + '.' + extension
     destination = root / 'export' / os_name / arch / profile / library
     env = os.environ.copy()
+    env["RUST_SCRIPT_INPUTS"] = str(prepare(root))
     if os_name == 'android':
         linker_key = 'CARGO_TARGET_' + triple.upper().replace('-', '_') + '_LINKER'
         if not env.get(linker_key):
@@ -62,7 +64,8 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
     args = ['cargo', 'build', '--manifest-path', str(root / 'Cargo.toml'), '--target', triple]
     if not debug:
         args.append('--release')
-    subprocess.run(args, env=env, cwd=root, check=True)
+    status = cargo_with_network(args, env)
+    if status: raise subprocess.CalledProcessError(status, args)
     metadata = json.loads(subprocess.check_output(['cargo', 'metadata', '--no-deps', '--format-version', '1', '--manifest-path', str(root / 'Cargo.toml')], env=env, cwd=root))
     source = Path(metadata['target_directory']) / triple / profile / library
     host = subprocess.check_output(['rustc', '-vV'], text=True).split('host: ')[1].splitlines()[0]

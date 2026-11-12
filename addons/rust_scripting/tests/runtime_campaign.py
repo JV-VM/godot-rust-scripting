@@ -16,6 +16,7 @@ def main():
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--iterations',type=int,default=128)
     parser.add_argument('--repetitions',type=int,default=3)
+    parser.add_argument('--seed',type=int,default=6060801)
     args=parser.parse_args()
     if args.iterations<1 or args.repetitions<1:parser.error('counts must be positive')
     fixture=Fixture(args.output)
@@ -37,7 +38,7 @@ def main():
                 for repeat in range(args.repetitions):
                     name=f'{profile}-{batch}-{repeat}'
                     shutdown=fixture.root/(name+'.shutdown')
-                    output=fixture.run(name,[*prefix,'--',str(args.iterations),batch,str(shutdown)],timeout=120)
+                    output=fixture.run(name,[*prefix,'--',str(args.iterations),batch,str(shutdown),str(args.seed+repeat)],timeout=120)
                     rows=[json.loads(line.split(':',1)[1]) for line in output.splitlines() if line.startswith('RUNTIME_CAMPAIGN_JSON:')]
                     errors=[line for line in output.splitlines() if line.startswith(('ERROR:', 'SCRIPT ERROR:'))]
                     faults=(args.iterations+7)//8
@@ -46,7 +47,7 @@ def main():
                         raise RuntimeError(name+': unexpected Godot error: '+str(errors[-5:]))
                     if sum(line.startswith('ERROR: Rust setter counter panicked:') for line in errors)!=faults or sum(line.startswith('ERROR: Rust worker panicked') for line in errors)!=faults or sum(line.startswith('ERROR: [panic ') for line in errors)!=2*faults:
                         raise RuntimeError(name+': panic diagnostics did not match injected failures')
-                    if len(rows)!=1 or rows[0]['iterations']!=args.iterations or not rows[0]['pool_drained']:
+                    if len(rows)!=1 or rows[0]['iterations']!=args.iterations or not rows[0]['pool_drained'] or rows[0].get('seed')!=args.seed+repeat or len(rows[0].get('trace',[]))!=args.iterations:
                         raise RuntimeError(name+': missing campaign evidence')
                     if not shutdown.exists() or shutdown.read_text()!='joined-cancelled':raise RuntimeError(name+': shutdown did not cancel/join worker')
                     records.append({'profile':profile,'mode':batch,'repeat':repeat,**rows[0],'shutdown_joined':True})

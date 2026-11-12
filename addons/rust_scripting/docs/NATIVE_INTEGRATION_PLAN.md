@@ -1,6 +1,6 @@
 # Plano de integração nativa de Rust com Godot
 
-Plano iniciado em 2026-11-12. F00–F02 possuem implementação no candidato rc.6, cuja aprovação depende da evidência própria de qualificação. O bloco F03–F05 acrescenta autoria tipada, dispatch nativo genérico e persistência/Inspector; sua qualificação exige os novos relatórios da política. F06–F10 e R1/R2 continuam futuras. O foco é o plug-in reutilizável, sem implementar arquitetura ou funcionalidades do jogo de origem.
+Plano iniciado em 2026-11-12. F00–F02 possuem implementação no candidato rc.6, cuja aprovação depende da evidência própria de qualificação. O bloco F03–F05 acrescenta autoria tipada, dispatch nativo genérico e persistência/Inspector; sua qualificação exige os novos relatórios da política. O bloco F06–F08 implementa Cargo consciente de TOML, inventário incremental, depuração Linux/GDB e campanhas representativas; a aprovação depende dos relatórios próprios do candidato. F09–F10 e R1/R2 continuam futuras. O foco é o plug-in reutilizável, sem implementar arquitetura ou funcionalidades do jogo de origem.
 
 ## Objetivo final e fronteiras
 
@@ -35,9 +35,9 @@ Já existem, com os limites descritos nos guias: scripts Node/RefCounted/Resourc
 | F03 | API Rust pública e metadados coerentes | F01, F02 | Bridge/macros existentes; contratos a completar |
 | F04 | Runtime, agendamento e concorrência completos por contrato | F03 | Padrão individual validado; lacunas explícitas |
 | F05 | Cenas, Resources e Inspector integrados | F03, F04 | Round trips básicos/dinâmicos existentes |
-| F06 | Iteração e Cargo previsíveis em projetos reais | F02–F05 | Pipeline transacional existente; ampliar cenários |
-| F07 | Depuração nativa de adapters e bibliotecas puras | F03, F04, F06 | Snapshots existentes; debugger nativo ausente |
-| F08 | Segurança e desempenho representativos | F02–F07 | Campanhas existentes; ampliar cargas e hardware |
+| F06 | Iteração e Cargo previsíveis em projetos reais | F02–F05 | Inventário e sincronização TOML; gate do candidato |
+| F07 | Depuração nativa de adapters e bibliotecas puras | F03, F04, F06 | Dock GDB/MI Linux; gate do candidato |
+| F08 | Segurança e desempenho representativos | F02–F07 | Seeds, workloads equivalentes e CPUs local/CI; gate do candidato |
 | F09 | Qualificação de plataformas e exportações | F06, F08 | Linux qualificado; outras combinações incompletas |
 | F10 | Release estável e manutenção do contrato | F01–F09 do perfil anunciado | Gate Linux existente; promoção e ampliação pendentes |
 | R1 | Troca segura de bibliotecas de comportamento | F04–F08 estabilizadas | Pesquisa; fora da promessa atual |
@@ -298,3 +298,5 @@ Isso autoriza a declaração de **integração nativa estável e completa para a
 - [Tipos de arquivos](RUST_FILE_TYPES.md), [contratos portáveis](PORTABLE_PLUGIN.md), [exportação](EXPORTING.md) e [performance](PERFORMANCE.md).
 - [ScriptLanguageExtension — Godot 4.7](https://docs.godotengine.org/en/4.7/classes/class_scriptlanguageextension.html) e [ScriptExtension — Godot 4.7](https://docs.godotengine.org/en/4.7/classes/class_scriptextension.html): referências para o inventário, confirmado contra a API fixada no build.
 - [Exportação Web — godot-rust](https://godot-rust.github.io/book/toolchain/export-web.html): referência de viabilidade, não evidência de suporte do plug-in.
+
+Implementação e procedimentos F06–F08: [Cargo, debugger e métricas](ITERATION_AND_DEBUGGING.md). Batching continua experimental; ASan/TSan/Miri e backends fora de Linux não são declarados como qualificados.
