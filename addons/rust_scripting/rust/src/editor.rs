@@ -340,14 +340,26 @@ pub fn symbols(source: &str) -> Vec<Symbol> {
     let mut result = Vec::new();
     for item in file.items {
         match item {
-            syn::Item::Fn(item) => push(&mut result, &item.sig.ident.to_string(), item.span(), 1),
-            syn::Item::Struct(item) => push(&mut result, &item.ident.to_string(), item.span(), 0),
+            syn::Item::Fn(item) => push(
+                &mut result,
+                &item.sig.ident.to_string(),
+                item.sig.ident.span(),
+                1,
+            ),
+            syn::Item::Struct(item) => {
+                push(&mut result, &item.ident.to_string(), item.ident.span(), 0)
+            }
             syn::Item::Enum(item) => push(&mut result, &item.ident.to_string(), item.span(), 5),
             syn::Item::Const(item) => push(&mut result, &item.ident.to_string(), item.span(), 6),
             syn::Item::Impl(item) => {
                 for member in item.items {
                     if let syn::ImplItem::Fn(method) = member {
-                        push(&mut result, &method.sig.ident.to_string(), method.span(), 1);
+                        push(
+                            &mut result,
+                            &method.sig.ident.to_string(),
+                            method.sig.ident.span(),
+                            1,
+                        );
                     }
                 }
             }
@@ -754,6 +766,16 @@ mod typed_authoring_tests {
         assert!(flags.ready);
         assert!(!flags.process);
     }
+    #[test]
+    fn attributed_methods_report_the_function_line_not_the_attribute() {
+        let source = "struct Script;\n#[crate::rust_script]\nimpl Script {\n #[func]\n fn handler(&self) {}\n}\n";
+        let handler = symbols(source)
+            .into_iter()
+            .find(|item| item.name == "handler")
+            .unwrap();
+        assert_eq!(handler.line, 5);
+    }
+
     #[test]
     fn handler_generation_rejects_invalid_names_and_retains_types() {
         let value =
