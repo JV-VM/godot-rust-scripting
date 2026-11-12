@@ -26,6 +26,8 @@ jobs:
           rustup toolchain install 1.99.1 --profile minimal --component rust-analyzer --component rust-src --component rustfmt
           rustup default 1.99.1
       - name: Fetch verified pinned Godot and templates
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: python addons/rust_scripting/tools/fetch_native_godot.py --output "$RUNNER_TEMP/native-tools"
       - name: Native editor, runtime and debug/release export evidence

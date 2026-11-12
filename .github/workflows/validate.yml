@@ -27,7 +27,7 @@ jobs:
       - name: Pinned toolchain and policy regressions
         shell: bash
         run: |
-          rustup toolchain install 1.99.1 --profile minimal
+          rustup toolchain install 1.99.1 --profile minimal --component rustfmt
           rustup default 1.99.1
           python3 -m unittest discover -s addons/rust_scripting/tests -p 'test_*.py'
           python3 addons/rust_scripting/tools/contract_matrix.py --check

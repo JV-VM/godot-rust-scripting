@@ -18,6 +18,7 @@ def main():
     os_name={'Windows':'windows','Darwin':'macos'}[platform.system()]
     names={'windows':f'Godot_v{VERSION}-stable_win64.exe.zip','macos':f'Godot_v{VERSION}-stable_macos.universal.zip'}
     request=urllib.request.Request(f'https://api.github.com/repos/godotengine/godot-builds/releases/tags/{VERSION}-stable',headers={'User-Agent':'godot-rust-qualification'})
+    if os.environ.get('GH_TOKEN'):request.add_header('Authorization','Bearer '+os.environ['GH_TOKEN'])
     with urllib.request.urlopen(request,timeout=120) as response:release=json.load(response)
     assets={asset['name']:asset for asset in release['assets']}
     def download(name):
@@ -40,7 +41,7 @@ def main():
     templates=root/'templates';templates.mkdir(exist_ok=True)
     extract(download(f'Godot_v{VERSION}-stable_export_templates.tpz'),templates,lambda n:Path(n).name in ['windows_debug_x86_64.exe','windows_release_x86_64.exe','macos.zip'])
     if os_name=='windows':
-        binary=next(editor.glob('*.console.exe'))
+        binary=next(editor.rglob('*console.exe'))
         debug=templates/'templates/windows_debug_x86_64.exe';release=templates/'templates/windows_release_x86_64.exe'
     else:
         binary=editor/'Godot.app/Contents/MacOS/Godot';debug=release=templates/'templates/macos.zip'
