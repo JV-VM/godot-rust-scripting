@@ -11,6 +11,7 @@ var token := ""
 var pending := ""
 var next_id := 0
 var epoch := 0
+var selected_thread := 1
 var waiting := {}
 var threads: OptionButton
 var frames: OptionButton
@@ -55,7 +56,9 @@ func setup(owner_plugin: EditorPlugin) -> void:
 	var inspect := HBoxContainer.new()
 	add_child(inspect)
 	threads = OptionButton.new()
-	threads.item_selected.connect(func(_index: int): _send("stack", {"thread": _thread_id()}))
+	threads.item_selected.connect(func(index: int):
+		selected_thread = threads.get_item_id(index)
+		_send("stack", {"thread": selected_thread}))
 	inspect.add_child(threads)
 	frames = OptionButton.new()
 	frames.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -77,7 +80,7 @@ func setup(owner_plugin: EditorPlugin) -> void:
 
 
 func _thread_id() -> int:
-	return threads.get_item_id(threads.selected) if threads.selected >= 0 else 1
+	return threads.get_item_id(threads.selected) if threads.selected >= 0 else selected_thread
 
 
 func _break_at_caret() -> void:
@@ -181,6 +184,7 @@ func _reply(message: Dictionary) -> void:
 			last_frame_rows.clear()
 		elif event == "stopped":
 			epoch = int(message.epoch)
+			selected_thread = int(message.get("thread-id", "1"))
 			threads.clear()
 			frames.clear()
 			last_frame_rows.clear()
@@ -218,6 +222,8 @@ func _reply(message: Dictionary) -> void:
 		threads.clear()
 		for row in result.get("threads", []):
 			threads.add_item("Thread " + str(row.id) + " " + str(row.get("name", "")), int(row.id))
+			if int(row.id) == selected_thread:
+				threads.select(threads.item_count - 1)
 	elif operation == "stack":
 		frames.clear()
 		last_frame_rows = result.get("stack", [])
@@ -270,6 +276,7 @@ func shutdown() -> void:
 	waiting.clear()
 	last_frame_rows.clear()
 	epoch = 0
+	selected_thread = 1
 	if threads != null:
 		threads.clear()
 		frames.clear()
