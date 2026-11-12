@@ -112,7 +112,7 @@ def validate_package(addon: Path) -> None:
         "tools/export_game.py", "tools/export_transaction.py", "guarded_export.gd",
         "tools/release_readiness.py", "tools/fetch_native_godot.py", "ci/release-policy.json",
         "tests/guarded_export_smoke.py", "tests/android_device_campaign.py", "tests/desktop_campaign.py",
-        "tests/test_export_publication.py", "tests/test_export_syntax.py", "tests/test_release_readiness.py",
+        "tests/test_export_publication.py", "tests/test_export_syntax.py", "tests/test_release_readiness.py", "tests/test_android_prepared.py",
         "docs/RELEASE_ACCEPTANCE.md", "ci/native-desktop.yml",
         "tests/object_export_smoke.py",
         "tests/android_export_smoke.py",

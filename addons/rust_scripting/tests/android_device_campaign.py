@@ -18,11 +18,27 @@ from worker_contract_sources import SOURCE as WORKER
 PACKAGE='org.godot.rustvalidation.f09'
 
 
+def load_prepared(root,source_sha,archive_sha):
+    ready=json.loads((root/'device-prepared.json').read_text())
+    if ready.get('schema')!=1 or ready.get('status')!='prepared-not-executed':raise RuntimeError('Invalid prepared campaign receipt')
+    if ready.get('source_sha')!=source_sha or ready.get('archive_sha256')!=archive_sha:raise RuntimeError('Prepared APKs belong to a different source/archive')
+    rows=ready.get('apks',[])
+    if len(rows)!=2 or {row.get('mode') for row in rows}!={'debug','release'}:raise RuntimeError('Both prepared profiles are required')
+    for item in rows:
+        expected='physical-'+item['mode']+'/validation.apk'
+        if item.get('path')!=expected:raise RuntimeError('Unexpected prepared APK path')
+        path=root/expected
+        if not path.resolve().is_relative_to(root) or hashlib.sha256(path.read_bytes()).hexdigest()!=item['sha256']:raise RuntimeError('Prepared APK changed; prepare both again')
+        if not re.fullmatch('DEVICE_'+item['mode']+'_[0-9]+',str(item.get('marker',''))):raise RuntimeError('Invalid prepared runtime marker')
+    return ready
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--fixture',type=Path,required=True);p.add_argument('--sdk',type=Path,required=True)
     p.add_argument('--godot',type=Path,required=True);p.add_argument('--templates',type=Path,required=True)
     p.add_argument('--serial',required=True);p.add_argument('--source-sha',required=True)
+    phase=p.add_mutually_exclusive_group();phase.add_argument('--prepare-only',action='store_true');phase.add_argument('--run-prepared',action='store_true')
     a=p.parse_args();root=a.fixture.resolve();project=root/'project';sdk=a.sdk.resolve()
     adb=[str(sdk/'platform-tools/adb'),'-s',a.serial]
     java=Path(os.environ['JAVA_HOME']) if os.environ.get('JAVA_HOME') else Path(shutil.which('java') or '/missing-java').resolve().parents[1]
@@ -48,7 +64,8 @@ def main():
     text=config.read_text()
     if '[rendering]' not in text:text+='\n[rendering]\n'
     text='\n'.join(line for line in text.split('\n') if not line.startswith('textures/vram_compression/import_etc2_astc='))
-    text=text.replace('[rendering]','[rendering]\ntextures/vram_compression/import_etc2_astc=true',1)
+    text='\n'.join(line for line in text.split('\n') if not line.startswith(('renderer/rendering_method=','renderer/rendering_method.mobile=')))
+    text=text.replace('[rendering]','[rendering]\ntextures/vram_compression/import_etc2_astc=true\nrenderer/rendering_method="gl_compatibility"\nrenderer/rendering_method.mobile="gl_compatibility"',1)
     if 'config/icon=' not in text:text=text.replace('[application]','[application]\nconfig/icon="res://addons/rust_scripting/gd-rust.svg"',1)
     config.write_text(text)
     original=PROBE.replace('func _notification(what):','var seen_pause=false\nvar seen_resume=false\nfunc _notification(what):').replace('        print("RUST_ANDROID_PAUSED")','        seen_pause=true\n        print("RUST_ANDROID_PAUSED")').replace('        print("RUST_ANDROID_RESUMED")','        if seen_pause:seen_resume=true\n        print("RUST_ANDROID_RESUMED")')
@@ -65,45 +82,56 @@ def main():
     if not require(seen_pause and seen_resume,"Physical pause/resume not delivered"):return'''
     original=original.replace('# ANDROID_LIFECYCLE_WAIT',worker)
     base=(project/'export_presets.cfg').read_text().split('[preset.1]')[0];records=[];artifacts=[];installed=False
+    archive=next((root/'release').glob('*-godot.zip'))
+    archive_sha=hashlib.sha256(archive.read_bytes()).hexdigest()
+    prepared_path=root/'device-prepared.json';prepared=[]
+    if a.run_prepared:
+        ready=load_prepared(root,a.source_sha,archive_sha)
     try:
         for mode in ['debug','release']:
-            marker='DEVICE_'+mode+'_'+str(time.time_ns())
-            source=original.replace('func _ready():','func _ready():\n    OS.set_environment("PATH", "")\n    print("'+marker+'")')
-            (project/'probe.gd').write_text(source)
-            options=f'''\n[preset.1]
-name="Android physical"
-platform="Android"
-runnable=true
-export_filter="all_resources"
-include_filter="*.rs"
-exclude_filter="addons/rust_scripting/rust/src/*,addons/rust_scripting/tests/*"
-[preset.1.options]
-custom_template/{mode}="{a.templates/('android_'+mode+'.apk')}"
-gradle_build/use_gradle_build=false
-architectures/armeabi-v7a=false
-architectures/arm64-v8a=true
-architectures/x86=false
-architectures/x86_64=false
-package/unique_name="{PACKAGE}"
-package/name="Rust validation F09"
-version/code=1
-keystore/debug="{key}"
-keystore/debug_user="test"
-keystore/debug_password="android"
-keystore/release="{key}"
-keystore/release_user="test"
-keystore/release_password="android"
-'''
-            (project/'export_presets.cfg').write_text(base+options)
             apk=root/f'physical-{mode}/validation.apk'
-            args=[sys.executable,project/'addons/rust_scripting/tools/export_game.py','--godot',godot,'--project',project,'--os','android','--arch','arm64','--preset','Android physical','--output',apk]
-            if mode=='debug':args.append('--debug')
-            run(mode+'-export',args,timeout=1200)
+            if a.run_prepared:
+                item=next(row for row in ready['apks'] if row['mode']==mode);marker=item['marker']
+            else:
+                marker='DEVICE_'+mode+'_'+str(time.time_ns())
+                source=original.replace('func _ready():','func _ready():\n    OS.set_environment("PATH", "")\n    print("'+marker+'")')
+                (project/'probe.gd').write_text(source)
+                options=f'''\n[preset.1]
+    name="Android physical"
+    platform="Android"
+    runnable=true
+    export_filter="all_resources"
+    include_filter="*.rs"
+    exclude_filter="addons/rust_scripting/rust/src/*,addons/rust_scripting/tests/*"
+    [preset.1.options]
+    custom_template/{mode}="{a.templates/('android_'+mode+'.apk')}"
+    gradle_build/use_gradle_build=false
+    architectures/armeabi-v7a=false
+    architectures/arm64-v8a=true
+    architectures/x86=false
+    architectures/x86_64=false
+    package/unique_name="{PACKAGE}"
+    package/name="Rust validation F09"
+    version/code=1
+    keystore/debug="{key}"
+    keystore/debug_user="test"
+    keystore/debug_password="android"
+    keystore/release="{key}"
+    keystore/release_user="test"
+    keystore/release_password="android"
+    '''
+                (project/'export_presets.cfg').write_text(base+options)
+                apk=root/f'physical-{mode}/validation.apk'
+                args=[sys.executable,project/'addons/rust_scripting/tools/export_game.py','--godot',godot,'--project',project,'--os','android','--arch','arm64','--preset','Android physical','--output',apk]
+                if mode=='debug':args.append('--debug')
+                run(mode+'-export',args,timeout=1200)
             with zipfile.ZipFile(apk) as archive:
                 library=archive.read('lib/arm64-v8a/libgodot_rust_scripting.so')
                 if library[:4]!=b'\x7fELF' or int.from_bytes(library[18:20],'little')!=183:raise RuntimeError('Wrong ELF payload')
                 if any(Path(name).name in ['rustc','cargo','python3','rust-analyzer'] for name in archive.namelist()):raise RuntimeError('Desktop toolchain shipped in APK')
             run(mode+'-signature',[sdk/'build-tools/35.0.0/apksigner','verify',apk])
+            prepared.append({'mode':mode,'marker':marker,'path':str(apk.relative_to(root)),'sha256':hashlib.sha256(apk.read_bytes()).hexdigest()})
+            if a.prepare_only:continue
             run(mode+'-install',[*adb,'install','--no-incremental','-r',apk]);installed=True
             component=run(mode+'-activity',[*adb,'shell','cmd','package','resolve-activity','--brief',PACKAGE]).strip().splitlines()[-1]
             if not component.startswith(PACKAGE+'/'):raise RuntimeError('Unexpected launcher')
@@ -130,9 +158,12 @@ keystore/release_password="android"
             artifacts.append({'path':str(apk),'sha256':hashlib.sha256(apk.read_bytes()).hexdigest(),'bytes':apk.stat().st_size})
             records.append({'mode':mode,'callbacks':True,'resources':True,'workers':True,'pause_resume':True,'no_desktop_toolchain':True})
             print('PHYSICAL_ANDROID',mode,'PASS',flush=True)
+        if a.prepare_only:
+            temp=prepared_path.with_suffix('.tmp');temp.write_text(json.dumps({'schema':1,'status':'prepared-not-executed','source_sha':a.source_sha,'archive_sha256':archive_sha,'apks':prepared},indent=2)+'\n');temp.replace(prepared_path)
+            print('ANDROID_APKS_PREPARED (not runtime qualification)',flush=True);return
         receipt=project/'addons/rust_scripting/.package-manifest.json'
         archive=next((root/'release').glob('*-godot.zip'))
-        report={'schema':1,'status':'pass','source_sha':a.source_sha,'archive_sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'godot':subprocess.check_output([str(a.godot),'--version'],text=True).strip(),'rust':subprocess.check_output(['rustc','--version'],text=True).strip(),'target':{'os':'android','arch':'arm64'},'execution':{'native':True,'physical':True,'os':'android','arch':'arm64',**device},'checks':{k:True for k in ['signed-payload','export-debug','export-release','callbacks','resources','workers','pause-resume','no-desktop-toolchain']},'records':records,'artifacts':artifacts,'signing':'test-only generated key, not store distribution'}
+        report={'schema':1,'status':'pass','source_sha':a.source_sha,'archive_sha256':hashlib.sha256(archive.read_bytes()).hexdigest(),'godot':subprocess.check_output([str(a.godot),'--version'],text=True).strip(),'rust':subprocess.check_output(['rustc','--version'],text=True).strip(),'target':{'os':'android','arch':'arm64'},'execution':{'native':True,'physical':True,'os':'android','arch':'arm64',**device},'checks':{k:True for k in ['signed-payload','export-debug','export-release','callbacks','resources','workers','pause-resume','no-desktop-toolchain']},'records':records,'artifacts':artifacts,'renderer':'gl_compatibility (desktop and mobile override)','signing':'test-only generated key, not store distribution'}
         (root/'device-result.json').write_text(json.dumps(report,indent=2)+'\n')
     except Exception as error:
         (root/'device-result.json').write_text(json.dumps({'status':'fail','source_sha':a.source_sha,'device':device,'error':str(error),'records':records},indent=2)+'\n');raise

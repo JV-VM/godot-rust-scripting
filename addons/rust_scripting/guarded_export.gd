@@ -53,7 +53,11 @@ func _export():
 	status.text="Building and exporting…"
 	get_ok_button().disabled=true
 	worker=Thread.new()
-	worker.start(plugin._run_editor_builder.bind(ProjectSettings.globalize_path("res://addons/rust_scripting/tools/export_game.py"),args))
+	var error := worker.start(plugin._run_editor_builder.bind(ProjectSettings.globalize_path("res://addons/rust_scripting/tools/export_game.py"),args))
+	if error != OK:
+		worker=null
+		get_ok_button().disabled=false
+		status.text="Could not start export worker: "+error_string(error)
 
 func _process(_delta):
 	if worker==null or worker.is_alive():return

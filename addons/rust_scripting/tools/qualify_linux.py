@@ -107,7 +107,7 @@ def main():
         fixture.run('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
         checks['instrumentation']='pass'
         retire_native_copies(fixture.root)
-        cases=[('cargo-sync','test_cargo_sync.py',None),('build-ownership','test_build_ownership.py',None),('native-debugger','test_native_debugger.py',None),('export-gate','test_export_gate.py',None),('export-publication','test_export_publication.py',None),('export-syntax','test_export_syntax.py',None),('stable-readiness','test_release_readiness.py',None),('transactions','test_transactions.py',None),
+        cases=[('cargo-sync','test_cargo_sync.py',None),('build-ownership','test_build_ownership.py',None),('native-debugger','test_native_debugger.py',None),('export-gate','test_export_gate.py',None),('export-publication','test_export_publication.py',None),('export-syntax','test_export_syntax.py',None),('stable-readiness','test_release_readiness.py',None),('android-prepared','test_android_prepared.py',None),('transactions','test_transactions.py',None),
                ('release-gate-tests','test_release_evidence.py',None),('baseline','test_baseline.py',None),('formatter','test_format_buffer.py',None),
                ('analyzer','analyzer_smoke.py','RUST_ANALYZER_TEST_DIR'),
                ('inspector-debugger','editor_integration_smoke.py','RUST_EDITOR_INTEGRATION_DIR'),
@@ -141,6 +141,15 @@ def main():
                  'artifacts':[{'name':row['archive'],'sha256':row['sha256'],'bytes':next((fixture.root/'dist').glob(row['archive'])).stat().st_size} for row in audits],
                  'qualification_sha256':hashlib.sha256((root/'qualification.json').read_bytes()).hexdigest()}
         write_json(root/'platform-result.json',profile)
+        from release_readiness import evaluate as readiness
+        release_policy=json.loads((source/'ci/release-policy.json').read_text())
+        matrix=json.loads((source/'ci/script-contract-matrix.json').read_text())
+        evidence={'linux-x86_64':profile}
+        candidate=readiness(release_policy,result['source_sha'],package_sha,evidence,matrix,[],['linux-x86_64'])
+        stable=readiness(release_policy,result['source_sha'],package_sha,evidence,matrix,[],['linux-x86_64'],True)
+        write_json(root/'candidate-readiness.json',candidate)
+        write_json(root/'stable-readiness.json',stable)
+        if candidate['status']!='ready':raise RuntimeError('Candidate platform readiness blocked: '+str(candidate['failures']))
         print(json.dumps(result,indent=2),flush=True)
         if result['status']!='qualified':raise SystemExit(1)
     except Exception as error:

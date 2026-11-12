@@ -17,10 +17,12 @@ Example, after creating the object fixture using [the export guide](EXPORTING.md
 python3 addons/rust_scripting/tests/android_device_campaign.py \
   --fixture /external/new-fixture --sdk /path/android-sdk \
   --godot /path/godot --templates /path/matching-templates \
-  --serial DEVICE_SERIAL --source-sha FULL_COMMIT_SHA
+  --serial DEVICE_SERIAL --source-sha FULL_COMMIT_SHA --prepare-only
 ```
 
-The SDK layout used by this campaign is NDK 27.1.12297006, build-tools 35.0.0, platform Android 35 and platform-tools; Java 21 is required. Matching `android_debug.apk` and `android_release.apk` must exist in the templates directory. The current campaign runs from Linux. It modifies only its explicitly supplied disposable fixture. Preserve compact logs/results and hashes; regenerate large native artifacts when needed.
+After preparation, keep the device unlocked and repeat the same command with `--run-prepared` instead of `--prepare-only`. This verifies both saved APK hashes, source/ZIP identity and runtime markers before installing, with no build delay between the two USB confirmations. Preparation alone is explicitly `prepared-not-executed`, never a runtime pass.
+
+The SDK layout used by this campaign is NDK 27.1.12297006, build-tools 35.0.0, platform Android 35 and platform-tools; Java 21 is required. Matching `android_debug.apk` and `android_release.apk` must exist in the templates directory. The current campaign runs from Linux and explicitly selects `gl_compatibility` for both the project and its mobile rendering override. Vulkan is not qualified by this profile; any driver error still fails the campaign. It modifies only its explicitly supplied disposable fixture. Preserve compact logs/results and hashes; regenerate large native artifacts when needed.
 
 ## Guarded export and the native GUI boundary
 
@@ -57,7 +59,7 @@ python3 addons/rust_scripting/tools/release_readiness.py \
 
 Exit 1 means blocked. The gate audits the source archive, checks every announced platform, rejects stale evidence, requires zero mandatory implementation gaps, and requires per-profile `validated_contracts`: each row has `id`, `status: "pass"`, matching `source_sha` and `archive_sha256`, and `evidence_sha256`. Declaring a row implemented does not prove its execution. Omit `--stable` only to evaluate a candidate's platform checks; that does not approve a stable release. There is no automatic generation of human attestations or missing contract proofs.
 
-Publish candidates with immutable prerelease tags, both source archives, SHA-256 sidecars, source-bound qualification and readiness results, changelog and migration instructions. Never retag a failed candidate or call missing evidence approved. CI tiers are fast Python/policy tests, native integration smoke, and the full Linux release campaign; fast/integration successes cannot replace the full release gate.
+Publish candidates with immutable prerelease tags, both source archives, SHA-256 sidecars, source-bound qualification and readiness results, changelog and migration instructions. Never retag a failed candidate or call missing evidence approved. The Linux campaign writes separate `candidate-readiness.json` and `stable-readiness.json`; a green Linux qualification is not a stable promotion when the latter is blocked. CI tiers are fast Python/policy tests, native integration smoke, and the full Linux release campaign; fast/integration successes cannot replace the full release gate.
 
 ## Maintenance after release
 

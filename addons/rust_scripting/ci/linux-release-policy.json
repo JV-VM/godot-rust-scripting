@@ -58,7 +58,8 @@
     "native-debugger",
     "export-publication",
     "export-syntax",
-    "stable-readiness"
+    "stable-readiness",
+    "android-prepared"
   ],
   "editor_action_displays": [
     "headless",
