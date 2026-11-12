@@ -66,7 +66,7 @@ def main():
         fixture.run('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
         checks['instrumentation']='pass'
         cases=[('export-gate','test_export_gate.py',None),('transactions','test_transactions.py',None),
-               ('release-gate-tests','test_release_evidence.py',None),
+               ('release-gate-tests','test_release_evidence.py',None),('baseline','test_baseline.py',None),
                ('analyzer','analyzer_smoke.py','RUST_ANALYZER_TEST_DIR'),
                ('inspector-debugger','editor_integration_smoke.py','RUST_EDITOR_INTEGRATION_DIR'),
                ('runtime-contract','runtime_contract_smoke.py','RUST_RUNTIME_CONTRACT_DIR'),

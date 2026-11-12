@@ -1,5 +1,7 @@
 # Rust scripting status and roadmap
 
+The [complete integration plan](NATIVE_INTEGRATION_PLAN.md) defines the proposed F00–F10 phases, task IDs, dependencies, acceptance gates and separate native-reload/Web research tracks. It describes future work; it does not extend the qualification of an existing archive.
+
 This add-on is a release candidate with an explicit Linux qualification profile. Implemented code, a passing regression and production support are distinct claims. The source version remains a candidate until its complete evidence is reviewed and a release is promoted.
 
 | Area | Current contract | Boundary |

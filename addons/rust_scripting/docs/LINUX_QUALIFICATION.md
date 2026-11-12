@@ -15,7 +15,7 @@ python3 addons/rust_scripting/tools/qualify_linux.py \
   --previous-install-zip /absolute/path/to/previous-install.zip
 ```
 
-The output directory must be new. The previous ZIP must be the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.7-rc.4. CI retrieves it from a prior successful workflow artifact, recording its commit, workflow URL and archive digest. A missing/expired baseline blocks the gate; it is never replaced with the candidate itself. A new repository can supply the previous archive explicitly. Updating the baseline version or validation lock requires review.
+The output directory must be new. The previous ZIP must match the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.7-rc.5. CI retrieves a durable release asset pinned by SHA-256 in [the baseline manifest](../ci/baselines.json), retaining the source and asset provenance. Missing/replaced baselines block the gate; workflow artifact retention cannot change the selected baseline. An audited previous archive can still be supplied explicitly for offline qualification. Updating a baseline digest or validation lock requires review.
 
 ## Mandatory evidence
 

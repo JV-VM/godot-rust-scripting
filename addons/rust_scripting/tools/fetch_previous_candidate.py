@@ -1,43 +1,78 @@
 #!/usr/bin/env python3
-"""Retrieve a previous successful workflow's install ZIP, with explicit provenance."""
+"""Fetch a hash-pinned upgrade baseline from a durable versioned release."""
+from __future__ import annotations
 import argparse
 import configparser
+import hashlib
 import io
 import json
-import os
 from pathlib import Path
 import subprocess
 from zipfile import ZipFile
 
+MANIFEST = Path(__file__).resolve().parents[1] / 'ci/baselines.json'
 
-def api(path):
-    return json.loads(subprocess.check_output(['gh','api',path],text=True))
+
+def api(path: str):
+    return json.loads(subprocess.check_output(['gh', 'api', path], text=True))
+
+
+def download(path: str) -> bytes:
+    return subprocess.check_output(['gh', 'api', '-H', 'Accept: application/octet-stream', path])
+
+
+def fetch(manifest: dict, version: str, output: Path, repo: str | None = None) -> dict:
+    if output.exists():
+        raise ValueError('output must not exist')
+    if manifest.get('schema') != 1 or version not in manifest.get('versions', {}):
+        raise ValueError('baseline version is not reviewed in ci/baselines.json')
+    spec = manifest['versions'][version]
+    repository = repo or manifest['repository']
+    tag = manifest['tag']
+    release = api(f'repos/{repository}/releases/tags/{tag}')
+    matches = [a for a in release['assets'] if a['name'] == spec['asset']]
+    if len(matches) != 1:
+        raise ValueError('reviewed baseline asset is missing or ambiguous')
+    asset = matches[0]
+    contents = download(f'repos/{repository}/releases/assets/{asset["id"]}')
+    digest = hashlib.sha256(contents).hexdigest()
+    if digest != spec['sha256']:
+        raise ValueError('baseline SHA-256 differs from reviewed manifest')
+    with ZipFile(io.BytesIO(contents)) as package:
+        cfg = configparser.ConfigParser()
+        cfg.read_string(package.read('addons/rust_scripting/plugin.cfg').decode())
+    if cfg['plugin']['version'].strip('"') != version:
+        raise ValueError('baseline package version differs from reviewed manifest')
+    origin = {'repo': repository, 'release_url': release['html_url'], 'release_tag': tag,
+              'asset_id': asset['id'], 'version': version, 'source_sha': spec['source_sha'],
+              'sha256': digest, 'manifest_schema': 1}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    temp = output.with_name(output.name + '.download')
+    try:
+        with temp.open('xb') as file:
+            file.write(contents)
+        if output.exists():
+            raise ValueError('output appeared during download')
+        temp.replace(output)
+    finally:
+        temp.unlink(missing_ok=True)
+    output.with_suffix('.provenance.json').write_text(json.dumps(origin, indent=2, sort_keys=True) + '\n')
+    return origin
 
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--repo',default=os.environ.get('GITHUB_REPOSITORY'),required=False)
-    parser.add_argument('--version',required=True)
-    parser.add_argument('--output',required=True,type=Path)
-    args=parser.parse_args()
-    if not args.repo:parser.error('set --repo or GITHUB_REPOSITORY')
-    if args.output.exists():parser.error('output must not exist')
-    runs=api(f'repos/{args.repo}/actions/runs?status=success&per_page=30')['workflow_runs']
-    for run in runs:
-        artifacts=api(f'repos/{args.repo}/actions/runs/{run["id"]}/artifacts')['artifacts']
-        for artifact in artifacts:
-            if artifact['name']!='linux-validation-evidence' or artifact['expired']:continue
-            data=subprocess.check_output(['gh','api',f'repos/{args.repo}/actions/artifacts/{artifact["id"]}/zip'])
-            with ZipFile(io.BytesIO(data)) as bundle:
-                for name in bundle.namelist():
-                    if not name.endswith('-install.zip'):continue
-                    contents=bundle.read(name)
-                    with ZipFile(io.BytesIO(contents)) as package:
-                        cfg=configparser.ConfigParser();cfg.read_string(package.read('addons/rust_scripting/plugin.cfg').decode())
-                    if cfg['plugin']['version'].strip('"')!=args.version:continue
-                    args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_bytes(contents)
-                    args.output.with_suffix('.provenance.json').write_text(json.dumps({'repo':args.repo,'workflow_url':run['html_url'],'source_sha':run['head_sha'],'artifact_id':artifact['id'],'version':args.version},indent=2)+'\n')
-                    print(str(args.output));return
-    raise SystemExit('No matching successful baseline artifact. Supply an audited previous install ZIP explicitly; release qualification is blocked.')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repo', help='Optional mirror repository; the reviewed hash is still mandatory')
+    parser.add_argument('--manifest', type=Path, default=MANIFEST)
+    parser.add_argument('--version', required=True)
+    parser.add_argument('--output', required=True, type=Path)
+    args = parser.parse_args()
+    try:
+        fetch(json.loads(args.manifest.read_text()), args.version, args.output, args.repo)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        raise SystemExit(f'Baseline unavailable; qualification blocked: {error}') from error
+    print(args.output)
 
-if __name__=='__main__':main()
+
+if __name__ == '__main__':
+    main()

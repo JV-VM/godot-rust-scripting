@@ -1,0 +1,21 @@
+{
+  "api_policy": "pre-1.0: keep existing APIs or provide an explicit migration; no silent semantic changes",
+  "authoritative_repository": "https://github.com/JV-VM/godot-rust-scripting",
+  "bindings": {
+    "crate": "godot",
+    "features": [
+      "api-4-7",
+      "experimental-threads"
+    ],
+    "version": "0.5.5"
+  },
+  "distribution": "source-only",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "rust": {
+    "declared_minimum": "1.94",
+    "qualified": "1.99.1"
+  },
+  "schema": 1,
+  "target": "x86_64-unknown-linux-gnu",
+  "validation_lock_sha256": "8ceb3777865d4a35c047a27af33cdbd8cad18753b71f35483cb67fd95427690d"
+}

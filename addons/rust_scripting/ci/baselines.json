@@ -1,0 +1,17 @@
+{
+  "repository": "JV-VM/godot-rust-scripting",
+  "schema": 1,
+  "tag": "validation-baselines-v1",
+  "versions": {
+    "0.1.7-rc.4": {
+      "asset": "godot-rust-scripting-v0.1.7-rc.4-install.zip",
+      "sha256": "975ab758920b0e0df3a02d3aafa53a991fc38ac97203f4160c554a1aa68b4cd1",
+      "source_sha": "c55a7ce2c2b7e1579895f9abae985a25cc883810"
+    },
+    "0.1.7-rc.5": {
+      "asset": "godot-rust-scripting-v0.1.7-rc.5-install.zip",
+      "sha256": "42f3d405074a31a67aeee33a729d7dd902976bdb294753990d96ab0718ffd46d",
+      "source_sha": "92a8b51821faf58ef51cf6555272fcd64705b3e1"
+    }
+  }
+}

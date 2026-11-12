@@ -19,7 +19,6 @@
   "branch": "codex/linux-qualification",
   "ci_url": "https://github.com/JV-VM/TheBloomOfMihseriePatcham/actions/runs/43119920787",
   "cross_host_archives_identical": true,
-  "evidence_root": "/home/vihkctormartim/godot-rust-scripting-distribution/diagnostics/linux-qualification",
   "godot": "4.7.2.stable.official.ed1daf0bf",
   "limits": [
     "individual processing is default",

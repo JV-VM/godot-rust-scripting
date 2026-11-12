@@ -11,3 +11,4 @@
 /addons/rust_scripting/rust/script_map.json
 /addons/rust_scripting/rust/src/bridge/scripts/
 /addons/rust_scripting/rust/src/bridge/generated.rs
+**/.package-manifest.json
