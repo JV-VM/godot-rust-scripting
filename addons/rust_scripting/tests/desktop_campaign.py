@@ -22,14 +22,14 @@ def main():
         f.write('reference.rs',SOURCE.replace('BASE','RefCounted'));f.write('data.rs',SOURCE.replace('BASE','Resource'));f.write('invalid.rs',SOURCE.replace('BASE','MissingRustBase'))
         f.write('node.rs',SOURCE.replace('BASE','Node').replace('impl RustObjectScript for Script {','impl RustObjectScript for Script {\nfn process(&mut self,_owner:&mut Gd<Object>,_delta:f64){self.value+=1;}'))
         f.write('probe.gd',PROBE);f.write('main.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript=ExtResource("1")\n')
-        f.config+='run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n';f.write('project.godot',f.config)
+        f.config+='run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\ntextures/vram_compression/import_etc2_astc=true\n';f.write('project.godot',f.config)
         f.build();checks['bootstrap']=True
         text=f.run('native-runtime',[f.godot,'--headless','--path',str(f.project)])
         if 'RUST_OBJECT_EXPORT_PASS' not in text:raise RuntimeError('Desktop runtime probe did not complete')
         checks['callbacks-resources']=True
         preset='[preset.0]\nname="Desktop"\nplatform='+json.dumps({'windows':'Windows Desktop','macos':'macOS','linux':'Linux'}[os_name])+'\nrunnable=true\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture='+json.dumps(arch)+'\n'
         for mode in ['debug','release']:preset+='custom_template/'+mode+'='+json.dumps(f.env['GODOT_EXPORT_'+mode.upper()+'_TEMPLATE'])+'\n'
-        if os_name=='macos':preset+='codesign/codesign=0\n'
+        if os_name=='macos':preset+='export/distribution_type=0\napplication/bundle_identifier="org.godot.rustvalidation.desktop"\ncodesign/codesign=1\n'
         f.write('export_presets.cfg',preset)
         f.write('project.godot',f.config+'\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
         # Smoke on a rendered editor is explicit; an unavailable window server
@@ -43,7 +43,8 @@ func run():
     print("DESKTOP_RENDERED_PASS");get_tree().quit(0)
 ''')
         text=f.run('rendered-editor',[f.godot,'--editor','--path',str(f.project),'--rendering-method','gl_compatibility','--audio-driver','Dummy'],timeout=120)
-        checks['rendered-editor']='DESKTOP_RENDERED_PASS' in text
+        if 'SCRIPT ERROR:' in text or '\nERROR:' in text or 'DESKTOP_RENDERED_PASS' not in text:raise RuntimeError('Rendered editor reported errors: '+text[-5000:])
+        checks['rendered-editor']=True
         f.write('project.godot',f.config+'\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
         for mode in ['debug','release']:
             bundle=f.root/(mode+'.zip')

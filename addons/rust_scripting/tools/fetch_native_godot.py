@@ -21,6 +21,7 @@ def main():
     if os.environ.get('GH_TOKEN'):request.add_header('Authorization','Bearer '+os.environ['GH_TOKEN'])
     with urllib.request.urlopen(request,timeout=120) as response:release=json.load(response)
     assets={asset['name']:asset for asset in release['assets']}
+    verified=[]
     def download(name):
         asset=assets[name];expected=asset.get('digest','')
         if not expected.startswith('sha256:'):raise RuntimeError('Official asset digest missing: '+name)
@@ -28,6 +29,7 @@ def main():
         if not path.exists() or 'sha256:'+hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
             urllib.request.urlretrieve(asset['browser_download_url'],path)
         if 'sha256:'+hashlib.sha256(path.read_bytes()).hexdigest()!=expected:raise RuntimeError('Official download checksum mismatch')
+        verified.append({'name':name,'sha256':expected.removeprefix('sha256:'),'bytes':path.stat().st_size})
         return path
     def extract(archive,folder,select=None):
         with zipfile.ZipFile(archive) as source:
@@ -46,7 +48,7 @@ def main():
     else:
         binary=editor/'Godot.app/Contents/MacOS/Godot';debug=release=templates/'templates/macos.zip'
     values={'GODOT_BIN':str(binary),'GODOT_EXPORT_DEBUG_TEMPLATE':str(debug),'GODOT_EXPORT_RELEASE_TEMPLATE':str(release),'CARGO_TARGET_DIR':str(root/'cargo-target')}
-    (root/'tools.json').write_text(json.dumps({'godot':VERSION,'host':platform.platform(),'env':values},indent=2)+'\n')
+    (root/'tools.json').write_text(json.dumps({'godot':VERSION,'host':platform.platform(),'official_assets':verified,'env':values},indent=2)+'\n')
     if os.environ.get('GITHUB_ENV'):
         with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as output:
             for key,value in values.items():output.write(key+'='+value+'\n')
