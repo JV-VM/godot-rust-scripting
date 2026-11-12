@@ -53,3 +53,9 @@ A qualified candidate is eligible for review/promotion within the declared profi
 The analyzer crash test exposed SIGPIPE when Godot wrote to a dead child stdin pipe. Unix builds now use a UnixStream transport whose writes suppress SIGPIPE without changing process-global signal handling; the background writer also has a bounded write timeout. The failure becomes a disconnected state and can recover through analyzer restart.
 
 Repeated worker failures exposed debugger reentrancy while the language frame held an accessible mutable borrow. Frame reaping and shutdown now use the Godot base guard, allowing error reporting to reenter the language safely. Panic containment restores the extracted behavior, not arbitrary field mutations or engine side effects; use the documented runtime contract.
+
+## Native-copy retention during qualification
+
+Completed, passing cases retire their regenerable `.so` copies under fixture `staged`/`export` directories before the next independent case. A `native-retention.json` records path, size and SHA-256 before deletion and marks completed retirement. Source inputs, logs, reports, screenshots and source ZIPs remain; shared Cargo caches and user/game directories are never cleanup targets. Old-style regressions retire copies only after a successful process return. Rebuild a disposable fixture to replay its native executable.
+
+This keeps the complete cold-run CI campaign within runner disk capacity rather than reducing repetitions or suppressing failures. The earlier CI candidate ran out of disk while linking the batch regression after passing all new contracts; that was an infrastructure failure, not qualified evidence. The final source still requires its own complete local/CI gate.

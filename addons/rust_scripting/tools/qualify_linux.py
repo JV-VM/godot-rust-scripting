@@ -16,6 +16,22 @@ from qualification_display import virtual_display
 from release_evidence import audit_archive, evaluate
 
 
+def retire_native_copies(case: Path) -> None:
+    """Retire finished fixture binaries; source/log evidence and Cargo caches stay."""
+    if not case.is_dir():return
+    rows=[]
+    for path in sorted(case.rglob('*.so')):
+        if path.is_symlink() or not {'staged','export'}.intersection(path.relative_to(case).parts):continue
+        with path.open('rb') as file:digest=hashlib.file_digest(file,'sha256').hexdigest()
+        rows.append({'path':str(path.relative_to(case)),'bytes':path.stat().st_size,'sha256':digest})
+    if not rows:return
+    manifest={'purpose':'Regenerable native copies of a completed fixture; not user/game files or Cargo caches.', 'state':'planned','files':rows}
+    # Record every digest before deletion, including if cleanup is interrupted.
+    write_json(case/'native-retention.json',manifest)
+    for row in rows:(case/row['path']).unlink()
+    manifest['state']='retired';write_json(case/'native-retention.json',manifest)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',required=True,type=Path)
@@ -49,34 +65,43 @@ def main():
         for name,script,extra in [('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[])]:
             execute(name,script,['--output',root/name,*extra])
             reports[name]=json.loads((root/name/'result.json').read_text())
+            if reports[name]['status']=='pass':retire_native_copies(root/name)
         # Block 1: repeated runtime behavior and real shutdown in debug/release.
         execute('runtime-campaign','runtime_campaign.py',['--output',root/'runtime','--iterations',policy['runtime_iterations'],'--repetitions',policy['runtime_repetitions']])
         reports['runtime']=json.loads((root/'runtime/result.json').read_text())
+        if reports['runtime']['status']=='pass':retire_native_copies(root/'runtime')
         # Block 2: the same editor workload in headless and rendered X11 modes.
         common=['--files',policy['editor_files'],'--samples',policy['editor_samples_per_kind'],
                 '--burst',policy['editor_burst'],'--recoveries',policy['editor_recoveries']]
         execute('editor-headless','editor_scale.py',['--output',root/'editor-headless',*common])
         reports['editor-headless']=json.loads((root/'editor-headless/result.json').read_text())
+        if reports['editor-headless']['status']=='pass':retire_native_copies(root/'editor-headless')
         execute('editor-actions-headless','editor_actions_smoke.py',['--output',root/'editor-actions-headless'])
         reports['editor-actions-headless']=json.loads((root/'editor-actions-headless/result.json').read_text())
+        if reports['editor-actions-headless']['status']=='pass':retire_native_copies(root/'editor-actions-headless')
         with virtual_display(root,args.xvfb) as display:
             env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
             for name,script in [('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py')]:
                 execute(name,script,['--output',root/name,'--gui'],env=env)
                 reports[name]=json.loads((root/name/'result.json').read_text())
+                if reports[name]['status']=='pass':retire_native_copies(root/name)
             execute('editor-x11','editor_scale.py',['--output',root/'editor-x11',*common,'--gui'],env=env)
             execute('editor-actions-x11','editor_actions_smoke.py',['--output',root/'editor-actions-x11','--gui'],env=env)
             reports['editor-actions-x11']=json.loads((root/'editor-actions-x11/result.json').read_text())
         reports['editor-x11']=json.loads((root/'editor-x11/result.json').read_text())
+        for name in ['editor-x11','editor-actions-x11']:
+            if reports[name]['status']=='pass':retire_native_copies(root/name)
         # Block 3: both archives, a genuine older installation, abrupt kill and
         # the existing contract regressions remain mandatory release evidence.
         execute('package-campaign','package_campaign.py',['--output',root/'packages','--previous-install-zip',args.previous_install_zip.resolve(),'--repetitions',policy['install_repetitions_per_zip']])
         reports['packages']=json.loads((root/'packages/result.json').read_text())
+        if reports['packages']['status']=='pass':retire_native_copies(root/'packages')
         checks={'contract-matrix':'pass'}
         fixture.run('rust-unit',['cargo','test','--locked','--manifest-path',str(fixture.addon/'rust/Cargo.toml'),'--lib'])
         checks['rust-unit']='pass'
         fixture.run('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
         checks['instrumentation']='pass'
+        retire_native_copies(fixture.root)
         cases=[('export-gate','test_export_gate.py',None),('transactions','test_transactions.py',None),
                ('release-gate-tests','test_release_evidence.py',None),('baseline','test_baseline.py',None),('formatter','test_format_buffer.py',None),
                ('analyzer','analyzer_smoke.py','RUST_ANALYZER_TEST_DIR'),
@@ -91,6 +116,7 @@ def main():
             if key:env[key]=str(root/('regression-'+name))
             execute(name,script,env=env)
             checks[name]='pass'
+            if key:retire_native_copies(root/('regression-'+name))
         reports['regression']={'status':'pass','provenance':fixture.provenance,'checks':checks}
         write_json(root/'regression-result.json',reports['regression'])
         result=evaluate(policy,package_sha,reports)

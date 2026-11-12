@@ -119,6 +119,21 @@ class ReleaseEvidenceTests(unittest.TestCase):
             self.assertEqual((trees[0]/".package-manifest.json").read_bytes(),(trees[1]/".package-manifest.json").read_bytes())
             self.assertEqual((root/"first.zip").read_bytes(),(root/"second.zip").read_bytes())
 
+    def test_native_retention_only_retires_finished_fixture_copies(self):
+        from qualify_linux import retire_native_copies
+        import hashlib
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            files=['project/addons/rust_scripting/rust/staged/debug/lib.so','export/addons/rust_scripting/rust/export/linux/lib.so','cargo-target/debug/deps/lib.so','author.rs','result.json','game.log']
+            for name in files:
+                path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'evidence')
+            retire_native_copies(root)
+            record=json.loads((root/'native-retention.json').read_text())
+            self.assertEqual(record['state'],'retired');self.assertEqual(len(record['files']),2)
+            for item in record['files']:
+                self.assertEqual(item['sha256'],hashlib.sha256(b'evidence').hexdigest());self.assertFalse((root/item['path']).exists())
+            for name in files[2:]:self.assertEqual((root/name).read_bytes(),b'evidence')
+
     def test_duplicate_entries_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             archive=Path(directory)/'duplicate.zip'
