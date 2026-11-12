@@ -4,10 +4,11 @@ The gate qualifies a specific source archive for **Linux x86_64, Godot 4.7.2.sta
 
 ## Reproduce outside a game project
 
-Python 3.11+, the pinned Rust toolchain with rust-analyzer/rust-src, a matching Godot editor and release template, and Xvfb are required. Tools create their own virtual X11 display and never attach to the user's desktop. Rendered probes explicitly select OpenGL and Dummy audio; CI installs Mesa's software Vulkan driver and pins both Vulkan ICD environment variables to lavapipe, because Godot also probes RenderingDevice in the editor. Missing audio hardware or a globally selected headless ICD must not masquerade as plug-in failures. The action probe still rejects every engine/script ERROR; it never filters these startup failures out.
+Python 3.11+, the pinned Rust toolchain with rust-analyzer/rust-src, a matching Godot editor plus debug and release templates, and Xvfb are required. Tools create their own virtual X11 display and never attach to the user's desktop. Rendered probes explicitly select OpenGL and Dummy audio; CI installs Mesa's software Vulkan driver and pins both Vulkan ICD environment variables to lavapipe, because Godot also probes RenderingDevice in the editor. Missing audio hardware or a globally selected headless ICD must not masquerade as plug-in failures. The action probe still rejects every engine/script ERROR; it never filters these startup failures out.
 
 ```sh
 GODOT_BIN=/absolute/path/to/godot \
+GODOT_EXPORT_DEBUG_TEMPLATE=/absolute/path/to/linux_debug.x86_64 \
 GODOT_EXPORT_RELEASE_TEMPLATE=/absolute/path/to/linux_release.x86_64 \
 CARGO_TARGET_DIR=/absolute/path/outside/project/cargo-cache \
 python3 addons/rust_scripting/tools/qualify_linux.py \
@@ -15,7 +16,7 @@ python3 addons/rust_scripting/tools/qualify_linux.py \
   --previous-install-zip /absolute/path/to/previous-install.zip
 ```
 
-The output directory must be new. The previous ZIP must match the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.7-rc.6. CI retrieves a durable release asset pinned by SHA-256 in [the baseline manifest](../ci/baselines.json), retaining the source and asset provenance. Missing/replaced baselines block the gate; workflow artifact retention cannot change the selected baseline. An audited previous archive can still be supplied explicitly for offline qualification. Updating a baseline digest or validation lock requires review.
+The output directory must be new. The previous ZIP must match the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.9-rc.1. CI retrieves a durable release asset pinned by SHA-256 in [the baseline manifest](../ci/baselines.json), retaining the source and asset provenance. Missing/replaced baselines block the gate; workflow artifact retention cannot change the selected baseline. An audited previous archive can still be supplied explicitly for offline qualification. Updating a baseline digest or validation lock requires review.
 
 ## Mandatory evidence
 
@@ -61,3 +62,5 @@ Completed, passing cases retire their regenerable `.so` copies under fixture `st
 This keeps the complete cold-run CI campaign within runner disk capacity rather than reducing repetitions or suppressing failures. The earlier CI candidate ran out of disk while linking the batch regression after passing all new contracts; that was an infrastructure failure, not qualified evidence. The final source still requires its own complete local/CI gate.
 
 Cancellation probes use a one-second wall-clock deadline and record cancellation latency. The coordinator polls at 100 ms; a fixed number of rendered frames is not a duration when X11/VSync settings change. The caret probe also verifies an actual caret change and a successfully queued request. This removes a frame-rate-dependent test assumption without suppressing stale replies or changing the runtime/editor implementation.
+
+The F09 candidate also requires the real guarded-export dialog in both headless and rendered X11 modes, CLI rejection of broken Rust, and recovery of interrupted multi-file publication. Its profile result and separate candidate/stable readiness reports preserve the final archive identity. A blocked stable report is not overridden by Linux qualification.

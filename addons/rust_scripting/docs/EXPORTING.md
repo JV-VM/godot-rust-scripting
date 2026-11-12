@@ -87,3 +87,7 @@ python3 addons/rust_scripting/tests/android_export_smoke.py \
 The test uses isolated Godot editor settings and a test-only signing key inside the external fixture. It preserves APKs, Linux outputs and runtime logs there. The desktop/mobile fixture is a validation game, not the user's game project.
 
 F09/F10 qualification, physical-device reproduction, guarded export boundaries and stable promotion requirements are documented in [release acceptance](RELEASE_ACCEPTANCE.md). Earlier evidence above belongs to its recorded source/version; it does not qualify a modified candidate.
+
+## Native macOS templates
+
+Godot 4.7.2 official macOS templates contain universal executables. An explicit ARM64/x86_64 export preset looks for a matching thin executable name. On macOS, `python3 addons/rust_scripting/tools/fetch_native_godot.py --output /external/sdk-cache` fetches digest-verified official assets and derives matching native debug/release templates using Apple `lipo`. It prints the resulting paths and records original/derived SHA-256 values. Select that ZIP in both custom template fields of the matching native architecture preset. The source archive remains untouched. This prepares a native SDK fixture; it does not qualify another architecture, debugger, store signing or notarization. The desktop smoke uses built-in ad-hoc signing for local testing.
