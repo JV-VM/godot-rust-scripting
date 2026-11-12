@@ -19,7 +19,6 @@ serde_json = "1"
 rust_script_debug = { path = "rust_script_debug" }
 
 [build-dependencies]
-quote = "1"
 serde_json = "1"
 syn = { version = "2", features = ["full"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }

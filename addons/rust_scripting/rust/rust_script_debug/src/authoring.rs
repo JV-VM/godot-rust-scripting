@@ -24,6 +24,13 @@ impl Parse for Options {
             match name.to_string().as_str() {
                 "fields" => value.fields = true,
                 "tool" => value.tool = true,
+                "handlers_source" => {
+                    input.parse::<Token![=]>()?;
+                    let source: LitStr = input.parse()?;
+                    let implementation: ItemImpl =
+                        syn::parse_str(&format!("impl Script {{{}}}", source.value()))?;
+                    value.handlers.extend(implementation.items);
+                }
                 "handlers" => {
                     let body;
                     braced!(body in input);
@@ -417,7 +424,8 @@ pub fn script(options: Options, mut implementation: ItemImpl) -> Result<TokenStr
             }
             let initialize_result = match &m.method.sig.output {
                 ReturnType::Default => quote!({#call;Ok(())}),
-                ReturnType::Type(_, ty) if matches!(ty.as_ref(),Type::Tuple(t) if t.elems.is_empty()) => {
+                ReturnType::Type(_, ty) if matches!(ty.as_ref(),Type::Tuple(t) if t.elems.is_empty()) =>
+                {
                     quote!({#call;Ok(())})
                 }
                 _ => quote!(#call),
@@ -501,6 +509,14 @@ pub fn script(options: Options, mut implementation: ItemImpl) -> Result<TokenStr
 }
 
 pub fn handlers(mut implementation: ItemImpl) -> Result<TokenStream> {
+    if !implementation.generics.params.is_empty()
+        || !matches!(implementation.self_ty.as_ref(),Type::Path(path) if path.path.is_ident("Script"))
+    {
+        return Err(invalid(
+            &implementation,
+            "rust_handlers requires the nongeneric Script adapter",
+        ));
+    }
     if implementation.trait_.is_some() {
         return Err(invalid(
             &implementation,

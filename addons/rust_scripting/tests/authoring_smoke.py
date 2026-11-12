@@ -28,7 +28,12 @@ impl Script {
 }
 #[crate::rust_handlers]
 impl Script {
- #[func] fn _on_signal(&mut self,value:i64){self.count=value;}
+ #[func]
+ fn _on_signal(
+  &mut self,
+  value:i64,
+ ){self.count=value;}
+ #[func] fn _handler_label(&self,#[default(GString::from(r"first\nsecond"))] label:GString)->GString{label}
 }
 '''
 PROBE='''extends SceneTree
@@ -43,6 +48,7 @@ func _initialize()->void:
  check(node.get("count")==10 and other.get("count")==7,"constructor/default/instance isolation")
  check(node.call("add",3)==16,"typed method/default dispatch")
  check(node.call("node_name")==node.name,"checked typed owner")
+ check(node.call("_handler_label")=="first\nsecond","multiline handler signature/default survives source mapping")
  check(node.get_method_argument_count("add")==2,"native method arity")
  for expression in ["add()","add(1,2,3)","add('invalid')","set_target(123)","unknown_method()"]:
   var compiled:=Expression.new()

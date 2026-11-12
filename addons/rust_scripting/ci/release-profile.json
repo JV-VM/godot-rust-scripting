@@ -17,5 +17,6 @@
   },
   "schema": 1,
   "target": "x86_64-unknown-linux-gnu",
-  "validation_lock_sha256": "8ceb3777865d4a35c047a27af33cdbd8cad18753b71f35483cb67fd95427690d"
+  "validation_lock_sha256": "ee225e952275ed1d906da8cb0f52d79992bc1fb645fd4a318efcc09b9429502e",
+  "authoring_macros": "rust_script_debug =0.2.0 (vendored path dependency)"
 }

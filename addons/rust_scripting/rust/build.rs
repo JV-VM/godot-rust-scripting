@@ -1,5 +1,4 @@
 use proc_macro2::Span;
-use quote::ToTokens;
 use std::collections::{BTreeMap, HashSet};
 use std::env;
 use std::fs;
@@ -158,7 +157,11 @@ fn instrumented_source(source: &str) -> String {
             for item in &value.items {
                 if let syn::ImplItem::Fn(method) = item {
                     handlers.push_str("#[func] ");
-                    handlers.push_str(&method.sig.to_token_stream().to_string());
+                    let start = method.sig.span().start();
+                    let end = method.sig.span().end();
+                    let start = starts[start.line - 1] + start.column;
+                    let end = starts[end.line - 1] + end.column;
+                    handlers.push_str(&source[start..end]);
                     handlers.push_str("{} ");
                 }
             }
@@ -182,9 +185,9 @@ fn instrumented_source(source: &str) -> String {
                 if let Some(start) = starts.get(end.line.saturating_sub(1)) {
                     let offset = start + end.column;
                     let text = if matches!(attr.meta, syn::Meta::Path(_)) {
-                        format!("(handlers{{{handlers}}})")
+                        format!("(handlers_source={handlers:?})")
                     } else {
-                        format!(",handlers{{{handlers}}}")
+                        format!(",handlers_source={handlers:?}")
                     };
                     insertions.push((
                         if matches!(attr.meta, syn::Meta::Path(_)) {

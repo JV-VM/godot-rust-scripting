@@ -119,3 +119,19 @@ fn authoring_rejects_ambiguous_or_unrepresentable_declarations() {
         assert!(authoring::script(syn::parse_quote!(), syn::parse2(input).unwrap()).is_err());
     }
 }
+
+#[test]
+fn handler_metadata_cannot_target_another_type() {
+    assert!(
+        authoring::handlers(syn::parse_quote!(impl Other {#[func]fn changed(&self){}})).is_err()
+    );
+    assert!(
+        authoring::handlers(syn::parse_quote!(
+            impl<T> Script {
+                #[func]
+                fn changed(&self) {}
+            }
+        ))
+        .is_err()
+    );
+}
