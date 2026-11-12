@@ -35,6 +35,8 @@ const TOOL_QUICK_FIX := 6
 const TOOL_ROLLBACK := 7
 const TOOL_NEW_RESOURCE := 8
 const TOOL_NEW_REFCOUNTED := 9
+const TOOL_EXPORT_BUNDLE := 10
+var _guarded_export:ConfirmationDialog
 
 var _new_rust_base := ""
 
@@ -317,6 +319,7 @@ func _create_dock() -> void:
 	tools_menu.add_item("Quick Fix", TOOL_QUICK_FIX)
 	tools_menu.add_separator()
 	tools_menu.add_item("Rollback Rust", TOOL_ROLLBACK)
+	tools_menu.add_item("Export Rust bundle…", TOOL_EXPORT_BUNDLE)
 	tools_menu.id_pressed.connect(_on_rust_tool_selected)
 	_restart_button = Button.new()
 	_restart_button.text = "Restart editor to load Rust"
@@ -351,6 +354,9 @@ func _create_dock() -> void:
 	_insight_dialog.title = "Rust symbol"
 	_insight_dialog.min_size = Vector2i(650, 240)
 	_dock.add_child(_insight_dialog)
+	_guarded_export=preload("res://addons/rust_scripting/guarded_export.gd").new()
+	_guarded_export.setup(self)
+	_dock.add_child(_guarded_export)
 	_pure_module_dialog = FileDialog.new()
 	_pure_module_dialog.access = FileDialog.ACCESS_RESOURCES
 	_pure_module_dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE
@@ -481,6 +487,8 @@ func _on_rust_tool_selected(id: int) -> void:
 	match id:
 		TOOL_NEW_RESOURCE:
 			_show_new_object_script("Resource")
+		TOOL_EXPORT_BUNDLE:
+			_guarded_export.popup_centered()
 		TOOL_NEW_REFCOUNTED:
 			_show_new_object_script("RefCounted")
 		TOOL_NEW_PURE:

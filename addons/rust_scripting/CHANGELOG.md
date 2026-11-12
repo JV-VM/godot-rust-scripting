@@ -2,6 +2,18 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.10-rc.1 — platform and release-gate candidate
+
+- Add guarded GUI/CLI export bundles, successful-hook acknowledgement, parser-error rejection before native staging, interrupted multi-file publication recovery and per-project wrapper ownership. Keep native Godot GUI cancellation explicitly unqualified.
+- Add physical Android ARM64 debug/release, workers and pause/resume campaign; add pinned Windows/macOS native smoke runners with honest partial reports and verified official download hashes.
+- Add source/ZIP-bound platform and stable readiness policy. Require actual mandatory-contract evidence and independent human/project acceptance; missing, partial, stale or cross-compiled-only reports cannot promote a stable release.
+- Package the procedures, regressions and maintenance/migration contract. Retain native restart requirements, experimental batching and existing mandatory gaps.
+
+## 0.1.9-rc.1 — Cargo, native debugging and workloads
+
+- Qualify TOML-aware Cargo synchronization and incremental source inventory, Linux GDB native breakpoints/locals/worker stacks and source-mapped stepping, plus equivalent GDScript/Rust workloads and full previous-release upgrade/recovery campaigns.
+- Fix completed-frame sample boundaries and require the full measured frame count in workload evidence. Preserve the same source archives between local and CI qualification.
+
 ## 0.1.8-rc.1 — typed authoring and native persistence candidate
 
 - Derive typed fields, signatures/defaults, signals, constants, constructors and checked owner injection; retain the manual trait API and original-line compiler mapping. Generate handlers through the native Signals dock and compile direct dispatch without moving source lines.

@@ -35,7 +35,7 @@
     "non_linux_exports"
   ],
   "native_updates": "new game process or editor restart",
-  "previous_version": "0.1.8-rc.1",
+  "previous_version": "0.1.9-rc.1",
   "regression_checks": [
     "rust-unit",
     "instrumentation",
@@ -55,7 +55,10 @@
     "formatter",
     "cargo-sync",
     "build-ownership",
-    "native-debugger"
+    "native-debugger",
+    "export-publication",
+    "export-syntax",
+    "stable-readiness"
   ],
   "editor_action_displays": [
     "headless",
@@ -158,6 +161,22 @@
         "worker-equivalence",
         "completed-frame-count",
         "early-late-entry"
+      ]
+    },
+    "guarded-export-headless": {
+      "display": "headless",
+      "checks": [
+        "gui-export-failure",
+        "cli-export-failure",
+        "gui-export-success"
+      ]
+    },
+    "guarded-export-x11": {
+      "display": "x11",
+      "checks": [
+        "gui-export-failure",
+        "cli-export-failure",
+        "gui-export-success"
       ]
     }
   },

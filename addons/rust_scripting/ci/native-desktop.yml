@@ -1,0 +1,41 @@
+name: Native desktop evidence (not support approval)
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/f09-f10-release']
+    paths: ['addons/rust_scripting/**', '.github/workflows/native-desktop.yml']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2022, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install pinned Rust
+        shell: bash
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --component rust-analyzer --component rust-src --component rustfmt
+          rustup default 1.99.1
+      - name: Fetch verified pinned Godot and templates
+        shell: bash
+        run: python addons/rust_scripting/tools/fetch_native_godot.py --output "$RUNNER_TEMP/native-tools"
+      - name: Native editor, runtime and debug/release export evidence
+        shell: bash
+        run: python addons/rust_scripting/tests/desktop_campaign.py --output "$RUNNER_TEMP/desktop-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-${{ matrix.runner }}-evidence
+          path: |
+            ${{ runner.temp }}/desktop-evidence/*.json
+            ${{ runner.temp }}/desktop-evidence/*.log
+            ${{ runner.temp }}/native-tools/tools.json

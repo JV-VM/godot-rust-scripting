@@ -1,0 +1,49 @@
+from copy import deepcopy
+import json
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
+from release_readiness import evaluate
+POLICY=json.loads((Path(__file__).resolve().parents[1]/'ci/release-policy.json').read_text())
+SHA='a'*40;ARCHIVE='b'*64
+class Readiness(unittest.TestCase):
+    def report(self,name):
+        spec=POLICY['profiles'][name]
+        return {'status':'pass','source_sha':SHA,'archive_sha256':ARCHIVE,'godot':POLICY['godot'],'rust':'rustc 1.99.1 pinned','target':{'os':spec['os'],'arch':spec['arch']},'execution':{'native':True,'physical':True,'model':'device','os_version':'15','os':spec['os'],'arch':spec['arch']},'checks':{key:True for key in spec['required']},'artifacts':[{'sha256':'c'*64,'bytes':1}]}
+    def test_candidate_requires_target_execution_and_every_check(self):
+        for name in POLICY['profiles']:
+            reports={name:self.report(name)}
+            self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,{},[],[name])['status'],'ready')
+            for check in POLICY['profiles'][name]['required']:
+                copy=deepcopy(reports);copy[name]['checks'].pop(check)
+                self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,copy,{},[],[name])['status'],'blocked',check)
+            reports[name]['execution']['native']=False
+            self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,{},[],[name])['status'],'blocked')
+    def test_emulator_stale_source_or_missing_profile_cannot_claim_mobile(self):
+        for mutation in ['physical','source','archive','abi','absent']:
+            report=self.report('android-arm64')
+            if mutation=='physical':report['execution']['physical']=False
+            elif mutation=='source':report['source_sha']='d'*40
+            elif mutation=='archive':report['archive_sha256']='e'*64
+            elif mutation=='abi':report['target']['arch']='x86_64'
+            result=evaluate(POLICY,SHA,ARCHIVE,{} if mutation=='absent' else {'android-arm64':report},{},[],['android-arm64'])
+            self.assertEqual(result['status'],'blocked',mutation)
+    def test_stable_does_not_hide_mandatory_gaps_or_fake_human_acceptance(self):
+        name='linux-x86_64';reports={name:self.report(name)}
+        matrix={'rows':[{'id':'required','requirement':'mandatory_workflow','status':'blocked','note':'upstream'}]}
+        result=evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[],[name],True)
+        self.assertEqual(result['status'],'blocked');self.assertEqual(result['mandatory_blockers'][0]['id'],'required')
+        matrix['rows'][0]['status']='implemented'
+        self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[],[name],True)['status'],'blocked')
+        acceptance={'source_sha':SHA,'archive_sha256':ARCHIVE,'operator_kind':'automated','reviewer':'CI','independent_project':True,'project_fingerprint':'external','explicit_reviewed':True,'checks':{k:True for k in ['install','pure-rust','godot-rust','cargo-library','scene-resource','debug','export','upgrade','rollback']},'evidence_sha256':'f'*64}
+        self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'blocked')
+        acceptance.update(operator_kind='human',reviewer='independent reviewer')
+        self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'blocked')
+        reports[name]['validated_contracts']=[{'id':'required','status':'pass','source_sha':SHA,'archive_sha256':ARCHIVE,'evidence_sha256':'e'*64}]
+        self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'ready')
+        reports[name]['validated_contracts'][0]['source_sha']='d'*40
+        self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'blocked')
+    def test_empty_profiles_cannot_approve_a_release(self):
+        self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,{}, {}, [], [])['status'],'blocked')
+if __name__=='__main__':unittest.main()

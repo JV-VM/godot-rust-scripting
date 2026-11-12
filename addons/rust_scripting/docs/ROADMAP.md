@@ -39,3 +39,5 @@ These blocks are automated. Their presence in the repository does not mark an un
 The [reliability gates](RELIABILITY_PLAN.md), [Inspector/debugger contract](INSPECTOR_DEBUGGER.md), [worker and callback contract](SAFETY_WORKERS_CALLBACKS.md), and [performance record](PERFORMANCE.md) define the current guarantees and limits.
 
 F06–F08: [iteração, Cargo, depuração nativa Linux/GDB e workloads](ITERATION_AND_DEBUGGING.md), com evidência vinculada ao pacote do candidato. Plataformas adicionais permanecem em F09.
+
+F09–F10 candidate tooling: [platform campaigns, guarded export and fail-closed release acceptance](RELEASE_ACCEPTANCE.md). Stable promotion remains blocked while mandatory inventory gaps or independent acceptance are missing.

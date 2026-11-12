@@ -67,6 +67,9 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
         args.append('--release')
     status = cargo_with_network(args, env)
     if status: raise subprocess.CalledProcessError(status, args)
+    invalid=root/'invalid_scripts.json'
+    if invalid.exists() and json.loads(invalid.read_text()):
+        raise RuntimeError('Invalid Rust script syntax; previous export library preserved')
     metadata = json.loads(subprocess.check_output(['cargo', 'metadata', '--no-deps', '--format-version', '1', '--manifest-path', str(root / 'Cargo.toml')], env=env, cwd=root))
     source = Path(metadata['target_directory']) / triple / profile / library
     host = subprocess.check_output(['rustc', '-vV'], text=True).split('host: ')[1].splitlines()[0]

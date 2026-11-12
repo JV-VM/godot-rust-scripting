@@ -109,7 +109,11 @@ def validate_package(addon: Path) -> None:
         "rust/build.rs",
         "rust/build_editor.py",
         "rust/build_export.py",
-        "tools/export_game.py",
+        "tools/export_game.py", "tools/export_transaction.py", "guarded_export.gd",
+        "tools/release_readiness.py", "tools/fetch_native_godot.py", "ci/release-policy.json",
+        "tests/guarded_export_smoke.py", "tests/android_device_campaign.py", "tests/desktop_campaign.py",
+        "tests/test_export_publication.py", "tests/test_export_syntax.py", "tests/test_release_readiness.py",
+        "docs/RELEASE_ACCEPTANCE.md", "ci/native-desktop.yml",
         "tests/object_export_smoke.py",
         "tests/android_export_smoke.py",
         "templates/godot_resource.rs.template",
@@ -238,7 +242,8 @@ def main() -> None:
     make_receipt(packaged_addon)
     validate_package(packaged_addon)
     (repository / ".github" / "workflows").mkdir(parents=True)
-    shutil.copy2(packaged_addon / "ci" / "validate.yml", repository / ".github" / "workflows" / "validate.yml")
+    for workflow in ["validate.yml","native-desktop.yml"]:
+        shutil.copy2(packaged_addon / "ci" / workflow, repository / ".github" / "workflows" / workflow)
     (repository / "tools").mkdir()
     shutil.copy2(__file__, repository / "tools" / "package_rust_plugin.py")
     shutil.copy2(packaged_addon / "install_rust_scripting.py", repository / "install_rust_scripting.py")

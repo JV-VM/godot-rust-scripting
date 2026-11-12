@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "rust_prefix": "rustc 1.99.1 ",
+  "profiles": {
+    "linux-x86_64": {"os": "linux", "arch": "x86_64", "required": ["bootstrap", "rendered-editor", "upgrade", "rollback", "native-debugger", "export-debug", "export-release", "gui-export-failure", "cli-export-failure"]},
+    "windows-x86_64": {"os": "windows", "arch": "x86_64", "required": ["bootstrap", "rendered-editor", "upgrade", "rollback", "native-debugger", "export-debug", "export-release", "gui-export-failure", "cli-export-failure"]},
+    "macos-arm64": {"os": "macos", "arch": "arm64", "required": ["bootstrap", "rendered-editor", "upgrade", "rollback", "native-debugger", "export-debug", "export-release", "gui-export-failure", "cli-export-failure"]},
+    "android-arm64": {"os": "android", "arch": "arm64", "physical_device": true, "required": ["signed-payload", "export-debug", "export-release", "callbacks", "resources", "workers", "pause-resume", "no-desktop-toolchain"]}
+  },
+  "stable_requires": {"mandatory_contracts": true, "independent_human_acceptances": 1},
+  "unqualified": ["linux-arm64", "windows-arm64", "macos-x86_64", "ios-arm64", "web"],
+  "experimental": ["batch-callbacks", "native-behavior-swap"],
+  "publication": "immutable tag, source archives, SHA-256 and source-bound evidence; no stable promotion from missing or partial evidence"
+}

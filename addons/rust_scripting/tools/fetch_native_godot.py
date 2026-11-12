@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Fetch pinned official desktop Godot/template assets with release SHA-256 verification."""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import urllib.request
+import zipfile
+
+VERSION='4.7.2'
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,required=True);a=parser.parse_args()
+    root=a.output.resolve();root.mkdir(parents=True,exist_ok=True)
+    os_name={'Windows':'windows','Darwin':'macos'}[platform.system()]
+    names={'windows':f'Godot_v{VERSION}-stable_win64.exe.zip','macos':f'Godot_v{VERSION}-stable_macos.universal.zip'}
+    request=urllib.request.Request(f'https://api.github.com/repos/godotengine/godot-builds/releases/tags/{VERSION}-stable',headers={'User-Agent':'godot-rust-qualification'})
+    with urllib.request.urlopen(request,timeout=120) as response:release=json.load(response)
+    assets={asset['name']:asset for asset in release['assets']}
+    def download(name):
+        asset=assets[name];expected=asset.get('digest','')
+        if not expected.startswith('sha256:'):raise RuntimeError('Official asset digest missing: '+name)
+        path=root/name
+        if not path.exists() or 'sha256:'+hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+            urllib.request.urlretrieve(asset['browser_download_url'],path)
+        if 'sha256:'+hashlib.sha256(path.read_bytes()).hexdigest()!=expected:raise RuntimeError('Official download checksum mismatch')
+        return path
+    def extract(archive,folder,select=None):
+        with zipfile.ZipFile(archive) as source:
+            for info in source.infolist():
+                if select and not select(info.filename):continue
+                target=folder/info.filename
+                if not target.resolve().is_relative_to(folder):raise RuntimeError('Archive path escapes extraction directory')
+                source.extract(info,folder)
+                if target.is_file() and os.name!='nt':target.chmod((info.external_attr>>16)&0o777 or 0o644)
+    editor=root/'editor';editor.mkdir(exist_ok=True);extract(download(names[os_name]),editor)
+    templates=root/'templates';templates.mkdir(exist_ok=True)
+    extract(download(f'Godot_v{VERSION}-stable_export_templates.tpz'),templates,lambda n:Path(n).name in ['windows_debug_x86_64.exe','windows_release_x86_64.exe','macos.zip'])
+    if os_name=='windows':
+        binary=next(editor.glob('*.console.exe'))
+        debug=templates/'templates/windows_debug_x86_64.exe';release=templates/'templates/windows_release_x86_64.exe'
+    else:
+        binary=editor/'Godot.app/Contents/MacOS/Godot';debug=release=templates/'templates/macos.zip'
+    values={'GODOT_BIN':str(binary),'GODOT_EXPORT_DEBUG_TEMPLATE':str(debug),'GODOT_EXPORT_RELEASE_TEMPLATE':str(release),'CARGO_TARGET_DIR':str(root/'cargo-target')}
+    (root/'tools.json').write_text(json.dumps({'godot':VERSION,'host':platform.platform(),'env':values},indent=2)+'\n')
+    if os.environ.get('GITHUB_ENV'):
+        with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as output:
+            for key,value in values.items():output.write(key+'='+value+'\n')
+    print(json.dumps(values,indent=2))
+if __name__=='__main__':main()

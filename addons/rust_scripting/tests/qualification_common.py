@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import hashlib
 import os
+import platform
 from pathlib import Path
 import shutil
 import signal
@@ -29,7 +30,7 @@ class Fixture:
         self.run("package", [sys.executable, str(ADDON / "tools/package_rust_plugin.py")])
         source = next((self.root / "dist").glob("godot-rust-scripting-v*/addons/rust_scripting"))
         archive = next((self.root / "dist").glob("*-godot.zip"))
-        self.provenance = {"archive_sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
+        self.provenance = {"host_os":sys.platform,"host_arch":platform.machine(),"archive_sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
                            "godot":subprocess.check_output([self.godot,"--version"],text=True).strip(),
                            "rust":subprocess.check_output(["rustc","--version"],text=True).strip()}
         write_json(self.root / "fixture.json", self.provenance)
@@ -53,7 +54,8 @@ class Fixture:
             try:
                 record["exit"] = process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
+                if os.name=="nt":subprocess.run(["taskkill","/PID",str(process.pid),"/T","/F"],stdout=output,stderr=subprocess.STDOUT)
+                else:os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
                 record.update(exit=process.returncode, timeout=True)
         record["seconds"] = round(time.monotonic() - started, 3)

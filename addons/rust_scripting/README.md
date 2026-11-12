@@ -106,3 +106,7 @@ New templates use the [typed authoring API](docs/AUTHORING_API.md); existing Rus
 ## Cargo, debugging and measurements
 
 See [iteration and native debugging](docs/ITERATION_AND_DEBUGGING.md) for workspace/alias policies, offline builds, retention, the Linux GDB dock and reproducible workloads. Native updates still need a new process/restart; batching remains experimental.
+
+## Platform qualification and release acceptance
+
+Use [F09–F10 release acceptance](docs/RELEASE_ACCEPTANCE.md) for native desktop/device campaigns, guarded GUI/CLI export, independent review and fail-closed promotion. Rust → Tools → Export Rust bundle publishes one ZIP only after successful builds; native Project → Export cancellation remains an explicit engine boundary. Windows/macOS smoke coverage and Android test installation do not by themselves approve those platforms or a stable release.

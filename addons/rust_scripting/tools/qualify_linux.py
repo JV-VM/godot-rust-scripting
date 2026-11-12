@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import subprocess
 import sys
@@ -62,7 +63,7 @@ def main():
             print('QUALIFICATION',name,flush=True)
             return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
         # New authoring/runtime/persistence must qualify their own source, including export.
-        for name,script,extra in [('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[])]:
+        for name,script,extra in [('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
             execute(name,script,['--output',root/name,*extra])
             reports[name]=json.loads((root/name/'result.json').read_text())
             if reports[name]['status']=='pass':retire_native_copies(root/name)
@@ -85,7 +86,7 @@ def main():
         if reports['editor-actions-headless']['status']=='pass':retire_native_copies(root/'editor-actions-headless')
         with virtual_display(root,args.xvfb) as display:
             env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
-            for name,script in [('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py')]:
+            for name,script in [('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py'),('guarded-export-x11','guarded_export_smoke.py')]:
                 execute(name,script,['--output',root/name,'--gui'],env=env)
                 reports[name]=json.loads((root/name/'result.json').read_text())
                 if reports[name]['status']=='pass':retire_native_copies(root/name)
@@ -106,7 +107,7 @@ def main():
         fixture.run('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
         checks['instrumentation']='pass'
         retire_native_copies(fixture.root)
-        cases=[('cargo-sync','test_cargo_sync.py',None),('build-ownership','test_build_ownership.py',None),('native-debugger','test_native_debugger.py',None),('export-gate','test_export_gate.py',None),('transactions','test_transactions.py',None),
+        cases=[('cargo-sync','test_cargo_sync.py',None),('build-ownership','test_build_ownership.py',None),('native-debugger','test_native_debugger.py',None),('export-gate','test_export_gate.py',None),('export-publication','test_export_publication.py',None),('export-syntax','test_export_syntax.py',None),('stable-readiness','test_release_readiness.py',None),('transactions','test_transactions.py',None),
                ('release-gate-tests','test_release_evidence.py',None),('baseline','test_baseline.py',None),('formatter','test_format_buffer.py',None),
                ('analyzer','analyzer_smoke.py','RUST_ANALYZER_TEST_DIR'),
                ('inspector-debugger','editor_integration_smoke.py','RUST_EDITOR_INTEGRATION_DIR'),
@@ -127,6 +128,19 @@ def main():
         result.update(archives=audits,previous_baseline=baseline,source_sha=os.environ.get('GITHUB_SHA','local-working-tree'),
                       reports={key:str((root/key/'result.json').relative_to(root)) for key in reports if key!='regression'})
         write_json(root/'qualification.json',result)
+        # This projection is approved only by the complete candidate policy,
+        # never by a subset of reports. It deliberately adds no human or
+        # per-contract attestation for stable promotion.
+        host_arch=platform.machine().lower()
+        native=sys.platform=='linux' and host_arch in ['x86_64','amd64']
+        profile={'schema':1,'status':'pass' if result['status']=='qualified' and native else 'blocked',
+                 'source_sha':result['source_sha'],'archive_sha256':package_sha,
+                 'godot':fixture.provenance['godot'],'rust':fixture.provenance['rust'],
+                 'target':{'os':'linux','arch':'x86_64'},'execution':{'native':native,'os':sys.platform,'arch':host_arch},
+                 'checks':{name:result['status']=='qualified' for name in ['bootstrap','rendered-editor','upgrade','rollback','native-debugger','export-debug','export-release','gui-export-failure','cli-export-failure']},
+                 'artifacts':[{'name':row['archive'],'sha256':row['sha256'],'bytes':next((fixture.root/'dist').glob(row['archive'])).stat().st_size} for row in audits],
+                 'qualification_sha256':hashlib.sha256((root/'qualification.json').read_bytes()).hexdigest()}
+        write_json(root/'platform-result.json',profile)
         print(json.dumps(result,indent=2),flush=True)
         if result['status']!='qualified':raise SystemExit(1)
     except Exception as error:

@@ -48,3 +48,7 @@ Close Godot. Move the current addons/rust_scripting directory to a safe location
 The **Rollback Rust** editor tool restores an earlier native build of the same plugin version, after validation. It rejects archives from a different or unknown plugin version; it cannot safely roll back editor sources or all user source changes. Native code still requires a new game process/editor restart.
 
 See [installation safety](INSTALLATION_SAFETY.md) for transaction guarantees, boundaries and tests, and [troubleshooting](TROUBLESHOOTING.md) for toolchain/network errors.
+
+## 0.1.10 candidate migration
+
+No user Cargo dependency or script API rewrite is required from 0.1.9-rc.1. Upgrade the whole source add-on with the transactional installer; copying only the export dialog omits its Python helper, recovery code and hook acknowledgement. Enable Rust Scripting before guarded export, create a matching Godot preset and export outside the project. Old outputs remain usable; new bundles include a receipt. Native Project → Export retains its cancellation limitation. Review [release acceptance](RELEASE_ACCEPTANCE.md) before changing platform claims or promoting stable.

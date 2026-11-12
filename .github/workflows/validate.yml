@@ -17,7 +17,22 @@ permissions:
   contents: read
   actions: read
 jobs:
+  fast:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Pinned toolchain and policy regressions
+        shell: bash
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal
+          rustup default 1.99.1
+          python3 -m unittest discover -s addons/rust_scripting/tests -p 'test_*.py'
+          python3 addons/rust_scripting/tools/contract_matrix.py --check
   linux:
+    needs: fast
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -50,10 +65,11 @@ jobs:
           curl --retry 3 --retry-all-errors -fL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o "$RUNNER_TEMP/editor.zip"
           unzip -q "$RUNNER_TEMP/editor.zip" -d "$RUNNER_TEMP/godot"
           curl --retry 3 --retry-all-errors -fL "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
-          unzip -jq "$RUNNER_TEMP/templates.tpz" templates/linux_release.x86_64 -d "$RUNNER_TEMP/godot"
+          unzip -jq "$RUNNER_TEMP/templates.tpz" templates/linux_release.x86_64 templates/linux_debug.x86_64 -d "$RUNNER_TEMP/godot"
           rm "$RUNNER_TEMP/editor.zip" "$RUNNER_TEMP/templates.tpz"
           chmod +x "$RUNNER_TEMP/godot/"*
           echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+          echo "GODOT_EXPORT_DEBUG_TEMPLATE=$RUNNER_TEMP/godot/linux_debug.x86_64" >> "$GITHUB_ENV"
           echo "GODOT_EXPORT_RELEASE_TEMPLATE=$RUNNER_TEMP/godot/linux_release.x86_64" >> "$GITHUB_ENV"
           echo "CARGO_TARGET_DIR=$RUNNER_TEMP/cargo-target" >> "$GITHUB_ENV"
           echo "GODOT_RUST_SCRIPTING_DIST_DIR=$RUNNER_TEMP/dist" >> "$GITHUB_ENV"

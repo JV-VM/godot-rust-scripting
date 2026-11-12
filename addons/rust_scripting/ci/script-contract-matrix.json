@@ -60655,11 +60655,11 @@
       "id": "feature.native-debug-locals",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F07",
-      "note": "Snapshot debugger is not native stack/locals evaluation.",
+      "note": "Linux/GDB native stacks, scopes, structs/enums/containers and worker watches are exercised by iteration_smoke. Other debugger backends require platform evidence; snapshots remain fallback.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "not_implemented",
+      "status": "implemented",
       "tests": [],
       "verification_plan": {
         "case_id": "contract.feature.native-debug-locals",
@@ -60775,6 +60775,50 @@
         "case_id": "contract.feature.web-export",
         "existing_probes": [],
         "phase": "R2",
+        "steps": [
+          "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
+          "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",
+          "Record profile, source hash and probe result before setting validated status."
+        ]
+      }
+    },
+    {
+      "classification": "feature",
+      "id": "feature.guarded-export-bundles",
+      "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "next_phase": "F09",
+      "note": "Public Rust Tools export uses staged output, atomic bundle publication and recoverable multi-file CLI publication. The stock EditorExportPlugin hook cannot cancel the engine exporter and remains a separate, unqualified path.",
+      "requirement": "mandatory_workflow",
+      "rust_api": null,
+      "source": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "status": "implemented",
+      "tests": [],
+      "verification_plan": {
+        "case_id": "contract.feature.guarded-export-bundles",
+        "existing_probes": [],
+        "phase": "F09",
+        "steps": [
+          "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
+          "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",
+          "Record profile, source hash and probe result before setting validated status."
+        ]
+      }
+    },
+    {
+      "classification": "feature",
+      "id": "feature.stable-release-gate",
+      "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "next_phase": "F10",
+      "note": "Source-bound platform, contract and independent human acceptance policy. A gate implementation is not stable release approval; open mandatory gaps block promotion.",
+      "requirement": "mandatory_workflow",
+      "rust_api": null,
+      "source": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "status": "implemented",
+      "tests": [],
+      "verification_plan": {
+        "case_id": "contract.feature.stable-release-gate",
+        "existing_probes": [],
+        "phase": "F10",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
           "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",

@@ -30,16 +30,16 @@ Build failures return a nonzero status and do not promote a failed Cargo output.
 
 ## Export with a prerequisite gate
 
-The GUI export hook invokes the helper and reports failures. Its callback cannot return an export cancellation result. For automation, use the wrapper, which stops before invoking Godot if the Rust build fails:
+The stock GUI export hook reports errors but its callback cannot cancel native output. Use **Rust → Tools → Export Rust bundle…** for guarded GUI publication, or this wrapper for automation. Both reject invalid Rust syntax, require a successful export-hook acknowledgement, stage privately and preserve the previous output on failure:
 
 ```sh
 python3 addons/rust_scripting/tools/export_game.py \
   --godot /path/to/godot --project /path/to/project \
   --os linux --arch x86_64 --preset Linux \
-  --output /path/outside/project/game.x86_64
+  --output /path/outside/project/game.zip --bundle
 ```
 
-Use the preset matching the OS and architecture. Android presets may select more than one ABI; prepare every selected ABI. The wrapper and GUI hook build target libraries rather than silently reusing a host binary. Exported native libraries must accompany the PCK. Marked `.rs` resources are included by the export plugin; pure Rust source compiles into the native library and is not needed as runtime source.
+The bundle ZIP includes the executable, PCK, libraries and a SHA-256 file receipt. Without `--bundle`, ordinary executable/PCK output uses verified backups and a recovery journal; the next invocation recovers an interrupted publication. This does not provide simultaneous multi-file visibility to other readers. Use the preset matching the OS and architecture. Android presets may select more than one ABI; prepare every selected ABI. The wrapper and GUI hook build target libraries rather than silently reusing a host binary. Exported native libraries must accompany the PCK. Marked `.rs` resources are included by the export plugin; pure Rust source compiles into the native library and is not needed as runtime source.
 
 ## Regression probes
 
@@ -85,3 +85,5 @@ python3 addons/rust_scripting/tests/android_export_smoke.py \
 ```
 
 The test uses isolated Godot editor settings and a test-only signing key inside the external fixture. It preserves APKs, Linux outputs and runtime logs there. The desktop/mobile fixture is a validation game, not the user's game project.
+
+F09/F10 qualification, physical-device reproduction, guarded export boundaries and stable promotion requirements are documented in [release acceptance](RELEASE_ACCEPTANCE.md). Earlier evidence above belongs to its recorded source/version; it does not qualify a modified candidate.
