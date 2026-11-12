@@ -17,7 +17,7 @@ This add-on is a release candidate with an explicit Linux qualification profile.
 
 ## F00–F02 implementation
 
-The authoritative source and durable release baselines now live in the independent plug-in repository; see [source and release policy](SOURCE_AND_RELEASES.md). F01 supplies the [full contract inventory](SCRIPT_CONTRACT_MATRIX.md), with mandatory gaps retained. F02 adds [asynchronous editor actions and guarded edits](EDITOR_ACTIONS.md), qualified only by each candidate's own complete headless/X11 evidence. Automatic signal-handler generation remains an F03 API-authoring task; existing reflected handlers are exercised in F02.
+The authoritative source and durable release baselines now live in the independent plug-in repository; see [source and release policy](SOURCE_AND_RELEASES.md). F01 supplies the [full contract inventory](SCRIPT_CONTRACT_MATRIX.md), with mandatory gaps retained. F02 adds [asynchronous editor actions and guarded edits](EDITOR_ACTIONS.md), qualified only by each candidate's own complete headless/X11 evidence. F03 adds typed declarations and native signal-handler generation; F04 adds signature-checked generic virtual dispatch and weak signal futures; F05 adds the persistence/Inspector/UID/source-handoff contracts. See [typed authoring](AUTHORING_API.md) and [persistence/loading](PERSISTENCE_AND_LOADING.md). Each candidate must pass the expanded gate.
 
 ## Implementation sequence
 
@@ -31,7 +31,7 @@ These blocks are automated. Their presence in the repository does not mark an un
 
 - Extend native-class callback coverage using explicit class-by-class contracts and actual engine events.
 - Validate Windows/macOS and additional architectures separately; declare only the combinations that passed.
-- Expand resource-container/cyclic-graph, input picking and visible Inspector widget coverage where projects need it.
+- Expand per-class native event coverage beyond the tested families. Cyclic Resource persistence remains blocked by the paired native saver result; typed/nested containers, picking and rendered Inspector flows now have explicit source-bound probes.
 - Improve the debugger beyond explicit snapshots only through a distinct native-debugging integration.
 - Prototype native behavior-library swapping as a separate ABI/state-lifetime project; keep restart-based builds reliable meanwhile.
 - Revisit batching only with representative workloads and observable scheduling equivalence. It remains optional regardless of the qualification campaign's lifecycle results.

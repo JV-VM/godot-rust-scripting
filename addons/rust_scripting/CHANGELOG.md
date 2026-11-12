@@ -2,6 +2,16 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.8-rc.1 — typed authoring and native persistence candidate
+
+- Derive typed fields, signatures/defaults, signals, constants, constructors and checked owner injection; retain the manual trait API and original-line compiler mapping. Generate handlers through the native Signals dock and compile direct dispatch without moving source lines.
+- Validate explicit native virtuals against the complete pinned signature catalog; retain dedicated Node fast paths and distinguish AnimationNode's different `_process` ABI. Add actual GUI/tooltip/hit-test, shortcut, picking, Resource and AnimationTree event probes.
+- Add weak-provider signal futures with emission, destruction and cancellation cleanup. Keep behavior main-thread-bound and owned-data work on Godot's pool.
+- Initialize native attachments/duplicates before stored property restoration. Keep non-tool/placeholder Inspector storage inert; preserve typed-container hints and real field/separator identity.
+- Add atomic author-source/UID writes, native FileSystem rename reconciliation and compiled UID mappings; add bounded cancellable source I/O with main-thread materialization, including PCK reads. Allow inert source previews without creating behavior on worker threads.
+- Qualify text/binary persistence, shared/local-to-scene Resources, typed/nested containers, native multi-object Inspector/undo/warnings/handler generation and new-process UID resolution. Record the paired cyclic Resource saver limitation as blocked, not supported.
+- Require new source-bound contracts, rendered editor and release-export reports in the Linux gate. Native defaults/static syntax/embedded scripts/threaded behavior/cyclic serialization gaps remain explicit; native updates still require new processes, and batching remains experimental.
+
 ## 0.1.7-rc.6 — independent source and asynchronous editor candidate
 
 - Establish the independent plug-in repository, a pinned release profile and hash-verified durable upgrade baselines. Keep both archives source-only and game-independent.

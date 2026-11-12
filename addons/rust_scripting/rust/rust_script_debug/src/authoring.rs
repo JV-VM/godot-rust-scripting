@@ -207,7 +207,7 @@ fn method(mut m: ImplItemFn) -> Result<Option<Method>> {
     if kind == "constructor" && (m.sig.receiver().is_none() || m.sig.ident != "initialize") {
         return Err(invalid(
             &m,
-            "use #[constructor] fn initialize(&mut self, ...) -> Result<(), GString>",
+            "use #[constructor] fn initialize(&mut self, ...) returning () or Result<(), GString>",
         ));
     }
     strip(&mut m.attrs);
@@ -393,7 +393,8 @@ pub fn script(options: Options, mut implementation: ItemImpl) -> Result<TokenStr
                     info.usage = godot::register::info::PropertyUsageFlags::NONE;
                     info
                 }),
-                ReturnType::Type(_, ty) if matches!(ty.as_ref(),Type::Tuple(t) if t.elems.is_empty()) => {
+                ReturnType::Type(_, ty) if matches!(ty.as_ref(),Type::Tuple(t) if t.elems.is_empty()) =>
+                {
                     quote!({
                         let mut info = godot::register::info::PropertyInfo::new_var::<
                             godot::prelude::Variant,
@@ -414,8 +415,15 @@ pub fn script(options: Options, mut implementation: ItemImpl) -> Result<TokenStr
             if constructor.is_some() {
                 return Err(invalid(&m.method, "one constructor per script"));
             }
+            let initialize_result = match &m.method.sig.output {
+                ReturnType::Default => quote!({#call;Ok(())}),
+                ReturnType::Type(_, ty) if matches!(ty.as_ref(),Type::Tuple(t) if t.elems.is_empty()) => {
+                    quote!({#call;Ok(())})
+                }
+                _ => quote!(#call),
+            };
             constructor = Some(
-                quote!(fn constructor(&self)->crate::bridge::ScriptMethod{crate::bridge::ScriptMethod{name:"_init",arguments:&[#(#names),*]}} fn initialize(&mut self,owner:&mut godot::prelude::Gd<godot::classes::Object>,args:&[&godot::prelude::Variant])->Result<(),godot::prelude::GString>{let value=(||->Option<Result<(),godot::prelude::GString>>{#decode Some({#call})})();value.ok_or_else(||godot::prelude::GString::from("Invalid constructor arguments"))?}),
+                quote!(fn constructor(&self)->crate::bridge::ScriptMethod{crate::bridge::ScriptMethod{name:"_init",arguments:&[#(#names),*]}} fn initialize(&mut self,owner:&mut godot::prelude::Gd<godot::classes::Object>,args:&[&godot::prelude::Variant])->Result<(),godot::prelude::GString>{let value=(||->Option<Result<(),godot::prelude::GString>>{#decode Some({#initialize_result})})();value.ok_or_else(||godot::prelude::GString::from("Invalid constructor arguments"))?}),
             );
             continue;
         }
@@ -455,7 +463,13 @@ pub fn script(options: Options, mut implementation: ItemImpl) -> Result<TokenStr
             fn set_property(&mut self, name: &str, value: &godot::prelude::Variant) -> bool {
                 <Self as crate::bridge::ScriptFields>::field_set(self, name, value)
             }
-            fn validate_property_value(&self,name:&str,value:&godot::prelude::Variant)->Option<bool>{<Self as crate::bridge::ScriptFields>::field_accepts(self,name,value)}
+            fn validate_property_value(
+                &self,
+                name: &str,
+                value: &godot::prelude::Variant,
+            ) -> Option<bool> {
+                <Self as crate::bridge::ScriptFields>::field_accepts(self, name, value)
+            }
             fn property_revert(&self, name: &str) -> Option<godot::prelude::Variant> {
                 <Self as crate::bridge::ScriptFields>::field_default(name)
             }
@@ -523,7 +537,7 @@ pub fn fields(input: DeriveInput) -> Result<TokenStream> {
     let mut getters = vec![];
     let mut setters = vec![];
     let mut defaults = vec![];
-    let mut accepts=vec![];
+    let mut accepts = vec![];
     for f in &data.fields {
         let Some(attr) = f.attrs.iter().find(|a| a.path().is_ident("export")) else {
             continue;

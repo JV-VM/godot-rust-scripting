@@ -8,6 +8,23 @@ use godot::classes::{ClassDb, Engine, IScriptExtension, Object, Script};
 use godot::prelude::*;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+thread_local! {static EXPLICIT_CONSTRUCTION:std::cell::RefCell<std::collections::HashSet<InstanceId>>=std::cell::RefCell::new(std::collections::HashSet::new());}
+struct Construction(InstanceId);
+impl Construction {
+    fn new(id: InstanceId) -> Self {
+        EXPLICIT_CONSTRUCTION.with(|set| set.borrow_mut().insert(id));
+        Self(id)
+    }
+}
+impl Drop for Construction {
+    fn drop(&mut self) {
+        EXPLICIT_CONSTRUCTION.with(|set| set.borrow_mut().remove(&self.0));
+    }
+}
+pub(crate) fn explicit_construction(id: InstanceId) -> bool {
+    EXPLICIT_CONSTRUCTION.with(|set| set.borrow().contains(&id))
+}
+
 pub(crate) const INITIALIZE: &str = "__rust_initialize_once";
 
 pub(crate) fn arguments(
@@ -92,6 +109,7 @@ pub(crate) fn instantiate(script: Gd<RustScript>, arguments: VarArray) -> Varian
             .map_err(|_| GString::from("Godot base cannot be constructed"))?;
         let mut candidate = Candidate(Some(owner));
         let owner = candidate.0.as_mut().expect("candidate present");
+        let _construction = Construction::new(owner.instance_id());
         owner.set_script(&script.clone().upcast::<Script>());
         let initialized = owner.try_call(INITIALIZE, &args);
         if !matches!(initialized, Ok(ref value) if matches!(value.try_to::<bool>(), Ok(true))) {

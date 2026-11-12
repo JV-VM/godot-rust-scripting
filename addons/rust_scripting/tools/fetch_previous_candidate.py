@@ -28,7 +28,7 @@ def fetch(manifest: dict, version: str, output: Path, repo: str | None = None) -
         raise ValueError('baseline version is not reviewed in ci/baselines.json')
     spec = manifest['versions'][version]
     repository = repo or manifest['repository']
-    tag = manifest['tag']
+    tag = spec.get('tag', manifest['tag'])
     release = api(f'repos/{repository}/releases/tags/{tag}')
     matches = [a for a in release['assets'] if a['name'] == spec['asset']]
     if len(matches) != 1:

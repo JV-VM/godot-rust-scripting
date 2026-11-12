@@ -24,11 +24,11 @@ use crate::{bridge, debug, editor, language, profiling, runtime};
 #[class(base = ScriptExtension, tool, init)]
 pub struct RustScript {
     source_code: GString,
+    last_path: std::sync::Mutex<GString>,
     // Instances can check this without borrowing a Godot object on every callback.
     revision: Arc<AtomicU64>,
     base: Base<ScriptExtension>,
 }
-
 
 impl RustScript {
     pub fn with_source(source: GString) -> Gd<Self> {
@@ -53,7 +53,24 @@ impl RustScript {
     }
 
     fn source_path(&self) -> String {
-        self.base().get_path().to_string()
+        let path = self.base().get_path();
+        // FileSystemDock uses Resource::set_path(), which does not invoke the
+        // separate _set_path_cache virtual. Reconcile at cold script entry.
+        if godot::init::is_main_thread() {
+            self.track_path(path.clone());
+        }
+        path.to_string()
+    }
+    fn track_path(&self, path: GString) {
+        let old = std::mem::replace(
+            &mut *self.last_path.lock().unwrap_or_else(|e| e.into_inner()),
+            path.clone(),
+        );
+        if old != path && godot::init::is_main_thread() {
+            crate::format::resource_moved(&old.to_string(), &path.to_string(), self.has_marker());
+            crate::source_identity::moved(&old.to_string(), &path.to_string());
+            self.revision.fetch_add(1, Ordering::Release);
+        }
     }
 
     fn doc_name(&self) -> String {
@@ -75,6 +92,12 @@ impl RustScript {
     }
 
     pub(crate) fn compiled_behavior(&self) -> Option<Box<dyn bridge::RustNodeScript>> {
+        // Source resources may be read by native editor preview/I/O workers.
+        // User factories, Rc behavior and attached instances remain main-only.
+        if !godot::init::is_main_thread() {
+            return None;
+        }
+        crate::format::resource_moved("", &self.source_path(), self.has_marker());
         let ancestors = self.ancestor_paths().ok()?;
         if ancestors.is_empty() {
             return bridge::create(&self.source_path());
@@ -134,11 +157,39 @@ impl RustScript {
             return unsafe { RawPtr::null() };
         }
         debug::refresh_active();
-        let behavior = self
+        let mut behavior = self
             .compiled_behavior()
             .unwrap_or_else(|| Box::new(bridge::UncompiledScript));
         let in_editor = Engine::singleton().is_editor_hint();
         let can_execute = execution_allowed(placeholder, in_editor, behavior.is_editor_tool());
+        let initialize_default =
+            can_execute && !crate::script_api::explicit_construction(for_object.instance_id());
+        if initialize_default {
+            let result = catch_unwind(AssertUnwindSafe(|| -> Result<(), GString> {
+                let args =
+                    crate::script_api::arguments(behavior.as_ref(), &behavior.constructor(), &[])?;
+                behavior.initialize(&mut for_object.clone(), &args.iter().collect::<Vec<_>>())
+            }));
+            match result {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => {
+                    godot_error!(
+                        "Rust default constructor failed for {}: {}",
+                        self.source_path(),
+                        error
+                    );
+                    return unsafe { RawPtr::null() };
+                }
+                Err(error) => {
+                    godot_error!(
+                        "Rust default constructor panicked for {}: {}",
+                        self.source_path(),
+                        debug::panic_text(error.as_ref())
+                    );
+                    return unsafe { RawPtr::null() };
+                }
+            }
+        }
         let Some(language) = language() else {
             return unsafe { RawPtr::null() };
         };
@@ -165,11 +216,11 @@ impl RustScript {
         let batching = Rc::new(Cell::new(false));
         let script = self.to_gd();
         let source_path = self.source_path();
-        let mut category=PropertyInfo::new_var::<Variant>(&self.doc_name());
-        category.usage=PropertyUsageFlags::CATEGORY;
-        category.hint_info.hint_string=source_path.as_str().into();
+        let mut category = PropertyInfo::new_var::<Variant>(&self.doc_name());
+        category.usage = PropertyUsageFlags::CATEGORY;
+        category.hint_info.hint_string = source_path.as_str().into();
         let mut instance = RustScriptInstance {
-            owner_id:for_object.instance_id(),
+            owner_id: for_object.instance_id(),
             category,
             script: script.clone().upcast(),
             script_revision: Arc::clone(&self.revision),
@@ -177,10 +228,10 @@ impl RustScript {
             batching: Rc::clone(&batching),
             language: language.upcast(),
             behavior: shared,
-            initialized: false,
+            initialized: initialize_default,
             cached_properties: RefCell::new(Vec::new()),
             cached_reverts: RefCell::new(HashMap::new()),
-            editor_values:RefCell::new(HashMap::new()),
+            editor_values: RefCell::new(HashMap::new()),
             cached_methods: Vec::new(),
             specific: crate::class_callbacks::active(&callbacks, &self.get_instance_base_type()),
             specific_names: HashMap::new(),
@@ -189,7 +240,9 @@ impl RustScript {
             placeholder,
             in_editor,
             can_execute,
-            callback_names: CallbackNames::new(ClassDb::singleton().is_parent_class(&self.get_instance_base_type(),"Node")),
+            callback_names: CallbackNames::new(
+                ClassDb::singleton().is_parent_class(&self.get_instance_base_type(), "Node"),
+            ),
             callbacks,
             lines: self.callback_lines(),
         };
@@ -239,8 +292,15 @@ impl RustScript {
 #[godot_api]
 impl RustScript {
     #[func]
-    fn native_contract_errors(&self)->PackedStringArray {
-        self.compiled_behavior().map(|b|crate::native_virtuals::errors(b.as_ref(),&self.get_instance_base_type()).into_iter().map(|s|GString::from(s.as_str())).collect()).unwrap_or_default()
+    fn native_contract_errors(&self) -> PackedStringArray {
+        self.compiled_behavior()
+            .map(|b| {
+                crate::native_virtuals::errors(b.as_ref(), &self.get_instance_base_type())
+                    .into_iter()
+                    .map(|s| GString::from(s.as_str()))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
     #[func(gd_self)]
@@ -428,21 +488,36 @@ impl IScriptExtension for RustScript {
         result.push(item.upcast_any_dictionary());
         result
     }
-    fn get_script_method_argument_count(&self,method:StringName)->Variant {
-        self.get_script_method_list().iter_shared().find_map(|info|{
-            let d=info.try_cast_var_dictionary().ok()?;
-            if d.get("name")?.to::<StringName>()!=method{return None}
-            Some((d.get("args")?.to::<Array<AnyDictionary>>().len() as i64).to_variant())
-        }).unwrap_or_else(Variant::nil)
+    fn get_script_method_argument_count(&self, method: StringName) -> Variant {
+        self.get_script_method_list()
+            .iter_shared()
+            .find_map(|info| {
+                let d = info.try_cast_var_dictionary().ok()?;
+                if d.get("name")?.to::<StringName>() != method {
+                    return None;
+                }
+                Some((d.get("args")?.to::<Array<AnyDictionary>>().len() as i64).to_variant())
+            })
+            .unwrap_or_else(Variant::nil)
     }
+    fn set_path_cache(&self, path: GString) {
+        self.track_path(path);
+    }
+
     fn get_class_icon_path(&self) -> GString {
         // The script resource has its own file icon. A class icon would also
         // replace the native icon of every node using this script in the Scene tree.
         GString::new()
     }
     fn has_method(&self, method: StringName) -> bool {
+        if method == "_init" {
+            return self.compiled_behavior().is_some();
+        }
         let callback = CallbackMethod::from_name(&method);
-        if callback != CallbackMethod::Other && (callback==CallbackMethod::Notification || ClassDb::singleton().is_parent_class(&self.get_instance_base_type(),"Node")) {
+        if callback != CallbackMethod::Other
+            && (callback == CallbackMethod::Notification
+                || ClassDb::singleton().is_parent_class(&self.get_instance_base_type(), "Node"))
+        {
             let callbacks = self.callback_methods();
             return callback.enabled(&callbacks)
                 || (callback == CallbackMethod::Ready
@@ -489,7 +564,10 @@ impl IScriptExtension for RustScript {
                 &self.get_instance_base_type(),
             )
             .is_empty()
-            && self.compiled_behavior().is_none_or(|behavior|crate::native_virtuals::errors(behavior.as_ref(),&self.get_instance_base_type()).is_empty())
+            && self.compiled_behavior().is_none_or(|behavior| {
+                crate::native_virtuals::errors(behavior.as_ref(), &self.get_instance_base_type())
+                    .is_empty()
+            })
             && (ClassDb::singleton().is_parent_class(&self.get_instance_base_type(), "Node") || {
                 let c = self.callback_methods();
                 !c.requires_node()
@@ -510,8 +588,22 @@ impl IScriptExtension for RustScript {
         let mut result = Array::new();
         if let Some(behavior) = self.compiled_behavior() {
             for signal in behavior.signals() {
-                let mut info=callable_dictionary(signal.name,signal.arguments,&behavior.signal_argument_types(signal.name)).try_cast_var_dictionary().expect("untyped signal metadata");
-                if let Some(args)=behavior.signal_argument_info(signal.name){info.set("args", &args.iter().map(property_info_dictionary).collect::<Array<AnyDictionary>>());}
+                let mut info = callable_dictionary(
+                    signal.name,
+                    signal.arguments,
+                    &behavior.signal_argument_types(signal.name),
+                )
+                .try_cast_var_dictionary()
+                .expect("untyped signal metadata");
+                if let Some(args) = behavior.signal_argument_info(signal.name) {
+                    info.set(
+                        "args",
+                        &args
+                            .iter()
+                            .map(property_info_dictionary)
+                            .collect::<Array<AnyDictionary>>(),
+                    );
+                }
                 result.push(info.upcast_any_dictionary());
             }
         }
@@ -536,6 +628,7 @@ impl IScriptExtension for RustScript {
             &self.get_instance_base_type(),
         );
         if let Some(behavior) = self.compiled_behavior() {
+            result.push(describe_method(behavior.as_ref(), &behavior.constructor()));
             for method in behavior.methods() {
                 if specific.iter().any(|kind| kind.name() == method.name) {
                     continue;
@@ -584,7 +677,9 @@ impl IScriptExtension for RustScript {
         let mut result = Array::new();
         if let Some(behavior) = self.compiled_behavior() {
             for property in crate::properties::list(behavior.as_ref()) {
-                if property.usage.ord() & PropertyUsageFlags::STORAGE.ord()!=0 {result.push(&property.property_name);}
+                if property.usage.ord() & PropertyUsageFlags::STORAGE.ord() != 0 {
+                    result.push(&property.property_name);
+                }
             }
         }
         result
@@ -625,8 +720,8 @@ fn script_thread() -> bool {
 pub(crate) const REFRESH_PROPERTIES: &str = "__rust_refresh_properties";
 
 struct RustScriptInstance {
-    owner_id:InstanceId,
-    category:PropertyInfo,
+    owner_id: InstanceId,
+    category: PropertyInfo,
     script: Gd<Script>,
     script_revision: Arc<AtomicU64>,
     applied_revision: Rc<Cell<u64>>,
@@ -636,7 +731,7 @@ struct RustScriptInstance {
     initialized: bool,
     cached_properties: RefCell<Vec<PropertyInfo>>,
     cached_reverts: RefCell<HashMap<StringName, Variant>>,
-    editor_values:RefCell<HashMap<StringName,Variant>>,
+    editor_values: RefCell<HashMap<StringName, Variant>>,
     cached_methods: Vec<MethodInfo>,
     specific: Vec<crate::class_callbacks::Kind>,
     specific_names: HashMap<StringName, crate::class_callbacks::Kind>,
@@ -677,8 +772,14 @@ struct CallbackNames {
 }
 
 impl CallbackNames {
-    fn new(node:bool) -> Self {
-        let node_name=|name:&str| if node{StringName::from(name)}else{StringName::default()};
+    fn new(node: bool) -> Self {
+        let node_name = |name: &str| {
+            if node {
+                StringName::from(name)
+            } else {
+                StringName::default()
+            }
+        };
         Self {
             process: node_name("_process"),
             enter_tree: node_name("_enter_tree"),
@@ -813,8 +914,10 @@ impl RustScriptInstance {
             Ok(Some((properties, defaults))) => {
                 *self.cached_properties.borrow_mut() = properties.clone();
                 if !self.can_execute {
-                    let mut values=self.editor_values.borrow_mut();
-                    for (name,value) in &defaults {values.entry(name.clone()).or_insert_with(||value.clone());}
+                    let mut values = self.editor_values.borrow_mut();
+                    for (name, value) in &defaults {
+                        values.entry(name.clone()).or_insert_with(|| value.clone());
+                    }
                 }
                 *self.cached_reverts.borrow_mut() = defaults;
                 Some(properties)
@@ -838,6 +941,13 @@ impl RustScriptInstance {
             this.behavior.unschedule_metadata();
             this.behavior.mark_metadata();
             return Ok(Variant::nil());
+        }
+        if method == "_init" {
+            if this.initialized || crate::script_api::explicit_construction(this.owner_id) {
+                return Ok(Variant::nil());
+            }
+            return Self::invoke(this, crate::script_api::INITIALIZE.into(), args)
+                .map(|_| Variant::nil());
         }
         if method == crate::script_api::INITIALIZE {
             if !this.can_execute || this.initialized {
@@ -992,6 +1102,8 @@ impl RustScriptInstance {
             })
             .unwrap_or_default();
         this.method_names = methods;
+        this.category.property_name = script.doc_name().as_str().into();
+        this.category.hint_info.hint_string = script.source_path().as_str().into();
         this.revision = revision;
         let is_tool = this
             .behavior
@@ -1041,9 +1153,21 @@ impl RustScriptInstance {
         let Some(mut candidate) = script.compiled_behavior() else {
             return;
         };
-        let snapshot = if this.can_execute {this.behavior.borrow().as_ref().map(|old|old.save_state()).unwrap_or_default()}
-        else{this.editor_values.borrow().iter().map(|(k,v)|(k.to_string(),v.clone())).collect()};
-        let execute=execution_allowed(this.placeholder,this.in_editor,candidate.is_editor_tool());
+        let snapshot = if this.can_execute {
+            this.behavior
+                .borrow()
+                .as_ref()
+                .map(|old| old.save_state())
+                .unwrap_or_default()
+        } else {
+            this.editor_values
+                .borrow()
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.clone()))
+                .collect()
+        };
+        let execute =
+            execution_allowed(this.placeholder, this.in_editor, candidate.is_editor_tool());
         if !execute || candidate.restore_state(&snapshot) {
             this.behavior.replace(candidate);
             this.applied_revision.set(revision);
@@ -1195,9 +1319,15 @@ impl RustScriptInstance {
             return Err(CallErrorType::InvalidMethod);
         };
         let defaults = behavior.method_default_arguments(&name);
-        if defaults.len()>declared.arguments.len(){return Err(CallErrorType::InvalidMethod)}
-        if args.len()>declared.arguments.len(){return Err(CallErrorType::TooManyArguments)}
-        if args.len()+defaults.len()<declared.arguments.len(){return Err(CallErrorType::TooFewArguments)}
+        if defaults.len() > declared.arguments.len() {
+            return Err(CallErrorType::InvalidMethod);
+        }
+        if args.len() > declared.arguments.len() {
+            return Err(CallErrorType::TooManyArguments);
+        }
+        if args.len() + defaults.len() < declared.arguments.len() {
+            return Err(CallErrorType::TooFewArguments);
+        }
         let missing = declared.arguments.len() - args.len();
         if missing == 0 {
             return behavior
@@ -1374,11 +1504,18 @@ impl RustScriptInstance {
 
 impl ScriptInstance for RustScriptInstance {
     type Base = Object;
-    fn get_owner(&self)->Option<Gd<Object>> {
-        if !script_thread(){return None}
+    fn get_owner(&self) -> Option<Gd<Object>> {
+        if !script_thread() {
+            return None;
+        }
         Gd::try_from_instance_id(self.owner_id).ok()
     }
-    fn get_class_category(&self)->Option<&PropertyInfo>{Some(&self.category)}
+    fn get_class_category(&self) -> Option<&PropertyInfo> {
+        if !script_thread() {
+            return None;
+        }
+        (self.category.hint_info.hint_string == self.script.get_path()).then_some(&self.category)
+    }
 
     fn on_notification(mut this: SiMut<Self>, what: i32, reversed: bool) {
         if !script_thread() {
@@ -1434,13 +1571,34 @@ impl ScriptInstance for RustScriptInstance {
         }
         Self::refresh(&mut this);
         if !this.can_execute {
-            let Some(info)=this.cached_properties.borrow().iter().find(|p|p.property_name==name).cloned() else{return false};
-            let typed=this.behavior.borrow().as_ref().and_then(|b|b.validate_property_value(&name.to_string(),value));
-            let compatible=typed.unwrap_or_else(|| {
-                info.variant_type==VariantType::NIL || (value.is_nil()&&info.variant_type==VariantType::OBJECT) || (value.get_type()==info.variant_type && (info.variant_type!=VariantType::OBJECT || info.class_name.is_empty() || value.try_to::<Gd<Object>>().is_ok_and(|object|object.is_class(&info.class_name))))
+            let Some(info) = this
+                .cached_properties
+                .borrow()
+                .iter()
+                .find(|p| crate::properties::is_value(p) && p.property_name == name)
+                .cloned()
+            else {
+                return false;
+            };
+            let typed = this
+                .behavior
+                .borrow()
+                .as_ref()
+                .and_then(|b| b.validate_property_value(&name.to_string(), value));
+            let compatible = typed.unwrap_or_else(|| {
+                info.variant_type == VariantType::NIL
+                    || (value.is_nil() && info.variant_type == VariantType::OBJECT)
+                    || (value.get_type() == info.variant_type
+                        && (info.variant_type != VariantType::OBJECT
+                            || info.class_name.is_empty()
+                            || value
+                                .try_to::<Gd<Object>>()
+                                .is_ok_and(|object| object.is_class(&info.class_name))))
             });
-            if !compatible{return false}
-            this.editor_values.borrow_mut().insert(name,value.clone());
+            if !compatible {
+                return false;
+            }
+            this.editor_values.borrow_mut().insert(name, value.clone());
             return true;
         }
         let shared = Rc::clone(&this.behavior);
@@ -1449,7 +1607,7 @@ impl ScriptInstance for RustScriptInstance {
                 .cached_properties
                 .borrow()
                 .iter()
-                .find(|info| info.property_name == name)
+                .find(|info| crate::properties::is_value(info) && info.property_name == name)
                 .cloned()
             else {
                 return false;
@@ -1493,8 +1651,20 @@ impl ScriptInstance for RustScriptInstance {
             return None;
         }
         if !self.can_execute {
-            if !self.cached_properties.borrow().iter().any(|p|p.property_name==name){return None}
-            return self.editor_values.borrow().get(&name).cloned().or_else(||self.cached_reverts.borrow().get(&name).cloned());
+            if !self
+                .cached_properties
+                .borrow()
+                .iter()
+                .any(|p| crate::properties::is_value(p) && p.property_name == name)
+            {
+                return None;
+            }
+            return self
+                .editor_values
+                .borrow()
+                .get(&name)
+                .cloned()
+                .or_else(|| self.cached_reverts.borrow().get(&name).cloned());
         }
         let binding = self.behavior.borrow();
         if let Some(behavior) = binding.as_ref() {
@@ -1504,7 +1674,7 @@ impl ScriptInstance for RustScriptInstance {
             .cached_properties
             .borrow()
             .iter()
-            .any(|info| info.property_name == name)
+            .any(|info| crate::properties::is_value(info) && info.property_name == name)
         {
             return None;
         }
@@ -1608,6 +1778,31 @@ impl ScriptInstance for RustScriptInstance {
         }
         let binding = self.behavior.borrow();
         if let Some(behavior) = binding.as_ref() {
+            let constructor = behavior.constructor();
+            let args = behavior.method_argument_info("_init").unwrap_or_else(|| {
+                constructor
+                    .arguments
+                    .iter()
+                    .enumerate()
+                    .map(|(i, n)| {
+                        let mut p = PropertyInfo::new_var::<Variant>(n);
+                        p.variant_type = behavior
+                            .method_argument_types("_init")
+                            .get(i)
+                            .copied()
+                            .unwrap_or(VariantType::NIL);
+                        p
+                    })
+                    .collect()
+            });
+            let mut constructor_info = method_info("_init", 0, args);
+            constructor_info.return_type =
+                behavior.method_return_info("_init").unwrap_or_else(|| {
+                    let mut p = PropertyInfo::new_var::<Variant>("");
+                    p.usage = PropertyUsageFlags::NONE;
+                    p
+                });
+            methods.push(constructor_info);
             for (index, method) in behavior.methods().iter().enumerate() {
                 if self
                     .specific_names
@@ -1634,8 +1829,14 @@ impl ScriptInstance for RustScriptInstance {
                         })
                         .collect(),
                 );
-                if let Some(arguments)=behavior.method_argument_info(method.name){info.arguments=arguments;}
-                info.return_type = behavior.method_return_info(method.name).unwrap_or_else(|| {let mut info=PropertyInfo::new_var::<Variant>("");info.variant_type=behavior.method_return_type(method.name);info});
+                if let Some(arguments) = behavior.method_argument_info(method.name) {
+                    info.arguments = arguments;
+                }
+                info.return_type = behavior.method_return_info(method.name).unwrap_or_else(|| {
+                    let mut info = PropertyInfo::new_var::<Variant>("");
+                    info.variant_type = behavior.method_return_type(method.name);
+                    info
+                });
                 // Godot 4.7 MethodInfo(GDExtensionMethodInfo) interprets the pointer
                 // array as inline Variants. Keep instance defaults empty to avoid
                 // a native crash; resource dictionaries and call_other retain them.
@@ -1668,7 +1869,7 @@ impl ScriptInstance for RustScriptInstance {
         if !script_thread() {
             return false;
         }
-        if method == REFRESH_PROPERTIES {
+        if method == REFRESH_PROPERTIES || method == "_init" {
             return true;
         }
         let callback = CallbackMethod::from_cached(&method, &self.callback_names);
@@ -1690,7 +1891,7 @@ impl ScriptInstance for RustScriptInstance {
         self.cached_properties
             .borrow()
             .iter()
-            .find(|info| info.property_name == name)
+            .find(|info| crate::properties::is_value(info) && info.property_name == name)
             .map_or(VariantType::NIL, |info| info.variant_type)
     }
     fn to_string(&self) -> GString {
@@ -1701,7 +1902,16 @@ impl ScriptInstance for RustScriptInstance {
             return Vec::new();
         }
         if !self.can_execute {
-            return self.cached_properties.borrow().iter().filter(|p|p.usage.ord()&PropertyUsageFlags::STORAGE.ord()!=0).filter_map(|p|self.get_property(p.property_name.clone()).map(|v|(p.property_name.clone(),v))).collect();
+            return self
+                .cached_properties
+                .borrow()
+                .iter()
+                .filter(|p| p.usage.ord() & PropertyUsageFlags::STORAGE.ord() != 0)
+                .filter_map(|p| {
+                    self.get_property(p.property_name.clone())
+                        .map(|v| (p.property_name.clone(), v))
+                })
+                .collect();
         }
         if self.behavior.borrow().is_none() {
             return self
@@ -1725,7 +1935,9 @@ impl ScriptInstance for RustScriptInstance {
         if !script_thread() {
             return None;
         }
-        if !self.can_execute{return self.cached_reverts.borrow().get(&name).cloned()}
+        if !self.can_execute {
+            return self.cached_reverts.borrow().get(&name).cloned();
+        }
         let binding = self.behavior.borrow();
         if let Some(behavior) = binding.as_ref() {
             return behavior.property_revert(&name.to_string());
@@ -1733,7 +1945,9 @@ impl ScriptInstance for RustScriptInstance {
         self.cached_reverts.borrow().get(&name).cloned()
     }
     fn on_validate_property(&self, mut property: PropertyInfo) -> Option<PropertyInfo> {
-        if !self.can_execute{return None}
+        if !self.can_execute {
+            return None;
+        }
         if !script_thread() {
             return None;
         }
@@ -1821,8 +2035,18 @@ pub(crate) fn describe_method(
         "return",
         property_dictionary("", behavior.method_return_type(method.name)),
     );
-    if let Some(args)=behavior.method_argument_info(method.name){info.set("args", &args.iter().map(property_info_dictionary).collect::<Array<AnyDictionary>>());}
-    if let Some(result)=behavior.method_return_info(method.name){info.set("return",property_info_dictionary(&result));}
+    if let Some(args) = behavior.method_argument_info(method.name) {
+        info.set(
+            "args",
+            &args
+                .iter()
+                .map(property_info_dictionary)
+                .collect::<Array<AnyDictionary>>(),
+        );
+    }
+    if let Some(result) = behavior.method_return_info(method.name) {
+        info.set("return", property_info_dictionary(&result));
+    }
     let defaults: Array<Variant> = behavior
         .method_default_arguments(method.name)
         .into_iter()

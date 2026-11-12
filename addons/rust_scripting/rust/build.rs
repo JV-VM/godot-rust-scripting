@@ -1,10 +1,10 @@
+use proc_macro2::Span;
+use quote::ToTokens;
 use std::collections::{BTreeMap, HashSet};
 use std::env;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use proc_macro2::Span;
-use quote::ToTokens;
 use syn::spanned::Spanned;
 
 fn main() {
@@ -27,6 +27,7 @@ fn main() {
     let mut mapping = BTreeMap::new();
     let mut invalid_scripts = Vec::new();
     let mut modules = Vec::new();
+    let mut uid_paths = BTreeMap::new();
     let mut mirror_names = HashSet::new();
     for file in &files {
         let relative = file
@@ -35,9 +36,25 @@ fn main() {
             .to_string_lossy()
             .replace('\\', "/");
         let module = module_name(&relative);
-        assert!(mirror_names.insert(module.clone()), "Rust script mirror name collision: {relative}");
+        assert!(
+            mirror_names.insert(module.clone()),
+            "Rust script mirror name collision: {relative}"
+        );
         let mirror = mirror_dir.join(format!("{module}.rs"));
         let source = fs::read_to_string(file).unwrap();
+        let uid_path = PathBuf::from(format!("{}.uid", file.display()));
+        println!("cargo:rerun-if-changed={}", uid_path.display());
+        if let Ok(uid) = fs::read_to_string(&uid_path) {
+            let uid = uid.trim();
+            if uid.starts_with("uid://") && uid.len() > 6 {
+                assert!(
+                    uid_paths
+                        .insert(uid.to_owned(), format!("res://{relative}"))
+                        .is_none(),
+                    "Duplicate Rust script UID {uid}; give copied scripts a new UID"
+                );
+            }
+        }
         let mirror_source = match syn::parse_file(&source) {
             Ok(_) => instrumented_source(&source),
             Err(error) => {
@@ -77,12 +94,20 @@ fn main() {
         ));
     }
     generated.push_str("        _ => None,\n    }\n}\n");
+    generated.push_str("pub fn compiled_uid_path(uid:&str)->Option<&'static str>{match uid{\n");
+    for (uid, path) in uid_paths {
+        generated.push_str(&format!("{:?}=>Some({:?}),\n", uid, path));
+    }
+    generated.push_str("_=>None,}}\n");
     let module_path = crate_dir.join("src/bridge/generated.rs");
     write_if_changed(&module_path, &generated);
     let map_path = crate_dir.join("script_map.json");
     write_if_changed(&map_path, &serde_json::to_string_pretty(&mapping).unwrap());
     let invalid_path = crate_dir.join("invalid_scripts.json");
-    write_if_changed(&invalid_path, &serde_json::to_string_pretty(&invalid_scripts).unwrap());
+    write_if_changed(
+        &invalid_path,
+        &serde_json::to_string_pretty(&invalid_scripts).unwrap(),
+    );
     for entry in fs::read_dir(&mirror_dir).unwrap() {
         let path = entry.unwrap().path();
         if path
@@ -107,49 +132,98 @@ fn module_name(relative: &str) -> String {
 }
 
 fn instrumented_source(source: &str) -> String {
-    let Ok(file) = syn::parse_file(source) else { return source.to_owned() };
+    let Ok(file) = syn::parse_file(source) else {
+        return source.to_owned();
+    };
     let mut starts = vec![0usize];
     for (offset, byte) in source.bytes().enumerate() {
-        if byte == b'\n' { starts.push(offset + 1); }
+        if byte == b'\n' {
+            starts.push(offset + 1);
+        }
     }
-    let mut insertions:Vec<(usize,String)>=Vec::new();
+    let mut insertions: Vec<(usize, String)> = Vec::new();
     // Native Signals dock appends separate handler impls. Feed their signatures
     // into the primary attribute as generated tokens, keeping bodies/source lines intact.
-    let mut handlers=String::new();
+    let mut handlers = String::new();
     for item in &file.items {
-        let syn::Item::Impl(value)=item else{continue};
-        if value.attrs.iter().any(|a|a.path().segments.last().is_some_and(|s|s.ident=="rust_handlers")) {
-            for item in &value.items {if let syn::ImplItem::Fn(method)=item {
-                handlers.push_str("#[func] ");handlers.push_str(&method.sig.to_token_stream().to_string());handlers.push_str("{} ");
-            }}
+        let syn::Item::Impl(value) = item else {
+            continue;
+        };
+        if value.attrs.iter().any(|a| {
+            a.path()
+                .segments
+                .last()
+                .is_some_and(|s| s.ident == "rust_handlers")
+        }) {
+            for item in &value.items {
+                if let syn::ImplItem::Fn(method) = item {
+                    handlers.push_str("#[func] ");
+                    handlers.push_str(&method.sig.to_token_stream().to_string());
+                    handlers.push_str("{} ");
+                }
+            }
         }
     }
     if !handlers.is_empty() {
         for item in &file.items {
-            let syn::Item::Impl(value)=item else{continue};
+            let syn::Item::Impl(value) = item else {
+                continue;
+            };
             for attr in &value.attrs {
-                if !attr.path().segments.last().is_some_and(|s|s.ident=="rust_script"){continue}
-                let end=attr.meta.span().end();
-                if let Some(start)=starts.get(end.line.saturating_sub(1)) {
-                    let offset=start+end.column;
-                    let text=if matches!(attr.meta,syn::Meta::Path(_)){format!("(handlers{{{handlers}}})")}else{format!(",handlers{{{handlers}}}")};
-                    insertions.push((if matches!(attr.meta,syn::Meta::Path(_)){offset}else{offset-1},text));
+                if !attr
+                    .path()
+                    .segments
+                    .last()
+                    .is_some_and(|s| s.ident == "rust_script")
+                {
+                    continue;
+                }
+                let end = attr.meta.span().end();
+                if let Some(start) = starts.get(end.line.saturating_sub(1)) {
+                    let offset = start + end.column;
+                    let text = if matches!(attr.meta, syn::Meta::Path(_)) {
+                        format!("(handlers{{{handlers}}})")
+                    } else {
+                        format!(",handlers{{{handlers}}}")
+                    };
+                    insertions.push((
+                        if matches!(attr.meta, syn::Meta::Path(_)) {
+                            offset
+                        } else {
+                            offset - 1
+                        },
+                        text,
+                    ));
                 }
             }
         }
     }
     for item in file.items {
-        let syn::Item::Impl(implementation) = item else { continue };
-        let syn::Type::Path(self_type) = implementation.self_ty.as_ref() else { continue };
-        if !self_type.path.segments.last().is_some_and(|part| part.ident == "Script") { continue }
+        let syn::Item::Impl(implementation) = item else {
+            continue;
+        };
+        let syn::Type::Path(self_type) = implementation.self_ty.as_ref() else {
+            continue;
+        };
+        if !self_type
+            .path
+            .segments
+            .last()
+            .is_some_and(|part| part.ident == "Script")
+        {
+            continue;
+        }
         let location = Span::start(&implementation.impl_token.span);
         if let Some(start) = starts.get(location.line.saturating_sub(1)) {
-            insertions.push((start + location.column,"#[crate::debug_script] ".to_owned()));
+            insertions.push((
+                start + location.column,
+                "#[crate::debug_script] ".to_owned(),
+            ));
         }
     }
     let mut output = source.to_owned();
-    insertions.sort_by_key(|(offset,_)|*offset);
-    for (offset,text) in insertions.into_iter().rev() {
+    insertions.sort_by_key(|(offset, _)| *offset);
+    for (offset, text) in insertions.into_iter().rev() {
         output.insert_str(offset, &text);
     }
     output
@@ -172,11 +246,15 @@ fn visit(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) {
             if name == "target" || path.join(".gdignore").exists() {
                 continue;
             }
-            if path == root.join("addons/rust_scripting") || (dir == root.join("addons") && name.to_string_lossy().starts_with(".rust_scripting.")) {
+            if path == root.join("addons/rust_scripting")
+                || (dir == root.join("addons")
+                    && name.to_string_lossy().starts_with(".rust_scripting."))
+            {
                 continue;
             }
             if dir == root
-                && [".godot", ".codex", ".git", "dist", "build"].contains(&name.to_string_lossy().as_ref())
+                && [".godot", ".codex", ".git", "dist", "build"]
+                    .contains(&name.to_string_lossy().as_ref())
             {
                 continue;
             }

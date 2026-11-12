@@ -313,7 +313,7 @@ This bridge supports node adapters and RefCounted/Resource object scripts. Safe 
 
 ## RefCounted and Resource scripts
 
-Use **Rust dock → Tools → New Rust Resource** or **New Rust RefCounted**. Both templates implement `RustObjectScript` and expose a sample `value` property. `RustNodeScript` remains a compatible name for the same trait. Properties, methods and signals work on each attached object; `ready`, `process` and `physics_process` require a Node-derived base. Invalid base classes are rejected instead of falling back to Node.
+Use **Rust dock → Tools → New Rust Resource** or **New Rust RefCounted**. Both templates use the [typed authoring API](AUTHORING_API.md), which generates `RustObjectScript` and exposes a sample `value` property. `RustNodeScript` remains a compatible name for the same trait. Properties, methods and signals work on each attached object; `ready`, `process` and `physics_process` require a Node-derived base. Invalid base classes are rejected instead of falling back to Node.
 
 ```rust
 // godot-rust-script
@@ -385,3 +385,9 @@ The 0.1.7-rc.3 [runtime contracts](SAFETY_WORKERS_CALLBACKS.md) add typed native
 ## Dynamic Inspector and debugger continuation (0.1.7-rc.4)
 
 Read [the Inspector/debugger contract guide](INSPECTOR_DEBUGGER.md) for owned dynamic properties, schema notifications, native revert/validation, serialization, actual editor undo/redo, source-correct inherited frames, explicit local/helper snapshots, task panic origins and TCP stepping evidence. Automatic arbitrary Rust locals and safe native hot replacement remain outside this integration.
+
+## Typed API and persistence updates
+
+New adapters can declare methods, defaults, fields, signals, constants and constructors once through [typed Rust authoring](AUTHORING_API.md). Legacy manual traits/macros remain supported. The native Signals dock generates typed handlers for migrated adapters; recompilation supplies runtime dispatch. Editor-only function listings include their source lines for the native connection/override gutter.
+
+[Persistence and loading](PERSISTENCE_AND_LOADING.md) specifies inert non-tool storage, native constructor/restoration order, UIDs, native FileSystem moves and asynchronous source I/O with main-thread handoff, plus the paired cyclic-Resource engine limitation. Do not infer full GDScript parity or native hot reload from these integrations.

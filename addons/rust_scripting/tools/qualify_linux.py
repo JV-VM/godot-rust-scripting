@@ -45,6 +45,10 @@ def main():
         def execute(name, script, extra=(), env=None, timeout=1200):
             print('QUALIFICATION',name,flush=True)
             return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
+        # New authoring/runtime/persistence must qualify their own source, including export.
+        for name,script,extra in [('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[])]:
+            execute(name,script,['--output',root/name,*extra])
+            reports[name]=json.loads((root/name/'result.json').read_text())
         # Block 1: repeated runtime behavior and real shutdown in debug/release.
         execute('runtime-campaign','runtime_campaign.py',['--output',root/'runtime','--iterations',policy['runtime_iterations'],'--repetitions',policy['runtime_repetitions']])
         reports['runtime']=json.loads((root/'runtime/result.json').read_text())
@@ -57,6 +61,9 @@ def main():
         reports['editor-actions-headless']=json.loads((root/'editor-actions-headless/result.json').read_text())
         with virtual_display(root,args.xvfb) as display:
             env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
+            for name,script in [('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py')]:
+                execute(name,script,['--output',root/name,'--gui'],env=env)
+                reports[name]=json.loads((root/name/'result.json').read_text())
             execute('editor-x11','editor_scale.py',['--output',root/'editor-x11',*common,'--gui'],env=env)
             execute('editor-actions-x11','editor_actions_smoke.py',['--output',root/'editor-actions-x11','--gui'],env=env)
             reports['editor-actions-x11']=json.loads((root/'editor-actions-x11/result.json').read_text())

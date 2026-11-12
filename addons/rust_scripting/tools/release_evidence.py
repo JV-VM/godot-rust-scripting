@@ -93,6 +93,13 @@ def evaluate(policy: dict, archive_sha: str, reports: dict) -> dict:
         for check in policy['editor_action_checks']:
             require(metrics.get(check) is True,f'editor-actions-{display}: missing {check}')
         require(len(metrics.get('scenarios',[]))>=11,f'editor-actions-{display}: incomplete UI/fault scenarios')
+    for name,contract in policy.get('integration_contracts',{}).items():
+        report=reports.get(name,{})
+        require(report.get('status')=='pass',name+': missing integration contract evidence')
+        for key,value in contract.items():
+            if key=='checks':
+                for check in value:require(check in report.get('checks',[]),name+': missing '+check)
+            else:require(report.get(key)==value,name+': missing '+key+' evidence')
     packages=reports.get('packages',{})
     for kind in ['install','godot']:
         rows=[r for r in packages.get('records',[]) if r.get('zip')==kind and r.get('source_only') and r.get('editor_ready')]

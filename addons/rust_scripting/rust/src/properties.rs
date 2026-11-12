@@ -6,6 +6,13 @@ use godot::{
 };
 use std::collections::HashMap;
 
+pub(crate) fn is_value(info: &PropertyInfo) -> bool {
+    let separators = PropertyUsageFlags::CATEGORY.ord()
+        | PropertyUsageFlags::GROUP.ord()
+        | PropertyUsageFlags::SUBGROUP.ord();
+    info.usage.ord() & separators == 0
+}
+
 pub(crate) fn list(behavior: &(impl RustObjectScript + ?Sized)) -> Vec<PropertyInfo> {
     let mut properties = Vec::new();
     for property in behavior.exported_properties() {
@@ -21,10 +28,9 @@ pub(crate) fn list(behavior: &(impl RustObjectScript + ?Sized)) -> Vec<PropertyI
         properties.push(info);
     }
     for property in behavior.dynamic_properties() {
-        if let Some(index) = properties
-            .iter()
-            .position(|old| old.property_name == property.property_name)
-        {
+        if let Some(index) = properties.iter().position(|old| {
+            is_value(old) && is_value(&property) && old.property_name == property.property_name
+        }) {
             properties[index] = property;
         } else {
             properties.push(property);
@@ -38,6 +44,7 @@ pub(crate) fn defaults(
 ) -> HashMap<StringName, Variant> {
     properties
         .iter()
+        .filter(|info| is_value(info))
         .filter_map(|info| {
             behavior
                 .property_revert(&info.property_name.to_string())
@@ -52,6 +59,7 @@ pub(crate) fn values(
 ) -> Vec<(StringName, Variant)> {
     properties
         .iter()
+        .filter(|info| is_value(info))
         .filter(|info| !storage_only || (info.usage.ord() & PropertyUsageFlags::STORAGE.ord()) != 0)
         .filter_map(|info| {
             behavior

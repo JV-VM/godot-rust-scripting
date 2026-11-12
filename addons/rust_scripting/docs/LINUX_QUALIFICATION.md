@@ -15,7 +15,7 @@ python3 addons/rust_scripting/tools/qualify_linux.py \
   --previous-install-zip /absolute/path/to/previous-install.zip
 ```
 
-The output directory must be new. The previous ZIP must match the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.7-rc.5. CI retrieves a durable release asset pinned by SHA-256 in [the baseline manifest](../ci/baselines.json), retaining the source and asset provenance. Missing/replaced baselines block the gate; workflow artifact retention cannot change the selected baseline. An audited previous archive can still be supplied explicitly for offline qualification. Updating a baseline digest or validation lock requires review.
+The output directory must be new. The previous ZIP must match the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.7-rc.6. CI retrieves a durable release asset pinned by SHA-256 in [the baseline manifest](../ci/baselines.json), retaining the source and asset provenance. Missing/replaced baselines block the gate; workflow artifact retention cannot change the selected baseline. An audited previous archive can still be supplied explicitly for offline qualification. Updating a baseline digest or validation lock requires review.
 
 ## Mandatory evidence
 
@@ -25,6 +25,12 @@ The output directory must be new. The previous ZIP must match the version named 
 - **Regressions:** Rust/macro tests, live analyzer, export/transaction gates, Inspector/UndoRedo and TCP debugger, worker/native-class/lifetime contracts, source upgrades, two-process RPC, batching and clean install.
 
 A first headless bootstrap may require one documented restart to load the newly built native language. The next process must expose the language. The test does not silently retry arbitrary failures. Upgrade and interruption tests operate with the editor closed; native files are validated before promotion.
+
+## F03–F05 source-bound contracts
+
+The gate additionally requires typed authoring/error mapping and preservation of the last valid binary; actual native GUI, shortcut, picking 2D/3D, AnimationNode and Resource events; signal-future emission/provider-free/cancel/owner cleanup; persistence and async source handoff in debug and exported release; and Inspector/native signal-generation campaigns in headless and rendered X11 modes. Reports must contain their required checks, display/export mode and the same archive/toolchain provenance. Missing or partial new reports block a release even when all older regressions pass.
+
+The persistence campaign includes a separate paired negative cyclic-Resource probe: it expects only the exact pinned native saver diagnostics and confirms the same missing back-reference for GDScript and Rust. That test records an engine limitation, not cyclic serialization support. See [persistence and loading](PERSISTENCE_AND_LOADING.md). All positive editor/runtime probes reject ERROR lines.
 
 ## Measured limits
 

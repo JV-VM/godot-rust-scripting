@@ -18,6 +18,16 @@ pub(crate) fn loaded_paths() -> Vec<String> {
     LOADED_PATHS.with(|paths| paths.borrow().iter().cloned().collect())
 }
 
+pub(crate) fn resource_moved(old: &str, new: &str, marked: bool) {
+    LOADED_PATHS.with(|paths| {
+        let mut paths = paths.borrow_mut();
+        paths.remove(old);
+        if marked {
+            paths.insert(new.to_owned());
+        }
+    });
+}
+
 #[derive(GodotClass)]
 #[class(base = ResourceFormatLoader, tool, init)]
 pub struct RustSourceLoader {
@@ -33,8 +43,7 @@ impl IResourceFormatLoader for RustSourceLoader {
         type_ == "Script" || type_ == "RustScript"
     }
     fn recognize_path(&self, path: GString, _type: StringName) -> bool {
-        is_rust_file(&path)
-            && (Engine::singleton().is_editor_hint() || is_marked_script(&path))
+        is_rust_file(&path) && (Engine::singleton().is_editor_hint() || is_marked_script(&path))
     }
     fn get_resource_type(&self, path: GString) -> GString {
         if !is_rust_file(&path) {
@@ -47,6 +56,13 @@ impl IResourceFormatLoader for RustSourceLoader {
             "TextFile".into()
         }
     }
+    fn get_resource_uid(&self, path: GString) -> i64 {
+        if is_marked_script(&path) {
+            crate::source_identity::uid(&path)
+        } else {
+            -1
+        }
+    }
     fn load(
         &self,
         path: GString,
@@ -54,6 +70,9 @@ impl IResourceFormatLoader for RustSourceLoader {
         _use_sub_threads: bool,
         _cache_mode: i32,
     ) -> Variant {
+        // Native preview workers may create this source-only Script resource.
+        // RustScript blocks behavior factories and instance creation off-main;
+        // no Rc behavior, owner or user callback is materialized by this loader.
         if !is_rust_file(&path) {
             return Variant::nil();
         }
@@ -66,7 +85,7 @@ impl IResourceFormatLoader for RustSourceLoader {
         // to open there, but RustScript keeps it invalid and non-instantiable.
         let mut script = RustScript::with_source(code);
         script.set_path(&path);
-        if is_marked_script(&path) {
+        if godot::init::is_main_thread() && is_marked_script(&path) {
             LOADED_PATHS.with(|paths| {
                 paths.borrow_mut().insert(path.to_string());
             });
@@ -93,16 +112,29 @@ impl IResourceFormatSaver for RustSourceSaver {
             PackedStringArray::new()
         }
     }
+    fn set_uid(&mut self, path: GString, uid: i64) -> Error {
+        if !is_marked_script(&path) {
+            return Error::ERR_UNAVAILABLE;
+        }
+        crate::source_identity::set_uid(&path, uid)
+    }
+    fn recognize_path(&self, resource: Option<Gd<Resource>>, path: GString) -> bool {
+        path.to_string().ends_with(".rs") && self.recognize(resource)
+    }
     fn save(&mut self, resource: Option<Gd<Resource>>, path: GString, _flags: u32) -> Error {
         let Some(resource) = resource.and_then(|value| value.try_cast::<RustScript>().ok()) else {
             return Error::ERR_INVALID_PARAMETER;
         };
-        let Some(mut file) = FileAccess::open(&path, godot::classes::file_access::ModeFlags::WRITE)
-        else {
-            return FileAccess::get_open_error();
-        };
-        file.store_string(&resource.bind().get_source_code());
-        Error::OK
+        let source = resource.bind().get_source_code();
+        let result = crate::source_identity::save_source(&path, &source);
+        if result != Error::OK {
+            return result;
+        }
+        if has_marker(&source) {
+            crate::source_identity::ensure_uid(&path)
+        } else {
+            Error::OK
+        }
     }
 }
 

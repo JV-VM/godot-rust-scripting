@@ -32,6 +32,13 @@ class BaselineTests(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), self.contents)
         self.assertEqual(json.loads(self.output.with_suffix('.provenance.json').read_text())['source_sha'], 'abc')
 
+    def test_version_can_pin_its_own_immutable_release_tag(self):
+        self.manifest['versions']['1.2.3']['tag']='v1.2.3'
+        with patch.object(baseline,'api',return_value=self.release) as api, patch.object(baseline,'download',return_value=self.contents):
+            origin=baseline.fetch(self.manifest,'1.2.3',self.output)
+        api.assert_called_once_with('repos/owner/plugin/releases/tags/v1.2.3')
+        self.assertEqual(origin['release_tag'],'v1.2.3')
+
     def test_replaced_asset_rejected_without_creating_output(self):
         with patch.object(baseline, 'api', return_value=self.release), patch.object(baseline, 'download', return_value=b'replacement'):
             with self.assertRaisesRegex(ValueError, 'SHA-256'):

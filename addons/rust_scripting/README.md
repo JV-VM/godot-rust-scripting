@@ -75,7 +75,7 @@ Create an attachable script with a node's **Attach Script → Rust → Godot Nod
 
 ## Scope and limits
 
-This preview supports node adapters and object scripts based on `RefCounted` and `Resource`; the Rust dock’s Tools menu creates their templates. Rust source is compiled into one project-specific native library, so changes to machine code require a new game process or editor restart. The add-on does not claim GDScript feature parity. Its library mappings cover Linux, Windows, and macOS x86_64/arm64; Linux x86_64 is the platform exercised most thoroughly. Android and iOS build/export mappings are implemented but still need device validation; Web is not configured. See [export targets and validation](docs/EXPORTING.md). The immediate first-scan headless abort with an already active extension remains an open limitation; fresh installs now defer activation. See the [P0–P5 reliability plan](docs/RELIABILITY_PLAN.md) for the distinction between implemented behavior and production readiness.
+This preview supports node adapters and object scripts based on `RefCounted` and `Resource`; the Rust dock’s Tools menu creates their templates. Rust source is compiled into one project-specific native library, so changes to machine code require a new game process or editor restart. The add-on does not claim GDScript feature parity. Its library mappings cover Linux, Windows, and macOS x86_64/arm64; Linux x86_64 is the platform exercised most thoroughly. Android and iOS build/export mappings are implemented but still need device validation; Web is not configured. See [export targets and validation](docs/EXPORTING.md). The pinned headless documentation barrier and repeated bootstrap campaign address the prior first-scan abort; each new candidate still requires its own repeated startup evidence. See the [P0–P5 reliability plan](docs/RELIABILITY_PLAN.md) for the distinction between implemented behavior and production readiness.
 
 ## Development and releases
 
@@ -96,3 +96,9 @@ See [runtime safety, Godot workers and class callbacks](docs/SAFETY_WORKERS_CALL
 ## Linux release qualification
 
 Run [the Linux qualification gate](docs/LINUX_QUALIFICATION.md) before promoting a candidate. It exercises repeated runtime lifecycle/worker failures, a 4,096-module editor workload in headless and rendered X11 modes, both ZIP installers, a previous-version upgrade and interrupted-build recovery. Evidence from different source archives cannot be combined into an approval. A passing `qualification.json` covers only its declared Linux x86_64/Godot 4.7.2 profile. Batching remains experimental and native changes still require a new game process or editor restart.
+
+## Typed authoring and native infrastructure
+
+New templates use the [typed authoring API](docs/AUTHORING_API.md); existing RustObjectScript/RustNodeScript traits remain compatible. Declarations derive fields, method types/defaults, signals, constants and constructors. Native signal connections can generate Rust handlers, compiled by the next build. Native virtual declarations validate the pinned class/signature; actual event coverage is enumerated rather than assumed for every class.
+
+[Persistence and loading](docs/PERSISTENCE_AND_LOADING.md) documents constructors/restoration, inert Inspector storage, text/binary round trips, shared Resources, UIDs/file moves, bounded WorkerThreadPool source requests and the main-thread boundary. Cyclic Resource serialization, native MethodInfo defaults, automatic static syntax, embedded Rust sources and arbitrary threaded behavior materialization remain explicit parity gaps. The expanded Linux gate requires the new contracts in addition to all previous regressions.

@@ -45,6 +45,8 @@ class ReleaseEvidenceTests(unittest.TestCase):
             metrics={'call_p99_ms':1,'heartbeat_p99_ms':16,'restart_call_ms':1,'scenarios':['case']*11}
             metrics.update({name:True for name in policy['editor_action_checks']})
             reports['editor-actions-'+display]={'status':'pass','display':display,'provenance':provenance,'metrics':metrics}
+        for name,contract in policy.get('integration_contracts',{}).items():
+            reports[name]={'status':'pass','provenance':provenance,**deepcopy(contract)}
         return reports
 
     def test_complete_evidence_qualifies_but_latency_regression_blocks(self):
@@ -68,6 +70,14 @@ class ReleaseEvidenceTests(unittest.TestCase):
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
         reports=self.valid_reports(policy)
         reports['editor-actions-headless']['metrics']['heartbeat_p99_ms']=10000
+        self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
+
+    def test_new_integration_contracts_cannot_use_missing_or_partial_reports(self):
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        for name in policy['integration_contracts']:
+            reports=self.valid_reports(policy);del reports[name]
+            self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked',name)
+        reports=self.valid_reports(policy);reports['persistence']['export']=False
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
 
     def test_archive_rejects_paths_artifacts_links_and_external_dependencies(self):

@@ -49,3 +49,13 @@ Signal declarations have an empty body, no self and no return value. The Signals
 Saved native changes still require a new game process/editor restart. rust-analyzer sees inherent handler methods immediately; generated dispatch is refreshed by the next build. Conditional reflected declarations are rejected to avoid advertising methods compiled out by cfg; put feature/target logic in method bodies or pure libraries.
 
 See the [integration plan](NATIVE_INTEGRATION_PLAN.md), [full contract matrix](SCRIPT_CONTRACT_MATRIX.md) and source-bound qualification evidence for coverage and remaining gaps. The authoring smoke test builds an unrelated adapter plus a Godot-free crate and verifies reflection, argument errors, defaults, signals/handlers, static calls, construction, typed owners, nil and container properties in Godot.
+
+## Native callbacks and futures
+
+Use `#[virtual_method] fn _get_tooltip(&mut self, point: Vector2) -> GString { ... }` for a Control virtual, or another Variant-representable native signature from the pinned catalog. Base class, arity and argument/return types are validated before instantiation. Object inputs allow a safe broader native class and outputs a narrower one. Raw-pointer hooks need a dedicated ABI and are rejected. Actual native event delivery remains a per-class qualification requirement.
+
+Node lifecycle/frame/input, GUI input, notifications and property protocol have dedicated trait hooks; use `#[callback]` with their exact existing signatures. Non-Node classes can have identically named virtuals with different signatures: AnimationNode `_process` has four arguments and a float return, and uses generic dispatch rather than Node frame processing. There is no new scheduler or name lookup added to the individual Node callback path.
+
+`async_scope::wait_signal(signal)` returns a main-thread future with weak provider identity. The connection is deferred/one-shot, so emission from a Godot worker also resolves with Variant arguments on main; provider destruction resolves with ProviderFreed. Dropping/cancelling the future disconnects and releases its waker. Keep it in an owner-bound AsyncScope to cancel on owner destruction. Pool computations remain owned Send data, never live scene references.
+
+For custom dynamic property hooks, omit the `fields` delegation option and explicitly delegate the ScriptFields operations you want to combine with custom behavior. Do not declare duplicate trait methods alongside generated `fields` hooks. Metadata/Default/conversion providers must be pure even for non-tool scripts. Constructors support void or Result returns; native attachment/restoration and required-argument limitations are defined in [persistence/loading](PERSISTENCE_AND_LOADING.md).

@@ -87,11 +87,13 @@ macro_rules! rust_debug_scope {
 
 /// Implemented by RustScriptProperties; metadata and storage derive from field types.
 pub trait ScriptFields {
-    fn field_properties(&self)->Vec<godot::register::info::PropertyInfo>;
-    fn field_get(&self,name:&str)->Option<Variant>;
-    fn field_set(&mut self,name:&str,value:&Variant)->bool;
-    fn field_default(name:&str)->Option<Variant>;
-    fn field_accepts(&self,_name:&str,_value:&Variant)->Option<bool>{None}
+    fn field_properties(&self) -> Vec<godot::register::info::PropertyInfo>;
+    fn field_get(&self, name: &str) -> Option<Variant>;
+    fn field_set(&mut self, name: &str, value: &Variant) -> bool;
+    fn field_default(name: &str) -> Option<Variant>;
+    fn field_accepts(&self, _name: &str, _value: &Variant) -> Option<bool> {
+        None
+    }
 }
 
 /// A value displayed and saved by Godot's Inspector.
@@ -115,12 +117,28 @@ pub struct ScriptSignal {
 /// Implement this trait in each attached `.rs` file.
 pub trait RustObjectScript {
     /// Metadata/conversion-only validation for inert editor storage; never a setter.
-    fn validate_property_value(&self,_name:&str,_value:&Variant)->Option<bool>{None}
+    fn validate_property_value(&self, _name: &str, _value: &Variant) -> Option<bool> {
+        None
+    }
     /// Declared native virtual overrides, validated on the cold instantiation path.
-    fn method_argument_info(&self,_name:&str)->Option<Vec<godot::register::info::PropertyInfo>>{None}
-    fn method_return_info(&self,_name:&str)->Option<godot::register::info::PropertyInfo>{None}
-    fn signal_argument_info(&self,_name:&str)->Option<Vec<godot::register::info::PropertyInfo>>{None}
-    fn native_virtuals(&self)->Vec<&'static str>{Vec::new()}
+    fn method_argument_info(
+        &self,
+        _name: &str,
+    ) -> Option<Vec<godot::register::info::PropertyInfo>> {
+        None
+    }
+    fn method_return_info(&self, _name: &str) -> Option<godot::register::info::PropertyInfo> {
+        None
+    }
+    fn signal_argument_info(
+        &self,
+        _name: &str,
+    ) -> Option<Vec<godot::register::info::PropertyInfo>> {
+        None
+    }
+    fn native_virtuals(&self) -> Vec<&'static str> {
+        Vec::new()
+    }
 
     fn constructor(&self) -> ScriptMethod {
         ScriptMethod {
@@ -750,19 +768,58 @@ impl RustNodeScript for CompositeScript {
             })
             .and_then(|layer| layer.property_info(name))
     }
-    fn validate_property_value(&self,name:&str,value:&Variant)->Option<bool>{
-        self.layers.iter().rev().find(|layer|crate::properties::list(layer.as_ref()).iter().any(|p|p.property_name==name)).and_then(|layer|layer.validate_property_value(name,value))
+    fn validate_property_value(&self, name: &str, value: &Variant) -> Option<bool> {
+        self.layers
+            .iter()
+            .rev()
+            .find(|layer| {
+                crate::properties::list(layer.as_ref())
+                    .iter()
+                    .any(|p| p.property_name == name)
+            })
+            .and_then(|layer| layer.validate_property_value(name, value))
     }
-    fn method_argument_info(&self,name:&str)->Option<Vec<godot::register::info::PropertyInfo>>{
-        self.layers.iter().rev().find(|layer|layer.methods().iter().chain(layer.static_methods().iter()).any(|m|m.name==name)||(name=="_init"&&layer.constructor().name==name)).and_then(|layer|layer.method_argument_info(name))
+    fn method_argument_info(&self, name: &str) -> Option<Vec<godot::register::info::PropertyInfo>> {
+        self.layers
+            .iter()
+            .rev()
+            .find(|layer| {
+                layer
+                    .methods()
+                    .iter()
+                    .chain(layer.static_methods().iter())
+                    .any(|m| m.name == name)
+                    || (name == "_init" && layer.constructor().name == name)
+            })
+            .and_then(|layer| layer.method_argument_info(name))
     }
-    fn method_return_info(&self,name:&str)->Option<godot::register::info::PropertyInfo>{
-        self.layers.iter().rev().find(|layer|layer.methods().iter().chain(layer.static_methods().iter()).any(|m|m.name==name)||(name=="_init"&&layer.constructor().name==name)).and_then(|layer|layer.method_return_info(name))
+    fn method_return_info(&self, name: &str) -> Option<godot::register::info::PropertyInfo> {
+        self.layers
+            .iter()
+            .rev()
+            .find(|layer| {
+                layer
+                    .methods()
+                    .iter()
+                    .chain(layer.static_methods().iter())
+                    .any(|m| m.name == name)
+                    || (name == "_init" && layer.constructor().name == name)
+            })
+            .and_then(|layer| layer.method_return_info(name))
     }
-    fn signal_argument_info(&self,name:&str)->Option<Vec<godot::register::info::PropertyInfo>>{
-        self.layers.iter().rev().find(|layer|layer.signals().iter().any(|m|m.name==name)).and_then(|layer|layer.signal_argument_info(name))
+    fn signal_argument_info(&self, name: &str) -> Option<Vec<godot::register::info::PropertyInfo>> {
+        self.layers
+            .iter()
+            .rev()
+            .find(|layer| layer.signals().iter().any(|m| m.name == name))
+            .and_then(|layer| layer.signal_argument_info(name))
     }
-    fn native_virtuals(&self)->Vec<&'static str>{self.layers.iter().flat_map(|layer|layer.native_virtuals()).collect()}
+    fn native_virtuals(&self) -> Vec<&'static str> {
+        self.layers
+            .iter()
+            .flat_map(|layer| layer.native_virtuals())
+            .collect()
+    }
     fn method_return_type(&self, name: &str) -> VariantType {
         self.layers
             .iter()
@@ -962,7 +1019,10 @@ impl RustNodeScript for UncompiledScript {}
 mod generated;
 
 pub fn create(path: &str) -> Option<Box<dyn RustNodeScript>> {
-    generated::create(path)
+    generated::create(&crate::source_identity::compiled_path(path))
+}
+pub(crate) fn compiled_uid_path(uid: &str) -> Option<&'static str> {
+    generated::compiled_uid_path(uid)
 }
 
 #[cfg(test)]
@@ -987,21 +1047,46 @@ mod declaration_tests {
 #[cfg(test)]
 mod typed_authoring_compile {
     use godot::prelude::*;
-    #[derive(Default,crate::RustScriptProperties)]
+    #[derive(Default, crate::RustScriptProperties)]
     struct Example {
-        #[export(range="0,100,1",group="Movement",category="Actor")] count:i64,
-        #[export] target:Option<Gd<godot::classes::Node>>,
-        #[export] items:Array<Gd<godot::classes::Resource>>,
+        #[export(range = "0,100,1", group = "Movement", category = "Actor")]
+        count: i64,
+        #[export]
+        target: Option<Gd<godot::classes::Node>>,
+        #[export]
+        items: Array<Gd<godot::classes::Resource>>,
     }
-    #[crate::rust_script(fields,tool)]
+    #[crate::rust_script(fields, tool)]
     impl Example {
-        #[func] fn add(&mut self, value:i64, #[default(2)] amount:i64)->i64{self.count+=value*amount;self.count}
-        #[func] fn describe(value:i64)->GString{format!("{value}").as_str().into()}
-        #[func] fn clear(&mut self){self.count=0;}
-        #[func] fn owner_name(&self, #[owner] owner:&mut Gd<godot::classes::Node>)->StringName{owner.get_name()}
-        #[signal] fn changed(value:i64){}
-        #[constant] const LIMIT:i64=100;
-        #[constructor] fn initialize(&mut self,value:i64)->Result<(),GString>{self.count=value;Ok(())}
-        #[callback] fn ready(&mut self,_owner:&mut Gd<godot::classes::Object>){self.count+=1;}
+        #[func]
+        fn add(&mut self, value: i64, #[default(2)] amount: i64) -> i64 {
+            self.count += value * amount;
+            self.count
+        }
+        #[func]
+        fn describe(value: i64) -> GString {
+            format!("{value}").as_str().into()
+        }
+        #[func]
+        fn clear(&mut self) {
+            self.count = 0;
+        }
+        #[func]
+        fn owner_name(&self, #[owner] owner: &mut Gd<godot::classes::Node>) -> StringName {
+            owner.get_name()
+        }
+        #[signal]
+        fn changed(value: i64) {}
+        #[constant]
+        const LIMIT: i64 = 100;
+        #[constructor]
+        fn initialize(&mut self, value: i64) -> Result<(), GString> {
+            self.count = value;
+            Ok(())
+        }
+        #[callback]
+        fn ready(&mut self, _owner: &mut Gd<godot::classes::Object>) {
+            self.count += 1;
+        }
     }
 }

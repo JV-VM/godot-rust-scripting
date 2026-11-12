@@ -69,6 +69,17 @@ def write_zip(source: Path, destination: Path, *, include_root_installer: bool) 
 def validate_package(addon: Path) -> None:
     required = (
         "plugin.cfg",
+        "docs/AUTHORING_API.md",
+        "docs/PERSISTENCE_AND_LOADING.md",
+        "rust/src/native_virtuals.rs",
+        "rust/src/source_identity.rs",
+        "rust/src/source_load.rs",
+        "rust/rust_script_debug/src/authoring.rs",
+        "tests/authoring_smoke.py",
+        "tests/native_runtime_smoke.py",
+        "tests/persistence_smoke.py",
+        "tests/persistence_editor_smoke.py",
+        "tests/persistence_editor_probe.gd",
         "install_rust_scripting.py",
         "plugin.gd",
         "rust_editor_actions.gd",

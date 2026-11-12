@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Typed authoring, generated handlers and independent pure Cargo code in real Godot."""
-import argparse,json,sys
+import argparse,json,sys,hashlib
 from pathlib import Path
 from qualification_common import Fixture,write_json
 
@@ -91,7 +91,25 @@ def main():
   f.build();f.write('probe.gd',PROBE)
   output=f.run('runtime',[f.godot,'--headless','--path',str(f.project),'--script','res://probe.gd'])
   if 'AUTHORING_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-6000:])
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['typed-metadata','default-arguments','constructor','statics','constants','signals','appended-handlers','typed-owner','nil-and-container-properties','pure-cargo-library']})
+  native=next((f.addon/'rust/staged/debug').glob('*.so'));digest=hashlib.sha256(native.read_bytes()).hexdigest()
+  original=f.project/'adapter.rs'
+  bad=SOURCE.replace('self.count=count;Ok(())','let wrong:i64="invalid";self.count=count;Ok(())')
+  original.write_text(bad)
+  try:f.run('rejected-type-build',[sys.executable,str(f.addon/'rust/build_editor.py'),'--json'])
+  except RuntimeError:
+   if f.commands[-1].get('exit')!=101 or f.commands[-1].get('timeout'):raise
+  else:raise RuntimeError('Invalid typed source unexpectedly compiled')
+  messages=[]
+  for line in (f.root/'rejected-type-build.log').read_text().splitlines():
+   try:item=json.loads(line)
+   except ValueError:continue
+   if item.get('reason')=='compiler-message' and item['message']['level']=='error':messages.append(item['message'])
+  mapping=json.loads((f.addon/'rust/script_map.json').read_text());mirror=mapping['res://adapter.rs'].split('/')[-1]
+  expected_line=next(i for i,line in enumerate(bad.splitlines(),1) if 'let wrong:i64=' in line)
+  if not any(span['file_name'].endswith(mirror) and span['line_start']==expected_line for message in messages for span in message['spans']):raise RuntimeError('Type error lost original line/script-map mapping')
+  if hashlib.sha256(native.read_bytes()).hexdigest()!=digest:raise RuntimeError('Rejected source replaced the last working library')
+  original.write_text(SOURCE)
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['typed-metadata','default-arguments','constructor','statics','constants','signals','appended-handlers','typed-owner','nil-and-container-properties','pure-cargo-library','original-source-error-mapping','failed-build-preserves-binary']})
   print('Typed authoring PASS')
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','error':str(error)});raise
 if __name__=='__main__':main()

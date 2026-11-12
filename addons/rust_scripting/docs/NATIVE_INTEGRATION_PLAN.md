@@ -1,6 +1,6 @@
 # Plano de integração nativa de Rust com Godot
 
-Plano iniciado em 2026-11-12. F00–F02 possuem implementação no candidato rc.6, cuja aprovação depende da evidência própria de qualificação. F03–F10 e R1/R2 continuam futuras. O foco é o plug-in reutilizável, sem implementar arquitetura ou funcionalidades do jogo de origem.
+Plano iniciado em 2026-11-12. F00–F02 possuem implementação no candidato rc.6, cuja aprovação depende da evidência própria de qualificação. O bloco F03–F05 acrescenta autoria tipada, dispatch nativo genérico e persistência/Inspector; sua qualificação exige os novos relatórios da política. F06–F10 e R1/R2 continuam futuras. O foco é o plug-in reutilizável, sem implementar arquitetura ou funcionalidades do jogo de origem.
 
 ## Objetivo final e fronteiras
 
@@ -60,7 +60,15 @@ Marcos de entrega:
 - F01: [matriz integral de contratos](SCRIPT_CONTRACT_MATRIX.md), gerada da API/ABI fixada e verificada no gate.
 - F02: [ações assíncronas, integridade das edições e fluxos reais](EDITOR_ACTIONS.md), com duas campanhas headless/X11 e limites definidos na política.
 
-A geração automática de handlers permanece lacuna F03; F02 verifica a conexão/execução de handlers Rust refletidos existentes. Operações LSP de criar/mover/remover arquivos são rejeitadas explicitamente; identidade de arquivos e Cargo amplo seguem F05/F06. Não confundir a conclusão deste bloco com paridade completa, debugger nativo ou suporte a todas as plataformas.
+F03 adiciona geração automática de handlers para a API tipada, usando o painel nativo de sinais e compilação de um novo processo. F02 continua verificando handlers refletidos existentes. Operações LSP de criar/mover/remover arquivos são rejeitadas explicitamente; identidade de arquivos e Cargo amplo seguem F05/F06. Não confundir a conclusão deste bloco com paridade completa, debugger nativo ou suporte a todas as plataformas.
+
+## Execução do bloco F03–F05
+
+- F03: [API tipada](AUTHORING_API.md) deriva campos, assinaturas, defaults, sinais, constantes e construtores, mantém traits legadas, injeta owner tipado e conserva o mapeamento de erros à origem. O teste usa adapter e crate pura independentes; um erro de tipo não substitui a última biblioteca funcional.
+- F04: virtuals declarados usam o catálogo integral fixado para validar classe/assinatura e o dispatch protegido existente. Eventos reais cobrem GUI/tooltip/hit-test, atalhos, picking 2D/3D, Resource e AnimationNode, além das campanhas anteriores de ciclo de vida/agendamento. Futures de sinais tratam emissão, provedor liberado e cancelamento. Isso não valida todos os hooks opcionais de todas as classes; a matriz mantém o plano de prova individual.
+- F05: [persistência e carregamento](PERSISTENCE_AND_LOADING.md) cobre formatos texto/binário, duplicação, local_to_scene, containers/identidade compartilhada, shadow storage inerte, widgets/undo/múltiplos objetos/avisos no editor, handlers nativos, UID/renomeação e I/O Godot com entrega na main thread. Exportação Linux deve repetir os novos round trips e o handoff.
+
+O gate de release exige evidências próprias do novo ZIP localmente e no CI. A execução deste bloco **não fecha as lacunas obrigatórias** de defaults na ABI nativa, sintaxe automática de estáticas, scripts embutidos, dispatch de comportamento em thread groups/materialização arbitrária em background e persistência de grafos Resource cíclicos. O teste pareado reproduz a perda da aresta de retorno em GDScript e Rust na engine fixada. Corrigir a engine/bindings ou qualificar um contrato alternativo é necessário antes de anunciar paridade completa. Batching continua experimental, e alterações nativas exigem novo processo/reinício.
 
 ## F00 — Consolidar a baseline reutilizável
 

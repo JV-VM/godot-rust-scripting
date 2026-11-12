@@ -35,7 +35,7 @@
     "non_linux_exports"
   ],
   "native_updates": "new game process or editor restart",
-  "previous_version": "0.1.7-rc.5",
+  "previous_version": "0.1.7-rc.6",
   "regression_checks": [
     "rust-unit",
     "instrumentation",
@@ -69,5 +69,66 @@
     "semantic_tokens",
     "templates",
     "mixed_text_tabs"
-  ]
+  ],
+  "integration_contracts": {
+    "authoring": {
+      "checks": [
+        "typed-metadata",
+        "constructor",
+        "original-source-error-mapping",
+        "failed-build-preserves-binary"
+      ]
+    },
+    "native-headless": {
+      "display": "headless",
+      "checks": [
+        "2d-picking",
+        "3d-picking",
+        "provider-freed",
+        "scope-cancel"
+      ]
+    },
+    "native-x11": {
+      "display": "x11",
+      "checks": [
+        "2d-picking",
+        "3d-picking",
+        "provider-freed",
+        "scope-cancel"
+      ]
+    },
+    "persistence": {
+      "export": true,
+      "checks": [
+        "tscn",
+        "scn",
+        "tres",
+        "res",
+        "local-to-scene",
+        "shared-identity",
+        "source-handoff",
+        "cancellation"
+      ]
+    },
+    "persistence-editor-headless": {
+      "display": "headless",
+      "checks": [
+        "inert-storage",
+        "uid",
+        "native-signal-handler",
+        "handler-runtime"
+      ]
+    },
+    "persistence-editor-x11": {
+      "display": "x11",
+      "checks": [
+        "native-inspector-widgets",
+        "undo-redo",
+        "inert-storage",
+        "uid",
+        "native-signal-handler",
+        "handler-runtime"
+      ]
+    }
+  }
 }
