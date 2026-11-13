@@ -14,6 +14,7 @@ class PackageIdentity(unittest.TestCase):
     (root/'rust/Cargo.toml').write_bytes(newline.join([b'[package]',b'name="example"',b'version="0.1.0"',b'']))
     (root/'plugin.cfg').write_bytes(newline.join([b'[plugin]',b'name="Example"',b'']))
     (root/'plugin.gd.uid').write_bytes(b'uid://abcd'+newline)
+    (root/'rust/.gdignore').write_bytes(newline)
     canonicalize_vendor_text(root);r=make_receipt(root);self.assertIn('rust/Cargo.toml',r['files'])
     output=Path(tmp)/(str(index)+'.zip');write_zip(root,output,include_root_installer=False);roots.append(output.read_bytes())
    self.assertEqual(roots[0],roots[1])
