@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "policy": "Only explicit assertions and reviewed probe/check mappings count. Missing native delivery remains missing. Partial matrix rows never become validated contracts.",
+  "contracts": {
+    "ScriptLanguageExtension._init": {
+      "probes": {
+        "linux-x86_64": [
+          "language-services"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "language-catalogs"
+      ]
+    },
+    "ScriptLanguageExtension._add_global_constant": {
+      "probes": {
+        "linux-x86_64": [
+          "language-services"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-autoload-global"
+      ]
+    },
+    "ScriptLanguageExtension._thread_enter": {
+      "probes": {
+        "linux-x86_64": [
+          "language-services"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-thread-hooks"
+      ]
+    },
+    "ScriptLanguageExtension._thread_exit": {
+      "probes": {
+        "linux-x86_64": [
+          "language-services"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-thread-hooks"
+      ]
+    },
+    "ScriptLanguageExtension._get_public_functions": {
+      "probes": {
+        "linux-x86_64": [
+          "language-services"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "language-catalogs"
+      ]
+    },
+    "ScriptLanguageExtension._get_public_constants": {
+      "probes": {
+        "linux-x86_64": [
+          "language-services"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "language-catalogs"
+      ]
+    },
+    "ScriptLanguageExtension._get_public_annotations": {
+      "probes": {
+        "linux-x86_64": [
+          "language-services"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "language-catalogs"
+      ]
+    },
+    "feature.embedded-rust-scripts": {
+      "probes": {
+        "linux-x86_64": [
+          "language-services"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "embedded-scene-callback",
+        "embedded-text-resource",
+        "embedded-binary-roundtrip",
+        "relocated-embedded-factory"
+      ]
+    },
+    "feature.native-export-platform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-headless",
+          "native-export-x11"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "native-dialog-success",
+        "native-dialog-failure",
+        "native-failure-preserves-bundle",
+        "exported-runtime"
+      ]
+    }
+  }
+}

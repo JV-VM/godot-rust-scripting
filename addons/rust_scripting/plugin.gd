@@ -94,6 +94,7 @@ var _rename_dialog: ConfirmationDialog
 var _rename_name: LineEdit
 var _rename_preview: ConfirmationDialog
 var _pending_rename: Array = []
+var _pending_edit_disk: Dictionary = {}
 var _pending_action_label := "Rename"
 var _actions_dialog: ConfirmationDialog
 var _action_items: ItemList
@@ -122,9 +123,12 @@ var _marked_edit: CodeEdit
 var _marked_gutter := -1
 var _rendered_markers := ""
 var _export_plugin: EditorExportPlugin
+var _native_export_platform: EditorExportPlatformExtension
 var _filesystem_tree: Tree
 var _filesystem_list: ItemList
 var _pure_rust_icon: Texture2D
+var _exiting := false
+var _workspace_recovery_error := ""
 var _godot_rust_icon: Texture2D
 var _rust_icon_cache: Dictionary = {}
 var _script_dialog_hooks: Array[Dictionary] = []
@@ -135,12 +139,16 @@ func _enter_tree() -> void:
 	_godot_rust_icon = _read_svg_icon(GODOT_RUST_ICON_PATH)
 	_register_pure_rust_text_files()
 	_create_dock()
+	_recover_workspace_transactions()
 	_pure_module_menu = PureModuleMenu.new()
 	_pure_module_menu.create_module = _show_new_pure_module_from_filesystem
 	_pure_module_menu.rust_icon = _pure_rust_icon
 	add_context_menu_plugin(EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM_CREATE, _pure_module_menu)
 	_export_plugin = RustExportPlugin.new(self)
 	add_export_plugin(_export_plugin)
+	_native_export_platform = preload("res://addons/rust_scripting/native_export_platform.gd").new()
+	_native_export_platform.setup(self,_godot_rust_icon)
+	add_export_platform(_native_export_platform)
 	add_tool_menu_item(MENU_NAME, _queue_build)
 	add_tool_menu_item(PURE_MODULE_MENU_NAME, _show_new_pure_module)
 	add_tool_menu_item(PURE_LIBRARY_MENU_NAME, _show_new_pure_library)
@@ -157,13 +165,15 @@ func _enter_tree() -> void:
 	_editor_actions = preload("res://addons/rust_scripting/rust_editor_actions.gd").new()
 	_editor_actions.setup(self)
 	_script_map_hash = _current_script_map_hash()
-	_set_status("Ready. Save a Rust script or press Build Rust.")
+	_set_status("Ready. Save a Rust script or press Build Rust." if _workspace_recovery_error.is_empty() else "Rust workspace recovery blocked: "+_workspace_recovery_error)
 	call_deferred("_refresh_current_markers")
 	call_deferred("_refresh_analyzer")
 	call_deferred("_refresh_pure_file_types")
 	call_deferred("_refresh_rust_file_icons")
 	call_deferred("_refresh_rust_script_editor_icons")
 	call_deferred("_setup_script_dialogs")
+	if not _workspace_recovery_error.is_empty():
+		return
 	if _loaded_library_hash.is_empty() or not FileAccess.file_exists(EXTENSION_DESCRIPTOR) or _staged_plugin_version() != _plugin_version():
 		_bootstrap_build = true
 		_queue_build()
@@ -173,7 +183,39 @@ func _enter_tree() -> void:
 		_set_status("Rust library is staged, but the language is not loaded. Restart the editor to enable Attach Script.")
 
 
+func _recover_workspace_transactions() -> void:
+	# No helper process on the normal startup path without transaction history.
+	var folder := "res://.godot/rust_scripting/workspace-transactions"
+	if not DirAccess.dir_exists_absolute(folder):
+		return
+	var pending := false
+	for name in DirAccess.get_files_at(folder):
+		if not name.ends_with(".json"):
+			continue
+		var record = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(name)))
+		if not record is Dictionary or record.get("state","") not in ["applied","undone"]:
+			pending = true
+			break
+	if not pending:
+		return
+	var response := _run_editor_builder(ProjectSettings.globalize_path(RUST_ROOT.path_join("workspace_transaction.py")),PackedStringArray(["--project",ProjectSettings.globalize_path("res://"),"--action","recover"]))
+	var result = JSON.parse_string(String(response.output).strip_edges())
+	if int(response.status) != 0 or not result is Dictionary or result.get("status") != "ok":
+		_workspace_recovery_error = String(result.get("error",response.output)) if result is Dictionary else String(response.output)
+	else:
+		call_deferred("_rescan_recovered_workspace")
+
+
+func _rescan_recovered_workspace() -> void:
+	if is_inside_tree() and not _exiting:
+		get_editor_interface().get_resource_filesystem().scan()
+
+
 func _exit_tree() -> void:
+	_exiting = true
+	_build_pending = false
+	_editor_build_pending = false
+	set_process(false)
 	if _editor_actions != null:
 		_editor_actions.shutdown()
 		_editor_actions = null
@@ -187,6 +229,9 @@ func _exit_tree() -> void:
 	_pure_module_menu = null
 	remove_export_plugin(_export_plugin)
 	_export_plugin = null
+	if _native_export_platform != null:
+		remove_export_platform(_native_export_platform)
+		_native_export_platform = null
 	remove_tool_menu_item(MENU_NAME)
 	remove_tool_menu_item(PURE_MODULE_MENU_NAME)
 	remove_tool_menu_item(PURE_LIBRARY_MENU_NAME)
@@ -1468,9 +1513,16 @@ func _show_edit_preview() -> void:
 		_set_status("No editable Rust references found.")
 		return
 	var preview: PackedStringArray = []
+	var resource_operations := false
 	for item in _pending_rename:
-		preview.append("%s:%d:%d → %s" % [item.path, int(item.line) + 1, int(item.column) + 1, item.new_text])
+		if item.get("kind","text") != "text":
+			resource_operations = true
+			preview.append("%s: %s%s" % [String(item.kind).capitalize(),String(item.get("old_path",""))+" → " if item.has("old_path") else "",item.path])
+		else:
+			preview.append("%s:%d:%d → %s" % [item.path, int(item.line) + 1, int(item.column) + 1, item.new_text])
 	_rename_preview.dialog_text = "%s: %d edit(s) in original .rs files:\n\n%s" % [_pending_action_label, _pending_rename.size(), "\n".join(preview.slice(0, 20))]
+	if resource_operations:
+		_rename_preview.dialog_text += "\n\nThis operation creates/moves/deletes files and writes text to disk immediately, with one guarded undo action. Save All first."
 	_rename_preview.popup_centered()
 
 
@@ -1484,7 +1536,7 @@ func _utf16_column_to_index(line: String, column: int) -> int:
 
 
 func _apply_rename() -> void:
-	_editor_actions.apply_edits(_pending_rename.duplicate(true), _pending_edit_sources.duplicate(true), _pending_action_label)
+	_editor_actions.apply_edits(_pending_rename.duplicate(true), _pending_edit_sources.duplicate(true), _pending_action_label, _pending_edit_disk.duplicate(true))
 
 
 func _ensure_rust_highlighter(code_edit: CodeEdit) -> void:
@@ -1634,6 +1686,8 @@ func _set_status(message: String) -> void:
 
 
 func _queue_build() -> void:
+	if _exiting or not is_inside_tree():
+		return
 	_build_pending = true
 	_build_queued_at = Time.get_ticks_msec()
 	if _build_thread == null:
@@ -1733,7 +1787,7 @@ func _source_directories_changed() -> bool:
 func _current_source_directory_entries(folder: String) -> String:
 	var entries: PackedStringArray = []
 	for file_name in DirAccess.get_files_at(folder):
-		if file_name.ends_with(".rs") or file_name == "Cargo.toml":
+		if _is_rust_build_input(file_name):
 			entries.append("f:" + file_name)
 	for directory in DirAccess.get_directories_at(folder):
 		if _scan_source_directory(folder, directory):
@@ -1822,7 +1876,9 @@ func _poll_source_changes() -> void:
 func _rebuild_cached_source_signature() -> void:
 	var pieces: PackedStringArray = []
 	for path in _source_paths:
-		pieces.append(path + ":" + String(_source_fingerprints.get(path, {}).get("hash", "")))
+		var fingerprint := String(_source_fingerprints.get(path, {}).get("hash", ""))
+		if fingerprint != "container:plain":
+			pieces.append(path + ":" + fingerprint)
 	_cached_source_signature = "|".join(pieces)
 
 
@@ -1839,11 +1895,13 @@ func _refresh_source_hash(path: String) -> bool:
 func _collect_sources(folder: String, pieces: PackedStringArray, seen: Dictionary, directory_entries: Dictionary, force_hash: bool) -> void:
 	var entries: PackedStringArray = []
 	for file_name in DirAccess.get_files_at(folder):
-		if file_name.ends_with(".rs") or file_name == "Cargo.toml":
+		if _is_rust_build_input(file_name):
 			entries.append("f:" + file_name)
 			var path := folder.path_join(file_name)
 			seen[path] = true
-			pieces.append(path + ":" + _source_hash(path, force_hash))
+			var fingerprint := _source_hash(path, force_hash)
+			if fingerprint != "container:plain":
+				pieces.append(path + ":" + fingerprint)
 	for directory in DirAccess.get_directories_at(folder):
 		if not _scan_source_directory(folder, directory):
 			continue
@@ -1854,6 +1912,9 @@ func _collect_sources(folder: String, pieces: PackedStringArray, seen: Dictionar
 	directory_entries[folder] = "|".join(entries)
 
 
+func _is_rust_build_input(file_name: String) -> bool:
+	return file_name.ends_with(".rs") or file_name.ends_with(".tscn") or file_name.ends_with(".tres") or file_name == "Cargo.toml"
+
 func _source_hash(path: String, force_hash: bool) -> String:
 	var cached: Dictionary = _source_fingerprints.get(path, {})
 	if not force_hash and not cached.is_empty():
@@ -1862,6 +1923,8 @@ func _source_hash(path: String, force_hash: bool) -> String:
 	if metadata.is_empty():
 		return ""
 	var digest := FileAccess.get_sha256(path)
+	if (path.ends_with(".tscn") or path.ends_with(".tres")) and not FileAccess.get_file_as_string(path).contains('type="RustScript"'):
+		digest = "container:plain"
 	_source_fingerprints[path] = {"metadata": metadata, "modified_time": FileAccess.get_modified_time(path), "hash": digest}
 	return digest
 

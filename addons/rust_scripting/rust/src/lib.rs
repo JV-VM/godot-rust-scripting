@@ -24,10 +24,14 @@ mod class_callbacks;
 mod debug;
 mod dispatch_state;
 mod editor;
+#[cfg(test)]
+#[path = "../build_support/embedded.rs"]
+mod embedded_tests;
 mod format;
+pub mod language_support;
 mod native_virtuals;
 pub mod ownership;
-mod profiling;
+pub mod profiling;
 mod properties;
 mod runtime;
 mod script;
@@ -68,6 +72,18 @@ fn analyzer_root() -> Option<String> {
 
 #[godot_api]
 impl RustScriptLanguage {
+    #[func]
+    fn language_status(&self) -> VarDictionary {
+        language_support::thread_context_info()
+    }
+    #[func]
+    fn language_protocol_hits(&self) -> VarDictionary {
+        language_support::protocol_hits()
+    }
+    #[func]
+    fn get_global_constant(&self, name: GString) -> Variant {
+        language_support::global_constant(&name.to_string()).unwrap_or_default()
+    }
     #[func]
     fn request_source(&self, path: GString) -> i64 {
         source_load::request(path.to_string())
@@ -316,10 +332,14 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     fn get_extension(&self) -> GString {
         "rs".into()
     }
-    fn init_ext(&mut self) {}
+    fn init_ext(&mut self) {
+        language_support::initialize();
+    }
     fn finish(&mut self) {
         let _base = self.base_mut();
         tasks::shutdown();
+        language_support::finish();
+        profiling::stop();
     }
     fn get_reserved_words(&self) -> PackedStringArray {
         let mut words = PackedStringArray::new();
@@ -524,7 +544,7 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         GString::new()
     }
     fn supports_builtin_mode(&self) -> bool {
-        false
+        true
     }
     fn supports_documentation(&self) -> bool {
         true
@@ -708,11 +728,24 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     fn auto_indent_code(&self, code: GString, from_line: i32, to_line: i32) -> GString {
         GString::from(&editor::indent(&code.to_string(), from_line, to_line))
     }
-    fn add_global_constant(&mut self, _name: StringName, _value: Variant) {}
-    fn add_named_global_constant(&mut self, _name: StringName, _value: Variant) {}
-    fn remove_named_global_constant(&mut self, _name: StringName) {}
-    fn thread_enter(&mut self) {}
-    fn thread_exit(&mut self) {}
+    fn add_global_constant(&mut self, name: StringName, value: Variant) {
+        language_support::hit("_add_global_constant");
+        language_support::add_constant(&name.to_string(), value);
+    }
+    fn add_named_global_constant(&mut self, name: StringName, value: Variant) {
+        language_support::hit("_add_named_global_constant");
+        language_support::add_constant(&name.to_string(), value);
+    }
+    fn remove_named_global_constant(&mut self, name: StringName) {
+        language_support::hit("_remove_named_global_constant");
+        language_support::remove_constant(&name.to_string());
+    }
+    fn thread_enter(&mut self) {
+        language_support::thread_enter();
+    }
+    fn thread_exit(&mut self) {
+        language_support::thread_exit();
+    }
     fn debug_get_error(&self) -> GString {
         debug::error()
     }
@@ -747,8 +780,8 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     unsafe fn debug_get_stack_level_instance_rawptr(&mut self, _level: i32) -> RawPtr<*mut c_void> {
         unsafe { RawPtr::null() }
     }
-    fn debug_get_globals(&mut self, _max_subitems: i32, _max_depth: i32) -> AnyDictionary {
-        VarDictionary::new().upcast_any_dictionary()
+    fn debug_get_globals(&mut self, max_subitems: i32, _max_depth: i32) -> AnyDictionary {
+        language_support::debug_globals(max_subitems)
     }
     fn debug_parse_stack_level_expression(
         &mut self,
@@ -789,13 +822,14 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         format::packed_rs()
     }
     fn get_public_functions(&self) -> Array<AnyDictionary> {
-        Default::default()
+        language_support::public_functions()
     }
     fn get_public_constants(&self) -> AnyDictionary {
-        VarDictionary::new().upcast_any_dictionary()
+        language_support::hit("_get_public_constants");
+        language_support::global_constants().upcast_any_dictionary()
     }
     fn get_public_annotations(&self) -> Array<AnyDictionary> {
-        Default::default()
+        language_support::public_annotations()
     }
     fn profiling_start(&mut self) {
         profiling::start();
@@ -803,7 +837,10 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     fn profiling_stop(&mut self) {
         profiling::stop();
     }
-    fn profiling_set_save_native_calls(&mut self, _enable: bool) {}
+    fn profiling_set_save_native_calls(&mut self, enable: bool) {
+        language_support::hit("_profiling_set_save_native_calls");
+        profiling::set_save_native_calls(enable);
+    }
     unsafe fn profiling_get_accumulated_data_rawptr(
         &mut self,
         info_array: RawPtr<*mut godot::classes::native::ScriptLanguageExtensionProfilingInfo>,

@@ -63,7 +63,7 @@ def main():
             print('QUALIFICATION',name,flush=True)
             return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
         # New authoring/runtime/persistence must qualify their own source, including export.
-        for name,script,extra in [('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
+        for name,script,extra in [('language-services','language_contract_smoke.py',[]),('resource-edits-headless','resource_edits_smoke.py',[]),('native-export-headless','native_export_smoke.py',[]),('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
             execute(name,script,['--output',root/name,*extra])
             reports[name]=json.loads((root/name/'result.json').read_text())
             if reports[name]['status']=='pass':retire_native_copies(root/name)
@@ -86,7 +86,7 @@ def main():
         if reports['editor-actions-headless']['status']=='pass':retire_native_copies(root/'editor-actions-headless')
         with virtual_display(root,args.xvfb) as display:
             env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
-            for name,script in [('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py'),('guarded-export-x11','guarded_export_smoke.py')]:
+            for name,script in [('resource-edits-x11','resource_edits_smoke.py'),('native-export-x11','native_export_smoke.py'),('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py'),('guarded-export-x11','guarded_export_smoke.py')]:
                 execute(name,script,['--output',root/name,'--gui'],env=env)
                 reports[name]=json.loads((root/name/'result.json').read_text())
                 if reports[name]['status']=='pass':retire_native_copies(root/name)
@@ -116,6 +116,7 @@ def main():
                ('portable','portable_smoke.py','RUST_PORTABLE_TEST_DIR'),
                ('contracts','contracts_smoke.py','RUST_CONTRACT_TEST_DIR'),
                ('batch','batch_semantics_smoke.py',None),('clean-install','clean_install_smoke.py',None)]
+        cases += [('workspace-transactions','test_workspace_transaction.py',None),('contract-evidence','test_contract_evidence.py',None)]
         for name,script,key in cases:
             env={**fixture.env,'CARGO_NET_OFFLINE':'true'}
             if key:env[key]=str(root/('regression-'+name))
@@ -140,6 +141,15 @@ def main():
                  'checks':{name:result['status']=='qualified' for name in ['bootstrap','rendered-editor','upgrade','rollback','native-debugger','export-debug','export-release','gui-export-failure','cli-export-failure']},
                  'artifacts':[{'name':row['archive'],'sha256':row['sha256'],'bytes':next((fixture.root/'dist').glob(row['archive'])).stat().st_size} for row in audits],
                  'qualification_sha256':hashlib.sha256((root/'qualification.json').read_bytes()).hexdigest()}
+        from contract_evidence import collect,verify
+        matrix=json.loads((source/'ci/script-contract-matrix.json').read_text())
+        probe_policy=json.loads((source/'ci/contract-probes.json').read_text())
+        release_policy=json.loads((source/'ci/release-policy.json').read_text())
+        contract_reports={name:root/name/'result.json' for name in ['language-services','native-export-headless','native-export-x11']}
+        collect(root/'contract-evidence.json',result['source_sha'],package_sha,'linux-x86_64',contract_reports,matrix,probe_policy,release_policy)
+        profile['validated_contracts']=verify(root/'contract-evidence.json',result['source_sha'],package_sha,'linux-x86_64',matrix,probe_policy,release_policy)
+        profile['contract_evidence_verified']=True
+        profile['contract_evidence_file']='contract-evidence.json'
         write_json(root/'platform-result.json',profile)
         from release_readiness import evaluate as readiness
         release_policy=json.loads((source/'ci/release-policy.json').read_text())

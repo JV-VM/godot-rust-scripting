@@ -954,7 +954,7 @@ fn run(
         "params": {
             "processId": std::process::id(), "rootUri": root_uri,
             "workspaceFolders": [{"uri": root_uri, "name": "Rust scripts"}],
-            "capabilities": {"workspace":{"workspaceEdit":{"documentChanges":true}},"experimental": {"serverStatusNotification": true}, "textDocument": {
+            "capabilities": {"workspace":{"workspaceEdit":{"documentChanges":true,"resourceOperations":["create","rename","delete"],"failureHandling":"transactional"}},"experimental": {"serverStatusNotification": true}, "textDocument": {
                 "completion": {"completionItem": {"snippetSupport": false}},
                 "hover": {}, "references": {}, "rename": {}, "signatureHelp": {}, "codeAction": {"codeActionLiteralSupport": {"codeActionKind": {"valueSet": ["quickfix", "refactor"]}}},
                 "semanticTokens": {"requests": {"full": true}, "tokenTypes": ["namespace", "type", "class", "enum", "interface", "struct", "typeParameter", "parameter", "variable", "property", "enumMember", "event", "function", "method", "macro", "keyword", "modifier", "comment", "string", "number", "regexp", "operator"], "tokenModifiers": [], "formats": ["relative"]}

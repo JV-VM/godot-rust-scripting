@@ -16,6 +16,12 @@ The export helper builds an explicit Rust target and stages its library under `r
 
 Use Godot's matching export templates. A successful Cargo build proves compilation; a PCK test proves resource loading with a native library present. Neither proves that a standalone binary, APK or signed iOS app works on its target device.
 
+## Project → Export
+
+The plugin registers **Rust (transactional)** as a public export platform. First configure an ordinary platform preset (for example `Desktop`, Linux x86_64, with the matching export template). Add a **Rust (transactional)** preset, set **Rust → Native Preset** to `Desktop`, then use **Export Project** and select a ZIP outside the project. Save Rust buffers and finish active builds first. The wrapper delegates the configured native target, validates its Rust build/export acknowledgement and atomically publishes a complete ZIP. A failed build preserves the previous ZIP.
+
+This is a new platform inside the native export dialog. Ordinary unwrapped presets keep Godot's stock export-hook cancellation limitation. Export PCK alone, Run/deploy flags and macOS universal binaries are not supported by this wrapper; select an explicit architecture. CLI automation may use the existing `export_game.py --bundle` command below. A project export is synchronous; this does not promise a responsive native export dialog during compilation. Native-dialog success, failed-build preservation and executing the exported game are required in both headless and rendered X11 qualification.
+
 ## Prepare a target
 
 From your Godot project:

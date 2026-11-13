@@ -164,11 +164,13 @@ func _deliver(request: Dictionary, data: Dictionary) -> void:
 			owner._dock.open()
 			owner._set_status("Rust references ready: %d result(s)." % owner._references.item_count)
 		"rename":
+			owner._pending_edit_disk = data.get("expected_disk",{})
 			owner._pending_action_label = "Rename to " + request.argument
 			owner._pending_rename = data.get("edits", [])
 			owner._pending_edit_sources = data.get("expected_sources", {})
 			owner._show_edit_preview()
 		"code_actions":
+			owner._pending_edit_disk = data.get("expected_disk",{})
 			owner._actions = data.get("actions", [])
 			owner._pending_edit_sources = data.get("expected_sources", {})
 			owner._action_items.clear()
@@ -202,11 +204,28 @@ func open_location(location: Dictionary) -> void:
 		return
 	host().get_editor_interface().edit_script(script, line, column)
 
-func apply_edits(edits: Array, expected: Dictionary, title: String) -> void:
+func apply_edits(edits: Array, expected: Dictionary, title: String, expected_disk: Dictionary = {}) -> void:
 	if _applying or edits.is_empty():
 		host()._set_status("No Rust text edits to apply.")
 		return
 	_applying = true
+	if edits.any(func(edit): return edit.get("kind","text") != "text"):
+		var transaction = preload("res://addons/rust_scripting/rust_resource_edit.gd").new()
+		if not transaction.setup(host(),edits,expected,expected_disk) or not transaction.initial_apply():
+			host()._set_status("Rust file edit rejected: "+transaction.last_error)
+			_applying = false
+			return
+		transaction.label = "Rust files: %s #%d" % [title,Time.get_ticks_usec()]
+		var manager := host().get_undo_redo()
+		manager.create_action(transaction.label,UndoRedo.MERGE_DISABLE,null,false,false)
+		manager.add_do_method(transaction,"redo");manager.add_undo_method(transaction,"undo")
+		manager.add_do_reference(transaction);manager.add_undo_reference(transaction)
+		manager.commit_action(false)
+		_last_transaction = transaction
+		host()._pending_rename.clear();host()._pending_edit_sources.clear();host()._pending_edit_disk.clear()
+		host()._set_status("Rust file transaction applied; files saved. Undo is available.")
+		_applying = false
+		return
 	var groups := {}
 	for edit in edits:
 		var path := String(edit.path)

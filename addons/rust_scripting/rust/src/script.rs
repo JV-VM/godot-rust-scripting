@@ -23,6 +23,7 @@ use crate::{bridge, debug, editor, language, profiling, runtime};
 #[derive(GodotClass)]
 #[class(base = ScriptExtension, tool, init)]
 pub struct RustScript {
+    #[var(rename=rust_source_code, get=get_embedded_source, set=set_embedded_source, usage_flags=[STORAGE])]
     source_code: GString,
     last_path: std::sync::Mutex<GString>,
     // Instances can check this without borrowing a Godot object on every callback.
@@ -100,7 +101,8 @@ impl RustScript {
         crate::format::resource_moved("", &self.source_path(), self.has_marker());
         let ancestors = self.ancestor_paths().ok()?;
         if ancestors.is_empty() {
-            return bridge::create(&self.source_path());
+            return bridge::create(&self.source_path())
+                .or_else(|| bridge::create_embedded(&self.source_code.to_string()));
         }
         let mut layers = Vec::new();
         let paths = ancestors
@@ -291,6 +293,17 @@ impl RustScript {
 
 #[godot_api]
 impl RustScript {
+    #[func]
+    fn get_embedded_source(&self) -> GString {
+        self.source_code.clone()
+    }
+    #[func]
+    fn set_embedded_source(&mut self, code: GString) {
+        if self.source_code != code {
+            self.source_code = code;
+            self.revision.fetch_add(1, Ordering::Release);
+        }
+    }
     #[func]
     fn native_contract_errors(&self) -> PackedStringArray {
         self.compiled_behavior()

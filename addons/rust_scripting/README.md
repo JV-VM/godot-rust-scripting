@@ -101,7 +101,7 @@ Run [the Linux qualification gate](docs/LINUX_QUALIFICATION.md) before promoting
 
 New templates use the [typed authoring API](docs/AUTHORING_API.md); existing RustObjectScript/RustNodeScript traits remain compatible. Declarations derive fields, method types/defaults, signals, constants and constructors. Native signal connections can generate Rust handlers, compiled by the next build. Native virtual declarations validate the pinned class/signature; actual event coverage is enumerated rather than assumed for every class.
 
-[Persistence and loading](docs/PERSISTENCE_AND_LOADING.md) documents constructors/restoration, inert Inspector storage, text/binary round trips, shared Resources, UIDs/file moves, bounded WorkerThreadPool source requests and the main-thread boundary. Cyclic Resource serialization, native MethodInfo defaults, automatic static syntax, embedded Rust sources and arbitrary threaded behavior materialization remain explicit parity gaps. The expanded Linux gate requires the new contracts in addition to all previous regressions.
+[Persistence and loading](docs/PERSISTENCE_AND_LOADING.md) documents constructors/restoration, inert Inspector storage, text/binary round trips, shared Resources, UIDs/file moves, bounded WorkerThreadPool source requests and the main-thread boundary. Cyclic Resource serialization, native MethodInfo defaults, automatic static syntax, binary-only embedded-source discovery and arbitrary threaded behavior materialization remain explicit parity gaps. The expanded Linux gate requires the new contracts in addition to all previous regressions.
 
 ## Cargo, debugging and measurements
 
@@ -110,3 +110,5 @@ See [iteration and native debugging](docs/ITERATION_AND_DEBUGGING.md) for worksp
 ## Platform qualification and release acceptance
 
 Use [F09–F10 release acceptance](docs/RELEASE_ACCEPTANCE.md) for native desktop/device campaigns, guarded GUI/CLI export, independent review and fail-closed promotion. Rust → Tools → Export Rust bundle publishes one ZIP only after successful builds; native Project → Export cancellation remains an explicit engine boundary. The native desktop workflow consumes one canonical ZIP on Windows/macOS VMs and checks installation, rendered editor, live staging, new processes, native debugger, upgrades/rollback and debug/release exports. The release’s exact source/ZIP-bound reports decide approval. Earlier smoke/device evidence and implementation presence do not approve a modified candidate or a stable release.
+
+Development additions and precise limits are described in [language contracts, embedded sources and native export](docs/CONTRACT_COMPLETION.md). These changes require their own candidate qualification; published rc.2 evidence does not approve them.

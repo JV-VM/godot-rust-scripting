@@ -64,3 +64,9 @@ This keeps the complete cold-run CI campaign within runner disk capacity rather 
 Cancellation probes use a one-second wall-clock deadline and record cancellation latency. The coordinator polls at 100 ms; a fixed number of rendered frames is not a duration when X11/VSync settings change. The caret probe also verifies an actual caret change and a successfully queued request. This removes a frame-rate-dependent test assumption without suppressing stale replies or changing the runtime/editor implementation.
 
 The F09 candidate also requires the real guarded-export dialog in both headless and rendered X11 modes, CLI rejection of broken Rust, and recovery of interrupted multi-file publication. Its profile result and separate candidate/stable readiness reports preserve the final archive identity. A blocked stable report is not overridden by Linux qualification.
+
+## Development contract extensions
+
+The campaign also requires `language_contract_smoke.py`, `resource_edits_smoke.py` and `native_export_smoke.py` (file operations/export in headless and X11), plus workspace transaction and contract-proof unit regressions. Language assertions distinguish actual engine delivery from typed binding calls. A zero native entry count does not count as proof.
+
+The runner emits `contract-evidence.json` plus individual hashed proof files. Each proof binds the immutable source commit, exact source ZIP, pinned tools, target profile and reviewed probe/check mapping. Partial implementations remain partial even when their limited tests pass. See [contract completion](CONTRACT_COMPLETION.md).

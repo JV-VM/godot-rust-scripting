@@ -1021,6 +1021,9 @@ mod generated;
 pub fn create(path: &str) -> Option<Box<dyn RustNodeScript>> {
     generated::create(&crate::source_identity::compiled_path(path))
 }
+pub(crate) fn create_embedded(source: &str) -> Option<Box<dyn RustNodeScript>> {
+    generated::create_embedded(source)
+}
 pub(crate) fn compiled_uid_path(uid: &str) -> Option<&'static str> {
     generated::compiled_uid_path(uid)
 }

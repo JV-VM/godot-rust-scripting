@@ -20,6 +20,22 @@ struct State {
 
 static STATE: OnceLock<Mutex<State>> = OnceLock::new();
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+static SAVE_NATIVE: AtomicBool = AtomicBool::new(false);
+
+pub fn set_save_native_calls(enable: bool) {
+    SAVE_NATIVE.store(enable, Ordering::Release);
+}
+
+/// Profile an explicitly instrumented engine call without retaining its owner.
+/// Ordinary godot-rust API calls are not intercepted by this opt-in boundary.
+pub fn native_call<T>(name: &str, call: impl FnOnce() -> T) -> T {
+    let _guard = if SAVE_NATIVE.load(Ordering::Acquire) {
+        Guard::new(|| format!("native::{name}"))
+    } else {
+        Guard::Inactive
+    };
+    call()
+}
 
 fn state() -> &'static Mutex<State> {
     STATE.get_or_init(|| Mutex::new(State::default()))
@@ -57,13 +73,18 @@ impl Guard {
         if !ACTIVE.load(Ordering::Acquire) {
             return Self::Inactive;
         }
-        Self::Active { signature: signature(), started: Instant::now() }
+        Self::Active {
+            signature: signature(),
+            started: Instant::now(),
+        }
     }
 }
 
 impl Drop for Guard {
     fn drop(&mut self) {
-        let Self::Active { signature, started } = self else { return };
+        let Self::Active { signature, started } = self else {
+            return;
+        };
         let micros = started.elapsed().as_micros().min(u64::MAX as u128) as u64;
         if let Ok(mut state) = state().lock() {
             record(&mut state.accumulated, signature, micros);
@@ -123,8 +144,19 @@ mod tests {
         drop(Guard::new(|| "res://sample.rs::_process".to_owned()));
         stop();
 
+        let guard = state().lock().unwrap();
+        assert_eq!(guard.accumulated["res://sample.rs::_process"].calls, 1);
+        assert_eq!(guard.frame["res://sample.rs::_process"].calls, 1);
+        drop(guard);
+        start();
+        set_save_native_calls(false);
+        assert_eq!(native_call("disabled", || 7), 7);
+        set_save_native_calls(true);
+        assert_eq!(native_call("enabled", || 9), 9);
+        stop();
+        set_save_native_calls(false);
         let state = state().lock().unwrap();
-        assert_eq!(state.accumulated["res://sample.rs::_process"].calls, 1);
-        assert_eq!(state.frame["res://sample.rs::_process"].calls, 1);
+        assert!(!state.accumulated.contains_key("native::disabled"));
+        assert_eq!(state.accumulated["native::enabled"].calls, 1);
     }
 }

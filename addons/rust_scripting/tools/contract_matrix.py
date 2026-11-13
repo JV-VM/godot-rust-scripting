@@ -19,9 +19,7 @@ PROTOCOL = {
     'ResourceFormatSaver': ('rust/src/format.rs', 'IResourceFormatSaver'),
     'EditorPlugin': ('plugin.gd', None),
 }
-NO_BEHAVIOR = {'init_ext','add_global_constant','add_named_global_constant','remove_named_global_constant',
-               'thread_enter','thread_exit','profiling_set_save_native_calls','debug_get_globals',
-               'get_public_functions','get_public_constants','get_public_annotations','debug_get_stack_level_instance_rawptr'}
+NO_BEHAVIOR = {'debug_get_stack_level_instance_rawptr'}
 ALIASES = {'_init': 'init_ext', '_debug_get_stack_level_instance': 'debug_get_stack_level_instance_rawptr',
            '_profiling_get_accumulated_data': 'profiling_get_accumulated_data_rawptr',
            '_profiling_get_frame_data': 'profiling_get_frame_data_rawptr',
@@ -88,7 +86,9 @@ def generate():
                     row.update(status='implemented',source=role[0],rust_api=rust,
                                note='Source implementation exists; this inventory does not infer semantic validation from function presence.')
                 if rust in NO_BEHAVIOR:
-                    row.update(status='not_implemented',note='Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.')
+                    row.update(status='blocked',note='Godot expects an engine ScriptInstance pointer, not extension userdata or an Object ID. The pinned public binding does not provide that pointer; return null rather than fabricate an ABI address.')
+                if cls['name']=='ScriptLanguageExtension' and rust in {'init_ext','add_global_constant','add_named_global_constant','remove_named_global_constant','thread_enter','thread_exit','profiling_set_save_native_calls','debug_get_globals','get_public_functions','get_public_constants','get_public_annotations'}:
+                    row.update(tests=['tests/language_contract_smoke.py'],note='Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.')
             if (cls['name'],name) in TYPED:
                 hook,test=TYPED[(cls['name'],name)]
                 row.update(status='implemented',source='rust/src/bridge.rs',rust_api=hook,tests=[test],next_phase='F04',
@@ -115,7 +115,7 @@ def generate():
     features=[
       ('native-default-arguments','blocked','F03','Godot 4.7 MethodInfo ABI limitation; dictionary metadata + dispatch fallback is not native default metadata parity.'),
       ('automatic-static-syntax','blocked','F03','ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract.'),
-      ('embedded-rust-scripts','not_implemented','F03','File-backed Rust only; define compilation and resource identity before embedded support.'),
+      ('embedded-rust-scripts','partial','F03','Native built-in Rust sources persist in tscn/tres, compile into keyed factories, and survive binary save/reload and relocated resources. Fresh source discovery from binary-only scn/res inputs is not implemented; the gate remains blocked for that broader contract.'),
       ('native-debug-locals','implemented','F07','Linux/GDB stacks, scopes, structs/enums/containers and workers use iteration_smoke. Owned LLDB DAP adds Windows/macOS source breakpoints, locals, read-only field reads, worker selection and dock/shutdown probes. Every backend requires source-bound native evidence; snapshots remain fallback.'),
       ('thread-group-dispatch','blocked','F04','Attached behavior is main-thread-bound; keep rejection until binding/lifetime guarantees permit a safe design.'),
       ('background-script-materialization','blocked','F05','Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked.'),
@@ -126,14 +126,15 @@ def generate():
       ('stable-release-gate','implemented','F10','Source-bound platform, contract and independent human acceptance policy. A gate implementation is not stable release approval; open mandatory gaps block promotion.'),
       ('windows-macos-qualification','implemented','F09','Canonical ZIP consumed by native Windows/macOS VMs; rendered editor, live staging/new process, upgrade/failure/rollback, LLDB dock and guarded exports. A passing source-bound platform report is still mandatory; implementation alone does not approve support.'),
       ('signal-handler-generation','implemented','F03','Native Signals dock generates rust_handlers blocks for typed adapters; a new build supplies direct typed dispatch. Legacy adapters can connect existing reflected methods.'),
-      ('resource-operation-edits','not_implemented','F06','LSP CreateFile/RenameFile/DeleteFile operations are explicitly rejected; source text refactors are supported.'),
+      ('resource-operation-edits','partial','F06','Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Attached/UID-bearing moves/removals still require native FileSystem dependency updates and are rejected by this LSP path; unsaved file-operation targets require Save All.'),
       ('uid-resource-moves','implemented','F05','Atomic source/UID sidecar writes, native FileSystem rename/dependency updates, cold loaded-path reconciliation and compiled UID mapping. Pure modules remain Cargo files.'),
       ('typed-authoring','implemented','F03','Typed fields/methods/defaults/signals/constants/constructors and checked owner injection; legacy traits retained. Type errors retain author-source line/script-map correspondence.'),
       ('signal-futures','implemented','F04','Main-thread weak-provider signal future with emission/freed/cancel/owner-shutdown cleanup; no live Gd crosses workers.'),
       ('inert-editor-storage','implemented','F05','Non-tool/placeholder field storage avoids user getters/setters/constructors; metadata/default/conversion providers must be pure.'),
       ('async-source-handoff','implemented','F05','Bounded, cancellable Godot worker I/O returns owned UTF-8. Main materializes cold source or reuses matching cached identity; conflicting source is rejected and native object creation is separate.'),
       ('cyclic-resource-persistence','blocked','F05','Paired native GDScript/Rust probe confirms dropped back-reference in text and binary Resource saving on Godot 4.7.2. Explicit link reconstruction or qualified engine fix required.'),
-      ('safe-workspace-edits','implemented','F02','Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Buffers are saved through Save All; resource create/rename/delete commands are rejected.'),
+      ('safe-workspace-edits','implemented','F02','Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Resource operations add disk snapshots, recoverable source journals, conflict refusal and source-file undo/redo; attached moves/removals remain in native FileSystem.'),
+      ('native-export-platform','implemented','F09','Rust (transactional) registers a public EditorExportPlatformExtension in Project > Export and delegates an ordinary native preset through guarded ZIP publication. Unmodified stock presets remain a separate unqualified cancellation path.'),
       ('async-editor-actions','implemented','F02','Ticket/poll/cancel for definition, hover, references, rename and code actions; bounded retry of ContentModified and nonblocking analyzer restart.'),
     ]
     for name,status,phase,note in features:
@@ -152,6 +153,7 @@ def generate():
             row.update(source='rust_editor_actions.gd',tests=['tests/editor_actions_smoke.py'])
             row['verification_plan']['existing_probes']=row['tests']
     probes={'windows-macos-qualification':['tests/desktop_campaign.py','tests/native_dap_smoke.py','tests/guarded_export_smoke.py'],'native-debug-locals':['tests/iteration_smoke.py','tests/native_dap_smoke.py'],'typed-authoring':['tests/authoring_smoke.py'],'signal-handler-generation':['tests/persistence_editor_smoke.py'],'uid-resource-moves':['tests/persistence_editor_smoke.py'],'inert-editor-storage':['tests/persistence_editor_smoke.py'],'async-source-handoff':['tests/persistence_smoke.py'],'cyclic-resource-persistence':['tests/persistence_smoke.py'],'signal-futures':['tests/native_runtime_smoke.py']}
+    probes.update({'embedded-rust-scripts':['tests/language_contract_smoke.py'],'resource-operation-edits':['tests/resource_edits_smoke.py'],'native-export-platform':['tests/native_export_smoke.py']})
     for row in rows:
         feature=row['id'].removeprefix('feature.')
         if feature in probes:

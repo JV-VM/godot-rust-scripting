@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+import subprocess,tempfile,zipfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from release_readiness import evaluate
 POLICY=json.loads((Path(__file__).resolve().parents[1]/'ci/release-policy.json').read_text())
@@ -41,9 +42,22 @@ class Readiness(unittest.TestCase):
         acceptance.update(operator_kind='human',reviewer='independent reviewer')
         self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'blocked')
         reports[name]['validated_contracts']=[{'id':'required','status':'pass','source_sha':SHA,'archive_sha256':ARCHIVE,'evidence_sha256':'e'*64}]
+        self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'blocked')
+        reports[name]['contract_evidence_verified']=True
         self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'ready')
         reports[name]['validated_contracts'][0]['source_sha']='d'*40
         self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'blocked')
+    def test_cli_rejects_corrupt_or_missing_frozen_policy_with_report(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root=Path(temporary);archive=root/'candidate.zip';output=root/'result.json'
+            for corrupt in [True,False]:
+                if corrupt:archive.write_bytes(b'not a zip')
+                else:
+                    with zipfile.ZipFile(archive,'w') as package:package.writestr('addons/rust_scripting/plugin.cfg','[plugin]')
+                result=subprocess.run([sys.executable,str(Path(__file__).resolve().parents[1]/'tools/release_readiness.py'),
+                    '--source-sha',SHA,'--archive',str(archive),'--profile','linux-x86_64','--output',str(output)],capture_output=True,text=True)
+                self.assertEqual(result.returncode,1);self.assertNotIn('Traceback',result.stderr)
+                self.assertEqual(json.loads(output.read_text())['status'],'blocked')
     def test_empty_profiles_cannot_approve_a_release(self):
         self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,{}, {}, [], [])['status'],'blocked')
 if __name__=='__main__':unittest.main()

@@ -40328,7 +40328,7 @@
       "id": "ScriptLanguageExtension._init",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "init_ext",
       "signature": {
@@ -40341,11 +40341,15 @@
         "name": "_init"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._init",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41449,7 +41453,7 @@
       "id": "ScriptLanguageExtension._add_global_constant",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "add_global_constant",
       "signature": {
@@ -41472,11 +41476,15 @@
         "name": "_add_global_constant"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._add_global_constant",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41491,7 +41499,7 @@
       "id": "ScriptLanguageExtension._add_named_global_constant",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "add_named_global_constant",
       "signature": {
@@ -41514,11 +41522,15 @@
         "name": "_add_named_global_constant"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._add_named_global_constant",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41533,7 +41545,7 @@
       "id": "ScriptLanguageExtension._remove_named_global_constant",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "remove_named_global_constant",
       "signature": {
@@ -41552,11 +41564,15 @@
         "name": "_remove_named_global_constant"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._remove_named_global_constant",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41571,7 +41587,7 @@
       "id": "ScriptLanguageExtension._thread_enter",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "thread_enter",
       "signature": {
@@ -41584,11 +41600,15 @@
         "name": "_thread_enter"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._thread_enter",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41603,7 +41623,7 @@
       "id": "ScriptLanguageExtension._thread_exit",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "thread_exit",
       "signature": {
@@ -41616,11 +41636,15 @@
         "name": "_thread_exit"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._thread_exit",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41937,7 +41961,7 @@
       "id": "ScriptLanguageExtension._debug_get_stack_level_instance",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Godot expects an engine ScriptInstance pointer, not extension userdata or an Object ID. The pinned public binding does not provide that pointer; return null rather than fabricate an ABI address.",
       "requirement": "mandatory_protocol",
       "rust_api": "debug_get_stack_level_instance_rawptr",
       "signature": {
@@ -41960,7 +41984,7 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
+      "status": "blocked",
       "tests": [],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._debug_get_stack_level_instance",
@@ -41979,7 +42003,7 @@
       "id": "ScriptLanguageExtension._debug_get_globals",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "debug_get_globals",
       "signature": {
@@ -42007,11 +42031,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._debug_get_globals",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42268,7 +42296,7 @@
       "id": "ScriptLanguageExtension._get_public_functions",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "get_public_functions",
       "signature": {
@@ -42284,11 +42312,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._get_public_functions",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42303,7 +42335,7 @@
       "id": "ScriptLanguageExtension._get_public_constants",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "get_public_constants",
       "signature": {
@@ -42319,11 +42351,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._get_public_constants",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42338,7 +42374,7 @@
       "id": "ScriptLanguageExtension._get_public_annotations",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "get_public_annotations",
       "signature": {
@@ -42354,11 +42390,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._get_public_annotations",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42437,7 +42477,7 @@
       "id": "ScriptLanguageExtension._profiling_set_save_native_calls",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "profiling_set_save_native_calls",
       "signature": {
@@ -42456,11 +42496,15 @@
         "name": "_profiling_set_save_native_calls"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._profiling_set_save_native_calls",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -60633,15 +60677,19 @@
       "id": "feature.embedded-rust-scripts",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F03",
-      "note": "File-backed Rust only; define compilation and resource identity before embedded support.",
+      "note": "Native built-in Rust sources persist in tscn/tres, compile into keyed factories, and survive binary save/reload and relocated resources. Fresh source discovery from binary-only scn/res inputs is not implemented; the gate remains blocked for that broader contract.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "partial",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.feature.embedded-rust-scripts",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -60893,15 +60941,19 @@
       "id": "feature.resource-operation-edits",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F06",
-      "note": "LSP CreateFile/RenameFile/DeleteFile operations are explicitly rejected; source text refactors are supported.",
+      "note": "Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Attached/UID-bearing moves/removals still require native FileSystem dependency updates and are rejected by this LSP path; unsaved file-operation targets require Save All.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "partial",
+      "tests": [
+        "tests/resource_edits_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.feature.resource-operation-edits",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/resource_edits_smoke.py"
+        ],
         "phase": "F06",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -61071,7 +61123,7 @@
       "id": "feature.safe-workspace-edits",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F02",
-      "note": "Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Buffers are saved through Save All; resource create/rename/delete commands are rejected.",
+      "note": "Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Resource operations add disk snapshots, recoverable source journals, conflict refusal and source-file undo/redo; attached moves/removals remain in native FileSystem.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "rust_editor_actions.gd",
@@ -61085,6 +61137,32 @@
           "tests/editor_actions_smoke.py"
         ],
         "phase": "F02",
+        "steps": [
+          "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
+          "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",
+          "Record profile, source hash and probe result before setting validated status."
+        ]
+      }
+    },
+    {
+      "classification": "feature",
+      "id": "feature.native-export-platform",
+      "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "next_phase": "F09",
+      "note": "Rust (transactional) registers a public EditorExportPlatformExtension in Project > Export and delegates an ordinary native preset through guarded ZIP publication. Unmodified stock presets remain a separate unqualified cancellation path.",
+      "requirement": "mandatory_workflow",
+      "rust_api": null,
+      "source": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "status": "implemented",
+      "tests": [
+        "tests/native_export_smoke.py"
+      ],
+      "verification_plan": {
+        "case_id": "contract.feature.native-export-platform",
+        "existing_probes": [
+          "tests/native_export_smoke.py"
+        ],
+        "phase": "F09",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
           "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",

@@ -211,6 +211,8 @@ def main() -> int:
     if options.godot: os.environ['GODOT_BIN'] = options.godot
     if options.cargo: os.environ['CARGO'] = options.cargo
     with build_lock():
+        from workspace_transaction import recover as recover_workspace
+        recover_workspace(RUST_DIR.parents[2])
         destination = RUST_DIR/'staged/debug'/library_name()
         recover(RUST_DIR, destination)
         if options.recover: return 0

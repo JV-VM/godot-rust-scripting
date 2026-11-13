@@ -302,3 +302,7 @@ Isso autoriza a declaração de **integração nativa estável e completa para a
 Implementação e procedimentos F06–F08: [Cargo, debugger e métricas](ITERATION_AND_DEBUGGING.md). Batching continua experimental; ASan/TSan/Miri e backends fora de Linux não são declarados como qualificados.
 
 Execução F09–F10: [qualificação por plataforma, exportação protegida e aceitação de release](RELEASE_ACCEPTANCE.md). Implementar o gate não aprova uma release estável; relatórios parciais, instalação Android recusada, ausência de iOS e lacunas obrigatórias continuam bloqueadores explícitos.
+
+## Continuação de contratos — desenvolvimento 0.1.12
+
+O bloco descrito em [CONTRACT_COMPLETION.md](CONTRACT_COMPLETION.md) implementa serviços de linguagem, fontes embutidas em containers texto, operações LSP transacionais para módulos puros e a plataforma pública Rust (transactional) no diálogo de exportação. Acrescenta provas individuais verificáveis por contrato. Ainda há limites obrigatórios de ABI, concorrência, reentrância, ciclos, fontes somente binárias e movimentação de adapters via LSP. Implementação parcial e campanhas aprovadas não equivalem à conclusão de F09/F10. A fonte nova precisa de nova qualificação em cada alvo; o único telefone disponível é um Poco C65 e não há ambiente Apple local.

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import zipfile
 from release_evidence import audit_archive
 
 ADDON=Path(__file__).resolve().parents[1]
@@ -52,6 +53,8 @@ def evaluate(policy, source_sha, archive_sha, reports, matrix, acceptances, prof
         # bind successful mandatory-contract executions to this source/archive.
         required_ids={row['id'] for row in matrix.get('rows',[]) if row.get('requirement','').startswith('mandatory')}
         for profile in profiles:
+            require(reports.get(profile,{}).get('contract_evidence_verified') is True,
+                    profile+': contract evidence must be verified from its proof files')
             evidence=reports.get(profile,{}).get('validated_contracts',[])
             proven={row.get('id') for row in evidence if row.get('status')=='pass'
                     and row.get('source_sha')==source_sha and row.get('archive_sha256')==archive_sha
@@ -76,12 +79,38 @@ def main():
     p.add_argument('--source-sha',required=True);p.add_argument('--archive',type=Path,required=True)
     p.add_argument('--report',action='append',default=[],help='profile=report.json')
     p.add_argument('--profile',action='append',required=True);p.add_argument('--acceptance',action='append',type=Path,default=[])
+    p.add_argument('--contract-evidence',action='append',default=[],help='profile=contract-evidence.json; all report/proof hashes are verified')
     p.add_argument('--stable',action='store_true');p.add_argument('--output',type=Path,required=True)
-    a=p.parse_args();audit=audit_archive(a.archive)
-    reports={key:json.loads(Path(path).read_text()) for key,path in (v.split('=',1) for v in a.report)}
-    policy=json.loads((ADDON/'ci/release-policy.json').read_text());matrix=json.loads((ADDON/'ci/script-contract-matrix.json').read_text())
-    result=evaluate(policy,a.source_sha,audit['sha256'],reports,matrix,[json.loads(path.read_text()) for path in a.acceptance],a.profile,a.stable)
+    a=p.parse_args()
+    try:
+        audit=audit_archive(a.archive)
+        reports={key:json.loads(Path(path).read_text()) for key,path in (v.split('=',1) for v in a.report)}
+        acceptances=[json.loads(path.read_text()) for path in a.acceptance]
+        # The tested archive owns its policy. A newer local checkout cannot weaken
+        # the requirements of a previously frozen candidate.
+        with zipfile.ZipFile(a.archive) as package:
+            policy=json.loads(package.read('addons/rust_scripting/ci/release-policy.json'))
+            matrix=json.loads(package.read('addons/rust_scripting/ci/script-contract-matrix.json'))
+            probes=json.loads(package.read('addons/rust_scripting/ci/contract-probes.json')) if 'addons/rust_scripting/ci/contract-probes.json' in package.namelist() else None
+    except (OSError,ValueError,KeyError,zipfile.BadZipFile) as error:
+        result={'status':'blocked','stage':'stable' if a.stable else 'candidate','source_sha':a.source_sha,'profiles':a.profile,
+                'failures':['Cannot validate frozen release inputs: '+str(error)],'mandatory_blockers':[]}
+        a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2)+'\n')
+        print(json.dumps(result,indent=2));return 1
+    for report in reports.values():
+        report.pop('validated_contracts',None);report.pop('contract_evidence_verified',None)
+    proof_errors=[]
+    from contract_evidence import verify
+    for item in a.contract_evidence:
+        try:
+            profile,path=item.split('=',1)
+            if profile not in reports or probes is None:raise ValueError('Profile report or frozen contract proof policy missing')
+            reports[profile]['validated_contracts']=verify(Path(path),a.source_sha,audit['sha256'],profile,matrix,probes,policy)
+            reports[profile]['contract_evidence_verified']=True
+        except (ValueError,KeyError,OSError) as error:proof_errors.append('contract evidence: '+str(error))
+    result=evaluate(policy,a.source_sha,audit['sha256'],reports,matrix,acceptances,a.profile,a.stable)
     if audit['status']!='pass':result['status']='blocked';result['failures']+=audit['errors']
+    if proof_errors:result['status']='blocked';result['failures']+=proof_errors
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2));return 0 if result['status']=='ready' else 1
 

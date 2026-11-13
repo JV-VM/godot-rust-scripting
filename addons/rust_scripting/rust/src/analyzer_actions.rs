@@ -121,6 +121,7 @@ pub(super) struct Job {
 pub(super) struct Context {
     pub job: Job,
     snapshots: HashMap<String, String>,
+    disk_overrides: HashMap<String, String>,
     versions: HashMap<String, i64>,
     temporary: Vec<String>,
 }
@@ -241,9 +242,14 @@ impl Context {
                 }
             }
         }
+        let mut disk_overrides = HashMap::new();
         for (path, text) in &job.buffers {
             if safe_path(&job.root, path).is_ok() {
-                snapshots.insert(path.clone(), text.clone());
+                if let Some(old) = snapshots.insert(path.clone(), text.clone()) {
+                    if old != *text {
+                        disk_overrides.insert(path.clone(), old);
+                    }
+                }
             }
         }
         if snapshots.len() > MAX_FILES
@@ -256,6 +262,7 @@ impl Context {
         let mut context = Self {
             job,
             snapshots,
+            disk_overrides,
             versions: HashMap::new(),
             temporary: Vec::new(),
         };
@@ -385,22 +392,26 @@ impl Context {
             _ => return Err(RpcError::local("Unsupported analysis action")),
         };
         let mut expected = serde_json::Map::new();
+        let mut expected_disk = serde_json::Map::new();
         let mut bytes = 0;
         let mut include = |edits: &Value| -> Result<(), RpcError> {
             for edit in edits.as_array().into_iter().flatten() {
                 let path = edit["path"]
                     .as_str()
                     .ok_or_else(|| RpcError::local("Edit path missing"))?;
-                if !expected.contains_key(path) {
-                    let source = self
-                        .snapshots
-                        .get(path)
-                        .ok_or_else(|| RpcError::local("Source snapshot missing"))?;
-                    bytes += source.len();
-                    if bytes > 2 * 1024 * 1024 {
-                        return Err(RpcError::local("Edit preview source budget exceeds 2 MiB"));
+                for path in std::iter::once(path).chain(edit["old_path"].as_str()) {
+                    if !expected.contains_key(path) {
+                        let source = self.snapshots.get(path);
+                        bytes += source.map_or(0, String::len);
+                        if bytes > 2 * 1024 * 1024 {
+                            return Err(RpcError::local(
+                                "Edit preview source budget exceeds 2 MiB",
+                            ));
+                        }
+                        expected.insert(path.into(), json!(source));
+                        expected_disk
+                            .insert(path.into(), json!(self.disk_overrides.get(path).or(source)));
                     }
-                    expected.insert(path.into(), json!(source));
                 }
             }
             Ok(())
@@ -411,6 +422,7 @@ impl Context {
         }
         if !expected.is_empty() {
             result["expected_sources"] = Value::Object(expected);
+            result["expected_disk"] = Value::Object(expected_disk);
         }
         if result.to_string().len() > 4 * 1024 * 1024 {
             return Err(RpcError::local(
@@ -427,23 +439,98 @@ impl Context {
         )
     }
     fn edits(&self, v: &Value) -> Result<Vec<Value>, RpcError> {
+        if v.get("changes").is_some() && v.get("documentChanges").is_some() {
+            return Err(RpcError::local(
+                "Workspace edit must use either changes or documentChanges",
+            ));
+        }
         let mut output = Vec::new();
+        let mut available = self
+            .snapshots
+            .keys()
+            .cloned()
+            .collect::<std::collections::HashSet<_>>();
         if let Some(changes) = v["changes"].as_object() {
             for (target, items) in changes {
-                self.collect(target, items, None, &mut output)?;
+                self.collect(target, items, None, &mut output, false)?;
             }
         }
         if let Some(changes) = v["documentChanges"].as_array() {
-            for change in changes {
-                let target = change["textDocument"]["uri"].as_str().ok_or_else(|| {
-                    RpcError::local("Resource create/rename/delete edits are not supported")
-                })?;
+            for (document, change) in changes.iter().enumerate() {
+                if let Some(kind) = change["kind"].as_str() {
+                    if output.len() >= 2048 {
+                        return Err(RpcError::local("Workspace edit budget exceeded"));
+                    }
+                    if !matches!(kind, "create" | "rename" | "delete")
+                        || change["options"]["overwrite"] == true
+                        || change["options"]["recursive"] == true
+                    {
+                        return Err(RpcError::local(
+                            "Unsupported/destructive resource operation",
+                        ));
+                    }
+                    let uri = if kind == "rename" {
+                        &change["newUri"]
+                    } else {
+                        &change["uri"]
+                    };
+                    let path = self.resource_path(uri)?;
+                    let options = change.get("options").cloned().unwrap_or(json!({}));
+                    let mut item = json!({"kind":kind,"path":path,"options":options});
+                    if kind == "rename" {
+                        let old = self.resource_path(&change["oldUri"])?;
+                        self.removable_source(&old)?;
+                        if !available.contains(&old) {
+                            return Err(RpcError::local(
+                                "Rename source was absent in the analysis snapshot",
+                            ));
+                        }
+                        if available.contains(&path) {
+                            if options["ignoreIfExists"] != true {
+                                return Err(RpcError::local("Rename destination already exists"));
+                            }
+                        } else {
+                            available.remove(&old);
+                            available.insert(path.clone());
+                        }
+                        item["old_path"] = json!(old);
+                    } else if kind == "create" {
+                        if available.contains(&path) && options["ignoreIfExists"] != true {
+                            return Err(RpcError::local("Create destination already exists"));
+                        }
+                        available.insert(path.clone());
+                    } else {
+                        self.removable_source(&path)?;
+                        if !available.remove(&path) && options["ignoreIfNotExists"] != true {
+                            return Err(RpcError::local(
+                                "Delete source was absent in the analysis snapshot",
+                            ));
+                        }
+                    }
+                    output.push(item);
+                    continue;
+                }
+                let target = change["textDocument"]["uri"]
+                    .as_str()
+                    .ok_or_else(|| RpcError::local("Malformed document edit"))?;
+                let path = uri_to_project_path(&self.job.root, target)
+                    .ok_or_else(|| RpcError::local("Edit outside project rejected"))?;
+                if !available.contains(&path) {
+                    return Err(RpcError::local(
+                        "Edit target absent after resource operations",
+                    ));
+                }
+                let first = output.len();
                 self.collect(
                     target,
                     &change["edits"],
                     change["textDocument"]["version"].as_i64(),
                     &mut output,
+                    true,
                 )?;
+                for edit in &mut output[first..] {
+                    edit["document"] = json!(document);
+                }
             }
         }
         if v.get("changes").is_none() && v.get("documentChanges").is_none() {
@@ -451,22 +538,49 @@ impl Context {
         }
         Ok(output)
     }
+    fn resource_path(&self, uri: &Value) -> Result<String, RpcError> {
+        let path = uri
+            .as_str()
+            .and_then(|v| uri_to_project_path(&self.job.root, v))
+            .ok_or_else(|| RpcError::local("Resource target outside project"))?;
+        resource_path(&self.job.root, &path)?;
+        Ok(path)
+    }
+    fn removable_source(&self, path: &str) -> Result<(), RpcError> {
+        if self.snapshots.get(path).is_some_and(|s| {
+            s.lines()
+                .next()
+                .is_some_and(|l| l.trim() == "// godot-rust-script")
+        }) {
+            return Err(RpcError::local(
+                "Move/remove attached Rust scripts through Godot FileSystem to preserve scene dependencies",
+            ));
+        }
+        let full = resource_path(&self.job.root, path)?;
+        if PathBuf::from(format!("{}.uid", full.display())).exists() {
+            return Err(RpcError::local(
+                "Move/remove UID-bearing files through Godot FileSystem",
+            ));
+        }
+        Ok(())
+    }
     fn collect(
         &self,
         target: &str,
         items: &Value,
         version: Option<i64>,
         out: &mut Vec<Value>,
+        allow_new: bool,
     ) -> Result<(), RpcError> {
         let path = uri_to_project_path(&self.job.root, target)
             .ok_or_else(|| RpcError::local("Edit outside project rejected"))?;
-        safe_path(&self.job.root, &path)?;
+        resource_path(&self.job.root, &path)?;
         if version.is_some() && version != self.versions.get(target).copied() {
             return Err(RpcError::local("Server edit version is stale"));
         }
-        self.snapshots
-            .get(&path)
-            .ok_or_else(|| RpcError::local("Edit has no pre-request source snapshot"))?;
+        if !allow_new && !self.snapshots.contains_key(&path) {
+            return Err(RpcError::local("Edit has no pre-request source snapshot"));
+        }
         let items = items
             .as_array()
             .ok_or_else(|| RpcError::local("Malformed text edit list"))?;
@@ -497,6 +611,49 @@ impl Context {
         }
         Ok(())
     }
+}
+
+fn resource_path(root: &str, resource: &str) -> Result<PathBuf, RpcError> {
+    let relative = resource
+        .strip_prefix("res://")
+        .ok_or_else(|| RpcError::local("Only project Rust resources are editable"))?;
+    if !relative.ends_with(".rs")
+        || relative.contains('\\')
+        || relative.starts_with("addons/rust_scripting/")
+    {
+        return Err(RpcError::local("Unsafe/internal Rust resource target"));
+    }
+    let root = Path::new(root)
+        .canonicalize()
+        .map_err(|e| RpcError::local(&e.to_string()))?;
+    let mut full = root.clone();
+    for part in relative.split('/') {
+        if part.is_empty()
+            || part.starts_with('.')
+            || matches!(
+                part,
+                "target" | "staged" | "export" | "dist" | "build" | "node_modules"
+            )
+        {
+            return Err(RpcError::local("Unsafe/generated Rust resource target"));
+        }
+        full.push(part);
+        if full
+            .symlink_metadata()
+            .is_ok_and(|m| m.file_type().is_symlink())
+        {
+            return Err(RpcError::local("Symlink Rust resource target"));
+        }
+    }
+    if !full.parent().is_some_and(Path::is_dir) {
+        return Err(RpcError::local(
+            "Create the destination directory before the refactor",
+        ));
+    }
+    if full.exists() && !full.is_file() {
+        return Err(RpcError::local("Resource target is not a file"));
+    }
+    Ok(full)
 }
 
 pub(super) fn offset_at(source: &str, line: i32, column: i32) -> Option<usize> {
@@ -603,6 +760,7 @@ mod tests {
         let context = Context {
             job,
             snapshots: HashMap::from([("res://a.rs".into(), "fn a(){}\n".into())]),
+            disk_overrides: HashMap::new(),
             versions: HashMap::from([(target.clone(), 5)]),
             temporary: vec![],
         };
@@ -612,6 +770,19 @@ mod tests {
         let result=context.convert(&json!({"documentChanges":[{"textDocument":{"uri":target,"version":5},"edits":[edit]}]})).unwrap();
         assert_eq!(result["expected_sources"]["res://a.rs"], "fn a(){}\n");
         assert_eq!(result["edits"][0]["new_text"], "b");
+        let created = super::super::file_uri(&root.join("created.rs"));
+        let moved = super::super::file_uri(&root.join("moved.rs"));
+        let insert = json!({"range":{"start":{"line":0,"character":0},"end":{"line":0,"character":0}},"newText":"pub fn created() {}"});
+        let result = context
+            .convert(&json!({"documentChanges":[{"kind":"create","uri":created},
+            {"textDocument":{"uri":created,"version":null},"edits":[insert]},
+            {"kind":"rename","oldUri":created,"newUri":moved},
+            {"kind":"delete","uri":target}]}))
+            .unwrap();
+        assert_eq!(result["edits"].as_array().unwrap().len(), 4);
+        assert!(result["expected_sources"]["res://created.rs"].is_null());
+        assert_eq!(result["expected_disk"]["res://a.rs"], "fn a(){}\n");
+        assert!(context.edits(&json!({"documentChanges":[{"kind":"create","uri":created,"options":{"overwrite":true}}]})).is_err());
         std::fs::remove_dir_all(root).unwrap();
     }
     #[test]

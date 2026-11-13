@@ -64,3 +64,7 @@ Publish candidates with immutable prerelease tags, both source archives, SHA-256
 ## Maintenance after release
 
 The [release profile](../ci/release-profile.json) pins bindings/macros and the validation lock. Before changing Godot, Rust or bindings: regenerate the API inventory, review ABI/semantic changes and minimum Rust, document migrations, repeat contract/runtime/editor/export/upgrade campaigns on every claimed profile, then publish a new immutable candidate. Keep old binaries/receipts until validated promotion and recovery finish. Pre-1.0 APIs either remain compatible or have an explicit migration; native host changes still require a new process/editor restart. See [upgrades](UPGRADING.md) and [iteration/debugging](ITERATION_AND_DEBUGGING.md).
+
+## Per-contract proofs
+
+The stable CLI gate reads policy/matrix/probe mappings from the frozen tested ZIP. Supply `--contract-evidence linux-x86_64=/path/to/contract-evidence.json` alongside its platform `--report`. It revalidates source/archive/profile provenance and every raw-report/proof digest. Self-declared `validated_contracts` in a platform report are discarded. Missing or partial proofs block stable promotion. Corrupt/missing frozen policy inputs produce a blocked JSON result. A partial proof book may be used to measure progress; it does not approve a release.

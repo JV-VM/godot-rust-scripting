@@ -33,14 +33,35 @@ def load_prepared(root,source_sha,archive_sha):
     return ready
 
 
+def inspect_device(adb):
+    def prop(name):return subprocess.check_output([*adb,'shell','getprop',name],text=True).strip()
+    abi=prop('ro.product.cpu.abi');physical=prop('ro.kernel.qemu') not in ['1','true']
+    if abi!='arm64-v8a' or not physical:raise RuntimeError('This campaign requires a physical ARM64 device, not an emulator companion')
+    device={'model':prop('ro.product.model'),'manufacturer':prop('ro.product.manufacturer'),'os_version':prop('ro.build.version.release'),'api':prop('ro.build.version.sdk'),'abi':abi}
+    existing=subprocess.check_output([*adb,'shell','pm','list','packages',PACKAGE],text=True)
+    if PACKAGE in existing:raise RuntimeError('Test package already exists; refusing to replace an existing installation')
+    return device
+
+
+def phase_device(prepare_only,serial,sdk):
+    if prepare_only:return [],{}
+    if not serial:raise ValueError('--serial is required for physical execution; preparation alone needs no connected device')
+    adb=[str(sdk/'platform-tools/adb'),'-s',serial]
+    return adb,{**inspect_device(adb),'serial_sha256':hashlib.sha256(serial.encode()).hexdigest()}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--fixture',type=Path,required=True);p.add_argument('--sdk',type=Path,required=True)
     p.add_argument('--godot',type=Path,required=True);p.add_argument('--templates',type=Path,required=True)
-    p.add_argument('--serial',required=True);p.add_argument('--source-sha',required=True)
+    p.add_argument('--serial');p.add_argument('--source-sha',required=True)
     phase=p.add_mutually_exclusive_group();phase.add_argument('--prepare-only',action='store_true');phase.add_argument('--run-prepared',action='store_true')
     a=p.parse_args();root=a.fixture.resolve();project=root/'project';sdk=a.sdk.resolve()
-    adb=[str(sdk/'platform-tools/adb'),'-s',a.serial]
+    if not re.fullmatch('[a-f0-9]{40}',a.source_sha):p.error('Use the immutable full source commit SHA')
+    archive=next((root/'release').glob('*-godot.zip'))
+    archive_sha=hashlib.sha256(archive.read_bytes()).hexdigest()
+    ready=load_prepared(root,a.source_sha,archive_sha) if a.run_prepared else None
+    adb,device=phase_device(a.prepare_only,a.serial,sdk)
     java=Path(os.environ['JAVA_HOME']) if os.environ.get('JAVA_HOME') else Path(shutil.which('java') or '/missing-java').resolve().parents[1]
     env={**os.environ,'ANDROID_HOME':str(sdk),'ANDROID_SDK_ROOT':str(sdk),'ANDROID_NDK_HOME':str(sdk/'ndk/27.1.12297006'),'JAVA_HOME':str(java)}
     def run(label,args,timeout=600):
@@ -48,12 +69,6 @@ def main():
         text=result.stdout+result.stderr;(root/(label+'.log')).write_text(text)
         if result.returncode:raise RuntimeError(label+': '+text[-4000:])
         return text
-    def prop(name):return subprocess.check_output([*adb,'shell','getprop',name],text=True).strip()
-    abi=prop('ro.product.cpu.abi');physical=prop('ro.kernel.qemu') not in ['1','true']
-    if abi!='arm64-v8a' or not physical:raise RuntimeError('This campaign requires a physical ARM64 device, not an emulator companion')
-    device={'model':prop('ro.product.model'),'manufacturer':prop('ro.product.manufacturer'),'os_version':prop('ro.build.version.release'),'api':prop('ro.build.version.sdk'),'abi':abi,'serial_sha256':hashlib.sha256(a.serial.encode()).hexdigest()}
-    existing=subprocess.check_output([*adb,'shell','pm','list','packages',PACKAGE],text=True)
-    if PACKAGE in existing:raise RuntimeError('Test package already exists; refusing to replace an existing installation')
     tools=root/'physical-tools';tools.mkdir(exist_ok=True);godot=tools/'godot';shutil.copy2(a.godot,godot);(tools/'_sc_').touch()
     settings=tools/'editor_data';settings.mkdir(exist_ok=True)
     (settings/'editor_settings-4.7.tres').write_text('[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path="'+str(sdk)+'"\nexport/android/java_sdk_path="'+env['JAVA_HOME']+'"\n')
