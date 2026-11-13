@@ -10,6 +10,7 @@ import signal
 import subprocess
 import sys
 import time
+import zipfile
 
 ADDON = Path(__file__).resolve().parents[1]
 
@@ -27,9 +28,24 @@ class Fixture:
         self.env = {**os.environ, "GODOT_RUST_SCRIPTING_DIST_DIR": str(self.root / "dist")}
         self.godot = self.env["GODOT_BIN"]
         self.commands = []
-        self.run("package", [sys.executable, str(ADDON / "tools/package_rust_plugin.py")])
-        source = next((self.root / "dist").glob("godot-rust-scripting-v*/addons/rust_scripting"))
-        archive = next((self.root / "dist").glob("*-godot.zip"))
+        canonical=self.env.get("RUST_QUALIFICATION_ARCHIVE")
+        if canonical:
+            sys.path.insert(0,str(ADDON/'tools'))
+            from release_evidence import audit_archive
+            archive=Path(canonical).resolve();audit=audit_archive(archive)
+            expected=self.env.get('RUST_QUALIFICATION_ARCHIVE_SHA256')
+            if audit['status']!='pass' or not expected or audit['sha256']!=expected:raise RuntimeError('Canonical release ZIP audit/hash mismatch')
+            source=self.root/'canonical-source'
+            with zipfile.ZipFile(archive) as package:package.extractall(source)
+            source=source/'addons/rust_scripting'
+        else:
+            self.run("package", [sys.executable, str(ADDON / "tools/package_rust_plugin.py")])
+            archive = next((self.root / "dist").glob("*-godot.zip"))
+            source=self.root/'canonical-source'
+            with zipfile.ZipFile(archive) as package:package.extractall(source)
+            source=source/'addons/rust_scripting'
+        self.env["RUST_QUALIFICATION_ARCHIVE"]=str(archive.resolve())
+        self.env["RUST_QUALIFICATION_ARCHIVE_SHA256"]=hashlib.sha256(archive.read_bytes()).hexdigest()
         self.provenance = {"host_os":sys.platform,"host_arch":platform.machine(),"archive_sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
                            "godot":subprocess.check_output([self.godot,"--version"],text=True).strip(),
                            "rust":subprocess.check_output(["rustc","--version"],text=True).strip()}
@@ -67,9 +83,7 @@ class Fixture:
         return text
 
     def build(self) -> None:
-        self.run("build", [sys.executable, str(self.addon / "rust/build_editor.py")])
-        shutil.copyfile(self.addon / "rust_scripting.gdextension.template",
-                        self.addon / "rust_scripting.gdextension")
+        self.run("build", [sys.executable, str(self.addon / "rust/build_editor.py"),"--activate"])
         self.run("import", [self.godot, "--headless", "--editor", "--path", str(self.project), "--import"])
 
     def editor_probe(self, source: str) -> None:

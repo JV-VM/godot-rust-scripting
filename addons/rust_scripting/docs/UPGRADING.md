@@ -52,3 +52,7 @@ See [installation safety](INSTALLATION_SAFETY.md) for transaction guarantees, bo
 ## 0.1.10 candidate migration
 
 No user Cargo dependency or script API rewrite is required from 0.1.9-rc.1. Upgrade the whole source add-on with the transactional installer; copying only the export dialog omits its Python helper, recovery code and hook acknowledgement. Enable Rust Scripting before guarded export, create a matching Godot preset and export outside the project. Old outputs remain usable; new bundles include a receipt. Native Project → Export retains its cancellation limitation. Review [release acceptance](RELEASE_ACCEPTANCE.md) before changing platform claims or promoting stable.
+
+### Windows loaded DLLs
+
+Activated debug descriptors select immutable `.versions/<sha256>.dll` files. Build Editor can stage and validate a new generation while the editor keeps its old loaded generation; the next game process/editor restart selects the newly committed descriptor. This does not replace running native code. Previous binaries/descriptors stay available for rollback, and cleanup retries files that Windows still has loaded. Close the editor when upgrading a legacy installation whose descriptor points directly at the nominal DLL. Vendor receipt paths and distributed text are canonical across operating systems; existing user Cargo text is preserved byte for byte during upgrade.

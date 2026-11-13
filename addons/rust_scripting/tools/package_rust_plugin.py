@@ -41,10 +41,20 @@ def ignored(directory: str, names: list[str]) -> set[str]:
     return excluded
 
 
+def canonicalize_vendor_text(addon: Path) -> None:
+    """Release text uses LF regardless of checkout settings; user projects are untouched."""
+    suffixes={'.gd','.cfg','.toml','.rs','.py','.md','.svg','.json','.yaml','.yml','.lock','.template','.example','.txt'}
+    for path in addon.rglob('*'):
+        if not path.is_file() or (path.suffix not in suffixes and path.name not in {'LICENSE','.gitignore'}):continue
+        data=path.read_bytes();data.decode('utf-8')
+        if b'\r\n' in data:path.write_bytes(data.replace(b'\r\n',b'\n'))
+
+
 def write_zip(source: Path, destination: Path, *, include_root_installer: bool) -> None:
     with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         if include_root_installer:
             installer = zipfile.ZipInfo("install_rust_scripting.py")
+            installer.create_system = 3
             installer.date_time = (2026, 1, 1, 0, 0, 0)
             installer.compress_type = zipfile.ZIP_DEFLATED
             installer.external_attr = 0o644 << 16
@@ -52,11 +62,12 @@ def write_zip(source: Path, destination: Path, *, include_root_installer: bool) 
                 installer, (source / "install_rust_scripting.py").read_bytes(),
                 compress_type=zipfile.ZIP_DEFLATED, compresslevel=9,
             )
-        for file in sorted(source.rglob("*")):
+        for file in sorted(source.rglob("*"), key=lambda path: path.relative_to(source).as_posix()):
             if not file.is_file():
                 continue
             relative = file.relative_to(source).as_posix()
             item = zipfile.ZipInfo(f"addons/rust_scripting/{relative}")
+            item.create_system = 3
             item.date_time = (2026, 1, 1, 0, 0, 0)
             item.compress_type = zipfile.ZIP_DEFLATED
             item.external_attr = 0o644 << 16
@@ -68,7 +79,7 @@ def write_zip(source: Path, destination: Path, *, include_root_installer: bool) 
 
 def validate_package(addon: Path) -> None:
     required = (
-        "native_debugger.gd", "tools/native_debugger.py", "rust/sync_libraries.py", "rust/script_inputs.py",
+        "native_debugger.gd", "tools/native_debugger.py", "tools/lldb_session.py", "tools/fetch_native_debugger.py", "rust/sync_libraries.py", "rust/script_inputs.py",
         "tests/iteration_smoke.py", "tests/workload_campaign.py", "docs/ITERATION_AND_DEBUGGING.md",
         "plugin.cfg",
         "docs/AUTHORING_API.md",
@@ -112,6 +123,7 @@ def validate_package(addon: Path) -> None:
         "tools/export_game.py", "tools/export_transaction.py", "guarded_export.gd",
         "tools/release_readiness.py", "tools/fetch_native_godot.py", "ci/release-policy.json",
         "tests/guarded_export_smoke.py", "tests/android_device_campaign.py", "tests/desktop_campaign.py",
+        "tests/native_dap_smoke.py", "tests/desktop_lifecycle.py", "tests/test_native_dap.py", "tests/test_package_identity.py",
         "tests/test_export_publication.py", "tests/test_export_syntax.py", "tests/test_release_readiness.py", "tests/test_android_prepared.py",
         "docs/RELEASE_ACCEPTANCE.md", "ci/native-desktop.yml",
         "tests/object_export_smoke.py",
@@ -234,6 +246,7 @@ def main() -> None:
     shutil.copytree(ADDON, packaged_addon, ignore=ignored)
     (packaged_addon / "rust_scripting.gdextension").unlink(missing_ok=True)
     remove_project_dependencies(packaged_addon / "rust" / "Cargo.toml")
+    canonicalize_vendor_text(packaged_addon)
     validate_package(packaged_addon)
     import sys
     sys.dont_write_bytecode = True

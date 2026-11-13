@@ -39,7 +39,7 @@ A successful build means **compiled and validated/staged**, not loaded into the 
 
 ## Native debugger: Linux/GDB
 
-Install GDB with Python/Rust support (`gdb` on PATH), or set `RUST_SCRIPTING_GDB` to its executable. No debugger binary is distributed. Python 3.11+ and `rustc` are also required. The pinned test backends are Debian GDB 16.3-1 locally and Ubuntu GDB 15.0.50.20240403-0ubuntu1 in CI. Rust's toolchain pretty-printers are loaded explicitly; arbitrary project GDB startup/auto-load scripts are disabled. Symbols come from the normal Cargo debug build. Qualification records the backend version; other OS backends remain unqualified.
+Install GDB with Python/Rust support (`gdb` on PATH), or set `RUST_SCRIPTING_GDB` to its executable. No debugger binary is distributed. Python 3.11+ and `rustc` are also required. The pinned test backends are Debian GDB 16.3-1 locally and Ubuntu GDB 15.0.50.20240403-0ubuntu1 in CI. Rust's toolchain pretty-printers are loaded explicitly; arbitrary project GDB startup/auto-load scripts are disabled. Symbols come from the normal Cargo debug build. Qualification records the backend version; Windows/macOS use the LLDB backend below; platform support still requires the complete source-bound native campaign.
 
 1. Build Rust and configure the project's main scene.
 2. Open **Rust → Native Debugger → Session**.
@@ -76,3 +76,19 @@ The workload campaign measures 32/256 instances across calculation, synthetic AI
 The fixture's 100ms CPU p99 ceiling catches catastrophic regressions; it is not an aspirational frame budget. Compare workloads on the same CPU/toolchain/profile and review relative changes. Local and CI CPUs provide distinct measurements, not a promise for every device. Existing ordering/pause/priority/thread-group/mutation regressions remain mandatory. Batching remains experimental because independent numerical equivalence does not establish universal mixed-language/tree-order equivalence. No universal 0.5µs callback or FPS guarantee is made.
 
 Sanitizer coverage must be identified by name and actual execution. Seeded campaigns and Rust ownership tests are not substitutes for ASan/TSan/Miri; this release does not claim sanitizer certification for the GDExtension/engine boundary. See [native integration plan](NATIVE_INTEGRATION_PLAN.md), [performance](PERFORMANCE.md), [reliability](RELIABILITY_PLAN.md) and [export limits](EXPORTING.md).
+
+## Windows/macOS: standalone LLDB DAP
+
+The same Native Debugger dock selects GDB on Linux and LLDB DAP on Windows/macOS. Install Python 3.11+ (`py` on Windows), a matching Rust debug build and a standalone `lldb-dap` executable on PATH, or set `RUST_SCRIPTING_LLDB` to the adapter. To use the exact backend selected for validation:
+
+```sh
+python addons/rust_scripting/tools/fetch_native_debugger.py --output /absolute/path/to/debugger-sdk
+```
+
+Set `RUST_SCRIPTING_LLDB` to the printed adapter executable before launching Godot. The helper downloads SHA-256-pinned CodeLLDB 1.12.3 for Windows x86_64, macOS ARM64 or Linux x86_64; VS Code is not required. It is an optional external tool, not embedded in the plugin ZIP. Keep the SDK's license notices with the downloaded files. See the [CodeLLDB release and license](https://github.com/vadimcn/codelldb/releases/tag/v1.12.3), [manual](https://github.com/vadimcn/codelldb/blob/v1.12.3/MANUAL.md) and [LLDB DAP documentation](https://lldb.llvm.org/use/lldbdap.html).
+
+`RUST_SCRIPTING_DEBUGGER_BACKEND=lldb` selects DAP explicitly on Linux for testing; `gdb` selects MI, and `auto` is the default. The DAP backend launches only its own game, exposes bounded structural reads of locals/fields/constant indices, rejects function evaluation and arbitrary attach, invalidates handles at every stop, and closes its launched game on disconnect. Windows uses an owned kill-on-close Job Object. Variables omitted by optimizations and suspended future call stacks cannot be reconstructed. Other adapters/versions are not automatically qualified by supporting DAP.
+
+The native desktop workflow builds one canonical source ZIP, verifies native packaging produces the same bytes, and makes both hosted VMs consume that exact hash. Each campaign exercises the rendered editor, live staging plus a new game process, native rollback, previous-release upgrade with custom Cargo dependencies and injected failure, real debugger/dock, and successful/failed guarded exports. These are native Windows/macOS virtual machines; cross-compilation alone never passes the gate. Raw logs and JSON identify the source commit, source ZIP, SDK hashes and runner image.
+
+Validation uses `CARGO_INCREMENTAL=0` to avoid large incremental caches. Installed SDKs, rollback generations and published evidence are retained independently of regenerable compiler/download caches. No test or distribution is written into a consumer game project.

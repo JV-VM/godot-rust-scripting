@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import platform
 from pathlib import Path
 import sys
 import zipfile
@@ -28,7 +30,7 @@ func run():
     var dialog=dock.get("_guarded_export")
     if not require(dialog!=null,"Export dialog missing"):return
     dialog.popup_centered();await get_tree().process_frame
-    dialog.target.select(0);dialog.architecture.select(0);dialog.debug_build.button_pressed=true
+    dialog.target.select(["linux","windows","macos"].find(OS.get_environment("RUST_TEST_OS")));dialog.architecture.select(1 if OS.get_environment("RUST_TEST_ARCH")=="arm64" else 0);dialog.debug_build.button_pressed=true
     dialog.output.text=OS.get_environment("RUST_TEST_BUNDLE")
     dialog._export()
     while dialog.worker!=null:await get_tree().process_frame
@@ -44,17 +46,20 @@ func run():
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--gui',action='store_true');a=p.parse_args();f=Fixture(a.output)
+    os_name={'win32':'windows','darwin':'macos'}.get(sys.platform,'linux');arch='arm64' if platform.machine().lower() in ['arm64','aarch64'] else 'x86_64'
     try:
         for name,base in [('reference','RefCounted'),('data','Resource'),('invalid','MissingRustBase'),('node','Node')]:
             source=SOURCE.replace('BASE',base)
             if name=='node':source=source.replace('impl RustObjectScript for Script {','impl RustObjectScript for Script {\nfn process(&mut self,_owner:&mut Gd<Object>,_delta:f64){self.value+=1;}')
             f.write(name+'.rs',source)
         f.write('probe.gd',PROBE);f.write('main.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript=ExtResource("1")\n')
-        f.config+='run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n';f.write('project.godot',f.config)
-        f.write('export_presets.cfg','[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/debug='+json.dumps(f.env['GODOT_EXPORT_DEBUG_TEMPLATE'])+'\n')
+        f.config+='run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\ntextures/vram_compression/import_etc2_astc=true\n';f.write('project.godot',f.config)
+        preset='[preset.0]\nname="Desktop"\nplatform='+json.dumps({'linux':'Linux','windows':'Windows Desktop','macos':'macOS'}[os_name])+'\nrunnable=true\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture='+json.dumps(arch)+'\ncustom_template/debug='+json.dumps(f.env['GODOT_EXPORT_DEBUG_TEMPLATE'])+'\n'
+        if os_name=='macos':preset+='export/distribution_type=0\napplication/bundle_identifier="org.godot.rustvalidation.guarded"\ncodesign/codesign=1\n'
+        f.write('export_presets.cfg',preset)
         f.build();f.editor_probe(EDITOR)
-        bundle=f.root/'game.zip';env={**f.env,'RUST_TEST_BUNDLE':str(bundle)}
-        display=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if a.gui else ['--headless']
+        bundle=f.root/'game.zip';env={**f.env,'RUST_TEST_BUNDLE':str(bundle),'RUST_TEST_OS':os_name,'RUST_TEST_ARCH':arch}
+        display=(['--display-driver','x11','--rendering-driver','opengl3'] if os_name=='linux' else [])+['--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
         text=f.run('dialog',[f.godot,*display,'--editor','--path',str(f.project)],env=env,timeout=900)
         if 'GUARDED_EXPORT_PASS' not in text or 'SCRIPT ERROR:' in text or '\nERROR:' in text:raise RuntimeError(text[-6000:])
         unpacked=f.root/'exported';unpacked.mkdir()
@@ -63,15 +68,15 @@ def main():
             for item in archive.infolist():
                 path=unpacked/item.filename
                 if path.is_file():path.chmod((item.external_attr>>16)&0o777 or 0o644)
-        runtime=f.run('exported-debug-runtime',[str(unpacked/'game.x86_64'),'--headless'],env={**f.env,'PATH':'/usr/bin:/bin'})
+        runtime=f.run('exported-debug-runtime',[str(next(unpacked.glob('game.app/Contents/MacOS/*')) if os_name=='macos' else unpacked/('game.exe' if os_name=='windows' else 'game.'+arch)),'--headless'],env={**f.env,'PATH':os.environ.get('SystemRoot','C:/Windows')+'/System32' if os_name=='windows' else '/usr/bin:/bin'})
         if 'RUST_OBJECT_EXPORT_PASS' not in runtime:raise RuntimeError('Debug exported bundle did not execute')
         before=hashlib.sha256(bundle.read_bytes()).hexdigest()
-        command=[sys.executable,str(f.addon/'tools/export_game.py'),'--godot',f.godot,'--project',str(f.project),'--os','linux','--arch','x86_64','--preset','Linux','--output',str(bundle),'--bundle','--debug']
+        command=[sys.executable,str(f.addon/'tools/export_game.py'),'--godot',f.godot,'--project',str(f.project),'--os',os_name,'--arch',arch,'--preset','Desktop','--output',str(bundle),'--bundle','--debug']
         failed=False
         try:f.run('cli-failure',command,timeout=600)
         except RuntimeError:failed=True
         if not failed or hashlib.sha256(bundle.read_bytes()).hexdigest()!=before:raise RuntimeError('CLI replaced previous ZIP or accepted broken Rust')
-        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':{'gui-export-failure':True,'cli-export-failure':True,'gui-export-success':True},'artifacts':[{'name':bundle.name,'sha256':before,'bytes':bundle.stat().st_size}]})
+        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':('x11' if os_name=='linux' else 'native') if a.gui else 'headless','checks':{'gui-export-failure':True,'cli-export-failure':True,'gui-export-success':True},'artifacts':[{'name':bundle.name,'sha256':before,'bytes':bundle.stat().st_size}]})
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','error':str(error),'provenance':f.provenance});raise
 if __name__=='__main__':main()

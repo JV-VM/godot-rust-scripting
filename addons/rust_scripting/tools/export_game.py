@@ -23,7 +23,7 @@ def digest(path):
 def target_presets(project, preset, os_name, arch):
     presets=configparser.ConfigParser(interpolation=None)
     presets.read(project/'export_presets.cfg',encoding='utf-8')
-    section=next((name for name in presets.sections() if name.startswith('preset.') and not name.endswith('.options') and presets[name].get('name')==json.dumps(preset)),None)
+    section=next((name for name in presets.sections() if name.startswith('preset.') and not name.endswith('.options') and json.loads(presets[name].get('name','""'))==preset),None)
     if section is None:raise ValueError('Export preset not found: '+preset)
     platforms={'Linux':'linux','Windows Desktop':'windows','macOS':'macos','Android':'android','iOS':'ios'}
     if platforms.get(json.loads(presets[section]['platform']))!=os_name:raise ValueError('The preset platform does not match --os')

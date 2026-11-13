@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import shutil
 import sys
 import uuid
@@ -33,18 +33,28 @@ def sync(directory: Path) -> None:
 
 def make_receipt(addon: Path) -> dict:
     # The source-only tree is already filtered by the packager/installer.
-    files={str(p.relative_to(addon)):sha(p) for p in addon.rglob('*') if p.is_file() and p.name not in (RECEIPT,GENERATION) and '__pycache__' not in p.parts and p.suffix!='.pyc'}
+    files={p.relative_to(addon).as_posix():sha(p) for p in addon.rglob('*') if p.is_file() and p.name not in (RECEIPT,GENERATION) and '__pycache__' not in p.parts and p.suffix!='.pyc'}
     value={'format':1,'files':files,'cargo_manifest':(addon/'rust/Cargo.toml').read_text()}
     atomic(addon/RECEIPT,value)
     return value
 
 
+def canonical_receipt(value: dict) -> dict:
+    files={}
+    for original,digest in value['files'].items():
+        name=original.replace('\\','/');path=PurePosixPath(name)
+        if path.is_absolute() or '..' in path.parts or ':' in name or not path.parts:raise RuntimeError('Invalid vendor receipt path')
+        if name in files:raise RuntimeError('Duplicate normalized vendor receipt path')
+        files[name]=digest
+    return {**value,'files':files}
+
+
 def receipt(addon: Path, baseline: Path | None) -> dict:
-    if (addon/RECEIPT).is_file(): return json.loads((addon/RECEIPT).read_text())
+    if (addon/RECEIPT).is_file(): return canonical_receipt(json.loads((addon/RECEIPT).read_text()))
     if baseline is None:
         raise RuntimeError('Legacy installation has no release receipt. Supply --baseline /path/to/old-release/addons/rust_scripting; no files were replaced.')
     if not (baseline/'plugin.cfg').is_file():raise RuntimeError('Baseline is not an extracted old release add-on')
-    return {'format':1,'files':{str(p.relative_to(baseline)):sha(p) for p in baseline.rglob('*') if p.is_file() and p.name not in (RECEIPT,GENERATION) and '__pycache__' not in p.parts and p.suffix!='.pyc'},'cargo_manifest':(baseline/'rust/Cargo.toml').read_text()}
+    return {'format':1,'files':{p.relative_to(baseline).as_posix():sha(p) for p in baseline.rglob('*') if p.is_file() and p.name not in (RECEIPT,GENERATION) and '__pycache__' not in p.parts and p.suffix!='.pyc'},'cargo_manifest':(baseline/'rust/Cargo.toml').read_text()}
 
 
 def prepare(current: Path, source: Path, pending: Path, ignore, baseline: Path | None) -> dict:
@@ -75,7 +85,7 @@ def prepare(current: Path, source: Path, pending: Path, ignore, baseline: Path |
         if path.name==RECEIPT:continue
         target=pending/relative
         if any(parent.is_symlink() for parent in [target,*target.parents] if parent!=pending.parent):raise RuntimeError('Incoming file crosses a symlink: '+str(relative))
-        if target.exists() and str(relative) not in previous['files']:
+        if target.exists() and relative.as_posix() not in previous['files']:
             if not target.is_file() or sha(target)!=sha(path):raise RuntimeError('Incoming release collides with a user file: '+str(relative))
         target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,target)
     (pending/'rust/Cargo.toml').write_bytes(original)
@@ -89,7 +99,7 @@ def snapshot(addon: Path, info: dict) -> dict:
     names=set(info['files'])|{'rust/Cargo.toml','rust_scripting.gdextension'}
     # Also detect user-file additions/deletions/edits while the candidate compiles.
     for path in addon.rglob('*'):
-        if path.is_file() and not any(part in ('target','staged','export','__pycache__') for part in path.relative_to(addon).parts):names.add(str(path.relative_to(addon)))
+        if path.is_file() and not any(part in ('target','staged','export','__pycache__') for part in path.relative_to(addon).parts):names.add(path.relative_to(addon).as_posix())
     return {name:sha(addon/name) if (addon/name).is_file() else None for name in names}
 
 

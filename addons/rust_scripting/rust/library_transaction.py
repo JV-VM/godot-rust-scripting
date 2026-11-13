@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -128,6 +129,14 @@ def prune_archives(versions: Path, suffix: str, keep: set[str]) -> None:
             except OSError: pass  # Retry cleanup on the next promotion.
 
 
+def windows_descriptor(descriptor: str, destination: Path, key: str) -> str:
+    """Keep loaded Windows DLLs immutable; next process selects the committed hash."""
+    if destination.suffix!='.dll':return descriptor
+    prefix='res://addons/rust_scripting/rust/staged/debug/'
+    return re.sub(r'(?m)^(\s*windows\.debug\.[^=]+?=\s*")'+re.escape(prefix)+r'(?:'+re.escape(destination.name)+r'|\.versions/[a-f0-9]{64}\.dll)("[^\r\n]*)(?=\r?$)',
+                  lambda m:m.group(1)+prefix+'.versions/'+key+'.dll'+m.group(2),descriptor)
+
+
 def promote(root: Path, source: Path, destination: Path, *, godot: str | None = None,
             activate: bool = False, version: str | None = None) -> None:
     retention = int(os.environ.get("RUST_SCRIPTING_RETAIN_BUILDS", "3"))
@@ -149,6 +158,7 @@ def promote(root: Path, source: Path, destination: Path, *, godot: str | None = 
     stamp = destination.parent/'.plugin-version'; descriptor = root.parent/'rust_scripting.gdextension'
     new_version = version+'\n' if version else (text(stamp) if stamp.exists() else None)
     new_descriptor = text(descriptor) if descriptor.exists() else (text(root.parent/'rust_scripting.gdextension.template') if activate else None)
+    if new_descriptor is not None:new_descriptor=windows_descriptor(new_descriptor,destination,new_digest)
     try:
         if old_digest:
             metadata=versions/(old_digest+'.json')

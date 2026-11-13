@@ -1,43 +1,105 @@
-name: Native desktop evidence (not support approval)
+name: Native desktop qualification
 on:
   workflow_dispatch:
   push:
-    branches: ['codex/f09-f10-release']
+    branches: ['codex/f09-desktop-qualification']
     paths: ['addons/rust_scripting/**', '.github/workflows/native-desktop.yml']
 permissions:
   contents: read
 jobs:
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      archive_sha256: ${{ steps.source.outputs.archive_sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Freeze one canonical source ZIP for every native VM
+        id: source
+        shell: bash
+        env:
+          GODOT_RUST_SCRIPTING_DIST_DIR: ${{ runner.temp }}/canonical
+        run: |
+          python3 addons/rust_scripting/tools/package_rust_plugin.py
+          python3 - <<'PY'
+          import hashlib,os,shutil
+          from pathlib import Path
+          root=Path(os.environ['GODOT_RUST_SCRIPTING_DIST_DIR'])
+          archive=next(root.glob('*-godot.zip'))
+          shutil.copyfile(archive,root/'canonical-godot.zip')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write('archive_sha256='+hashlib.sha256(archive.read_bytes()).hexdigest()+'\n')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: canonical-source
+          path: ${{ runner.temp }}/canonical/canonical-godot.zip
   desktop:
+    needs: source
     strategy:
       fail-fast: false
       matrix:
         runner: [windows-2022, macos-15]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      RUST_QUALIFICATION_ARCHIVE_SHA256: ${{ needs.source.outputs.archive_sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: canonical-source
+          path: ${{ runner.temp }}/canonical
+      - name: Set canonical archive path
+        shell: bash
+        run: python -c 'import os; from pathlib import Path; p=Path(os.environ["RUNNER_TEMP"])/"canonical/canonical-godot.zip"; open(os.environ["GITHUB_ENV"],"a").write("RUST_QUALIFICATION_ARCHIVE="+str(p)+"\n")'
       - name: Install pinned Rust
         shell: bash
         run: |
           rustup toolchain install 1.99.1 --profile minimal --component rust-analyzer --component rust-src --component rustfmt
           rustup default 1.99.1
-      - name: Fetch verified pinned Godot and templates
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/native-tools/cargo-target
+          key: native-${{ runner.os }}-${{ runner.arch }}-1.99.1-${{ hashFiles('addons/rust_scripting/ci/validation.Cargo.lock') }}-v1
+      - name: Fetch verified Godot, templates, standalone debugger and upgrade baseline
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
-        run: python addons/rust_scripting/tools/fetch_native_godot.py --output "$RUNNER_TEMP/native-tools"
-      - name: Native editor, runtime and debug/release export evidence
+        run: |
+          python addons/rust_scripting/tools/fetch_native_godot.py --output "$RUNNER_TEMP/native-tools"
+          python addons/rust_scripting/tools/fetch_native_debugger.py --output "$RUNNER_TEMP/native-debugger"
+          python addons/rust_scripting/tools/fetch_previous_candidate.py --version 0.1.10-rc.2 --output "$RUNNER_TEMP/previous-install.zip"
+      - name: Verify Windows/macOS packaging agrees with canonical ZIP
         shell: bash
-        run: python addons/rust_scripting/tests/desktop_campaign.py --output "$RUNNER_TEMP/desktop-evidence"
+        env:
+          GODOT_RUST_SCRIPTING_DIST_DIR: ${{ runner.temp }}/local-package
+        run: |
+          python addons/rust_scripting/tools/package_rust_plugin.py
+          python - <<'PY'
+          import hashlib,os
+          from pathlib import Path
+          archive=next(Path(os.environ['GODOT_RUST_SCRIPTING_DIST_DIR']).glob('*-godot.zip'))
+          actual=hashlib.sha256(archive.read_bytes()).hexdigest()
+          if actual!=os.environ['RUST_QUALIFICATION_ARCHIVE_SHA256']:raise SystemExit('Native checkout package differs from canonical ZIP: '+actual)
+          PY
+      - name: Native installation, staging, debugger, upgrade, rollback and debug/release exports
+        shell: bash
+        run: python addons/rust_scripting/tests/desktop_campaign.py --output "$RUNNER_TEMP/desktop-evidence" --previous-install-zip "$RUNNER_TEMP/previous-install.zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: native-${{ matrix.runner }}-evidence
           path: |
-            ${{ runner.temp }}/desktop-evidence/*.json
-            ${{ runner.temp }}/desktop-evidence/*.log
+            ${{ runner.temp }}/desktop-evidence/**/*.json
+            ${{ runner.temp }}/desktop-evidence/**/*.log
             ${{ runner.temp }}/native-tools/tools.json
+            ${{ runner.temp }}/native-debugger/debugger-sdk.json
+            ${{ runner.temp }}/previous-install.provenance.json

@@ -12,10 +12,11 @@ import sys
 import zipfile
 from qualification_common import Fixture,write_json
 from object_export_smoke import SOURCE,PROBE
+from desktop_lifecycle import editor_staging,installation_upgrade
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--previous-install-zip',required=True,type=Path);a=p.parse_args()
     f=Fixture(a.output);os_name={'win32':'windows','darwin':'macos'}.get(sys.platform,'linux');arch='arm64' if platform.machine().lower() in ['arm64','aarch64'] else 'x86_64'
     checks={};artifacts=[]
     try:
@@ -63,9 +64,22 @@ func run():
             if 'RUST_OBJECT_EXPORT_PASS' not in text:raise RuntimeError('Exported game failed '+mode)
             checks['export-'+mode]=True
             artifacts.append({'name':bundle.name,'bytes':bundle.stat().st_size,'sha256':hashlib.sha256(bundle.read_bytes()).hexdigest()})
-        # Missing lifecycle/debugger checks are visible; this is not an approved
-        # Windows/macOS profile until the complete platform policy passes.
-        result={'schema':1,'status':'partial','source_sha':os.environ.get('GITHUB_SHA','working-tree'),'archive_sha256':f.provenance['archive_sha256'],'godot':f.provenance['godot'],'rust':f.provenance['rust'],'target':{'os':os_name,'arch':arch},'execution':{'native':True,'os':os_name,'arch':arch},'checks':checks,'artifacts':artifacts,'missing':['upgrade','rollback','native-debugger','gui-export-failure','cli-export-failure']}
+        lifecycle=editor_staging(f,(f.project/'node.rs').read_text())
+        upgrade=installation_upgrade(f,a.previous_install_zip)
+        checks['upgrade']=True;checks['rollback']=True
+        # Child fixtures consume the same canonical source ZIP, never a separate
+        # checkout-derived snapshot. Each child keeps its own raw evidence.
+        for name,script in [('native-debugger','native_dap_smoke.py'),('guarded-export','guarded_export_smoke.py')]:
+            f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),'--gui'],timeout=1200)
+            report=json.loads((f.root/name/'result.json').read_text())
+            if report.get('status')!='pass' or report.get('provenance',{}).get('archive_sha256')!=f.provenance['archive_sha256']:raise RuntimeError(name+': source-bound checks did not pass')
+            if name=='native-debugger':checks[name]=True
+            else:checks.update(report['checks'])
+        policy=json.loads((f.addon/'ci/release-policy.json').read_text())
+        required=policy['profiles'][os_name+'-'+arch]['required']
+        missing=[name for name in required if checks.get(name) is not True]
+        if missing:raise RuntimeError('Incomplete native profile: '+str(missing))
+        result={'schema':1,'status':'pass','source_sha':os.environ.get('GITHUB_SHA','working-tree'),'archive_sha256':f.provenance['archive_sha256'],'godot':f.provenance['godot'],'rust':f.provenance['rust'],'target':{'os':os_name,'arch':arch},'execution':{'native':True,'os':os_name,'arch':arch,'platform':platform.platform(),'runner_image':os.environ.get('ImageVersion','local')},'checks':checks,'artifacts':artifacts,'lifecycle':lifecycle,'upgrade':upgrade,'missing':missing,'export_entrypoint':'Rust Tools guarded export; stock Project > Export cancellation remains unqualified'}
         write_json(f.root/'result.json',result)
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'checks':checks,'error':str(error)});raise

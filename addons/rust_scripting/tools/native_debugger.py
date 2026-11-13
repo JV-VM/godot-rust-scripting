@@ -214,6 +214,15 @@ class Session:
         self.inferior=None;self.stopped=False;self.variables.clear();self.roots.clear()
 
 
+def create_session(project,godot,gdb='gdb',emit=lambda event:None,*,backend='auto',lldb=None):
+    if backend=='auto':backend='gdb' if os.name=='posix' and os.uname().sysname=='Linux' else 'lldb'
+    if backend=='gdb':return Session(project,godot,gdb,emit)
+    if backend=='lldb':
+        from lldb_session import LldbSession
+        return LldbSession(project,godot,lldb or os.environ.get('RUST_SCRIPTING_LLDB','lldb-dap'),emit)
+    raise ValueError('Unsupported native debugger backend')
+
+
 def serve(args):
     connection=socket.create_connection(('127.0.0.1',args.connect),timeout=10)
     connection.settimeout(.1);pending=b''
@@ -222,7 +231,7 @@ def serve(args):
         if len(data)>MAX_LINE:raise RuntimeError('Native reply exceeds protocol bound')
         connection.sendall(data)
     send({'auth':args.token})
-    session=Session(args.project,args.godot,args.gdb,send)
+    session=create_session(args.project,args.godot,args.gdb,send,backend=args.backend,lldb=args.lldb)
     def interrupted(*_):raise KeyboardInterrupt
     signal.signal(signal.SIGTERM,interrupted)
     try:
@@ -251,6 +260,8 @@ def main():
     parser.add_argument('--connect',required=True,type=int);parser.add_argument('--token',required=True)
     parser.add_argument('--project',required=True,type=Path);parser.add_argument('--godot',required=True)
     parser.add_argument('--gdb',default=os.environ.get('RUST_SCRIPTING_GDB','gdb'))
+    parser.add_argument('--backend',choices=['auto','gdb','lldb'],default=os.environ.get('RUST_SCRIPTING_DEBUGGER_BACKEND','auto'))
+    parser.add_argument('--lldb',default=os.environ.get('RUST_SCRIPTING_LLDB','lldb-dap'))
     args=parser.parse_args()
     serve(args)
 

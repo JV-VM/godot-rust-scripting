@@ -35,7 +35,7 @@
     "non_linux_exports"
   ],
   "native_updates": "new game process or editor restart",
-  "previous_version": "0.1.9-rc.1",
+  "previous_version": "0.1.10-rc.2",
   "regression_checks": [
     "rust-unit",
     "instrumentation",

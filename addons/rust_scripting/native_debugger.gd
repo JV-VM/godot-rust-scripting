@@ -70,7 +70,7 @@ func setup(owner_plugin: EditorPlugin) -> void:
 	watch.text_submitted.connect(func(expression: String): _send("watch", {"expression": expression, "thread": _thread_id(), "frame": maxi(frames.selected, 0)}))
 	inspect.add_child(watch)
 	state = Label.new()
-	state.text = "Linux/GDB · Start Session, add breakpoints, then Run. Native updates require a new session."
+	state.text = "GDB (Linux) / LLDB (Windows/macOS) · Start Session, add breakpoints, then Run. Native updates require a new session."
 	add_child(state)
 	output = RichTextLabel.new()
 	output.custom_minimum_size = Vector2(400, 150)
@@ -97,8 +97,8 @@ func _break_at_caret() -> void:
 
 func _start() -> void:
 	shutdown()
-	if OS.get_name() != "Linux":
-		state.text = "Native debugger currently supports Linux/GDB. Snapshots remain available."
+	if OS.get_name() not in ["Linux", "Windows", "macOS"]:
+		state.text = "Native debugger is available on Linux, Windows and macOS."
 		return
 	if str(ProjectSettings.get_setting("application/run/main_scene", "")).is_empty():
 		state.text = "Set a main scene in Project Settings before starting the native game debugger."
@@ -112,9 +112,10 @@ func _start() -> void:
 	if gdb.is_empty():
 		gdb = "gdb"
 	var arguments := PackedStringArray([ProjectSettings.globalize_path("res://addons/rust_scripting/tools/native_debugger.py"), "--project", ProjectSettings.globalize_path("res://"), "--godot", OS.get_executable_path(), "--connect", str(server.get_local_port()), "--token", token, "--gdb", gdb])
-	process_id = OS.create_process("python3", arguments)
+	var python_path: String = "py" if OS.get_name() == "Windows" else "python3"
+	process_id = OS.create_process(python_path, arguments)
 	connect_deadline = Time.get_ticks_msec() + 20000
-	state.text = "Starting GDB session…"
+	state.text = "Starting native debugger session…"
 
 
 func _send(operation: String, arguments: Dictionary = {}) -> void:
@@ -166,7 +167,7 @@ func _process(_delta: float) -> void:
 			_fail("Native debugger disconnected; session stopped.")
 			return
 	if not authenticated and Time.get_ticks_msec() > connect_deadline:
-		_fail("GDB could not start. Install GDB or set RUST_SCRIPTING_GDB.")
+		_fail("Native backend could not start. Set RUST_SCRIPTING_GDB (Linux) or RUST_SCRIPTING_LLDB (Windows/macOS).")
 		return
 	for ticket in waiting.values():
 		if Time.get_ticks_msec() - int(ticket.time) > 30000:
@@ -192,7 +193,7 @@ func _reply(message: Dictionary) -> void:
 			_send("threads")
 			_send("stack", {"thread": int(message.get("thread-id", "1"))})
 		elif event == "running":
-			state.text = "Game running under GDB"
+			state.text = "Game running under native debugger"
 			threads.clear()
 			frames.clear()
 			last_frame_rows.clear()
