@@ -122,8 +122,11 @@ class LldbSession:
                 self.process.wait();self.process=None
             if self.job:self.job.close();self.job=None
             if self.tcp:self.tcp.close();self.tcp=None
-            if self.read_stream:self.read_stream.close();self.read_stream=None
-            if self.write_stream:self.write_stream.close();self.write_stream=None
+            for stream in [self.read_stream,self.write_stream]:
+                if stream:
+                    try:stream.close()
+                    except OSError:pass
+            self.read_stream=None;self.write_stream=None
             raise
         finally:
             if listener:listener.close()
@@ -311,7 +314,9 @@ class LldbSession:
                 if now and now==stamp:
                     try:os.kill(pid,signal.SIGKILL)
                     except ProcessLookupError:pass
-            if self.read_stream:self.read_stream.close()
-            if self.write_stream:self.write_stream.close()
+            for stream in [self.read_stream,self.write_stream]:
+                if stream:
+                    try:stream.close()
+                    except OSError:pass
             self.read_stream=None;self.write_stream=None
             self.process=None;self.inferior=None;self.stopped=False;self.variables.clear();self.frame_ids.clear()

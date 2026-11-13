@@ -1,4 +1,5 @@
 import io,json,socket,sys,tempfile,threading,unittest
+from unittest.mock import Mock
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from lldb_session import read_message,LldbSession,accept_adapter
@@ -23,6 +24,11 @@ class NativeDap(unittest.TestCase):
    with accept_adapter(listener,'secret',timeout=3) as connection:
     with connection.makefile('rb') as stream:self.assertEqual(read_message(stream)['event'],'stopped')
    thread.join(timeout=3);self.assertFalse(thread.is_alive());self.assertEqual(failures,[])
+ def test_closed_transport_does_not_prevent_owned_session_cleanup(self):
+  s=LldbSession(Path('/tmp'),'godot');s.process=Mock();s.process.poll.return_value=0
+  s.read_stream=Mock();s.write_stream=Mock();s.write_stream.close.side_effect=BrokenPipeError('closed adapter')
+  s.stopped=True;s.variables['old']={};s.close()
+  self.assertIsNone(s.process);self.assertIsNone(s.write_stream);self.assertFalse(s.stopped);self.assertEqual(s.variables,{})
  def test_reverse_response_order_is_retained(self):
   s=LldbSession(Path('/tmp'),'godot');s.consume({'type':'response','request_seq':8,'success':True,'body':{'ok':True}})
   self.assertEqual(s.response(8),{'ok':True})
