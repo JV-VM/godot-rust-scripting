@@ -146,7 +146,7 @@ func _sync(forward: bool) -> void:
 			documents[path].editor.tag_saved_version()
 			if forward:
 				editor_after[path] = String(documents[path].editor.text)
-	plugin.get_editor_interface().get_resource_filesystem().scan()
+	plugin._request_filesystem_scan()
 
 func initial_apply() -> bool:
 	if not _buffers_match(true) or not _helper("apply"):

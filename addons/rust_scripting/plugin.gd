@@ -129,6 +129,8 @@ var _filesystem_list: ItemList
 var _pure_rust_icon: Texture2D
 var _exiting := false
 var _workspace_recovery_error := ""
+var _filesystem_scan_requested := false
+var _filesystem_scan_scheduled := false
 var _godot_rust_icon: Texture2D
 var _rust_icon_cache: Dictionary = {}
 var _script_dialog_hooks: Array[Dictionary] = []
@@ -203,16 +205,43 @@ func _recover_workspace_transactions() -> void:
 	if int(response.status) != 0 or not result is Dictionary or result.get("status") != "ok":
 		_workspace_recovery_error = String(result.get("error",response.output)) if result is Dictionary else String(response.output)
 	else:
-		call_deferred("_rescan_recovered_workspace")
+		_request_filesystem_scan()
 
 
-func _rescan_recovered_workspace() -> void:
-	if is_inside_tree() and not _exiting:
-		get_editor_interface().get_resource_filesystem().scan()
+func _request_filesystem_scan() -> void:
+	if _exiting or not is_inside_tree():
+		return
+	_filesystem_scan_requested = true
+	if not _filesystem_scan_scheduled:
+		_filesystem_scan_scheduled = true
+		# A deferred callback may be flushed inside editor initialization or a
+		# progress dialog. Use a future frame, independent of plugin processing.
+		get_tree().process_frame.connect(_flush_filesystem_scan, CONNECT_ONE_SHOT)
+
+
+func _flush_filesystem_scan() -> void:
+	_filesystem_scan_scheduled = false
+	if _exiting or not is_inside_tree() or not _filesystem_scan_requested:
+		return
+	var filesystem := get_editor_interface().get_resource_filesystem()
+	# is_scanning includes the engine's first scan. Imports can run nested
+	# main-loop iterations; their process_frame signal is not a safe scan point.
+	if filesystem.is_scanning() or filesystem.is_importing():
+		_request_filesystem_scan()
+		return
+	_filesystem_scan_requested = false
+	# A full scan replaces EditorFileSystem's directory tree. Godot's startup
+	# documentation loader can still traverse that tree after is_scanning clears.
+	# Incremental source scanning keeps the root alive and coalesces native work.
+	filesystem.scan_sources()
 
 
 func _exit_tree() -> void:
 	_exiting = true
+	_filesystem_scan_requested = false
+	if _filesystem_scan_scheduled and get_tree().process_frame.is_connected(_flush_filesystem_scan):
+		get_tree().process_frame.disconnect(_flush_filesystem_scan)
+	_filesystem_scan_scheduled = false
 	_build_pending = false
 	_editor_build_pending = false
 	set_process(false)
@@ -581,7 +610,7 @@ func _create_pure_library() -> void:
 		_show_file_error(String(result.error))
 		return
 	var sync_result: Dictionary = LibrarySync.synchronize()
-	get_editor_interface().get_resource_filesystem().scan()
+	_request_filesystem_scan()
 	if sync_result.has("error"):
 		_show_file_error("Created %s, but could not connect it: %s" % [result.path, sync_result.error])
 		return
@@ -742,7 +771,7 @@ func _finish_dependency_command(result: Dictionary) -> void:
 	_refresh_library_list(String(task.path))
 	_dependency_spec.clear()
 	_dependency_features.clear()
-	get_editor_interface().get_resource_filesystem().scan()
+	_request_filesystem_scan()
 	_restart_analyzer()
 	_source_fingerprints.clear()
 	_source_signature = _current_signature(true)
@@ -770,7 +799,7 @@ func _remove_selected_library() -> void:
 		_show_file_error(String(result.error))
 		return
 	_refresh_library_list()
-	get_editor_interface().get_resource_filesystem().scan()
+	_request_filesystem_scan()
 	_restart_analyzer()
 	_source_fingerprints.clear()
 	_source_signature = _current_signature(true)
@@ -910,7 +939,7 @@ func _create_pure_module(path: String) -> void:
 	file.store_string(source)
 	file.flush()
 	file = null
-	get_editor_interface().get_resource_filesystem().scan()
+	_request_filesystem_scan()
 	_set_status("Created pure Rust module: %s. Add it to Cargo to compile it." % path if _new_rust_base.is_empty() else "Created Rust %s script: %s. Build Rust to compile it." % [_new_rust_base, path])
 
 

@@ -50,8 +50,8 @@ def main():
              '--templates',str(a.templates.resolve()),'--source-sha',a.source_sha,
              '--run-prepared' if a.run_prepared else '--prepare-only']
     if a.serial:command+=['--serial',a.serial]
-    # The build and device helper owns detailed logs; no connected device is
-    # inspected until the explicit run-prepared phase and digest validation.
+    # The build/device helper owns detailed logs. Only run-prepared issues
+    # physical validation/install commands; Godot may discover ADB devices while exporting.
     return subprocess.call(command,env=os.environ.copy())
 
 if __name__=='__main__':raise SystemExit(main())

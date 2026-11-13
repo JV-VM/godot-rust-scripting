@@ -208,7 +208,8 @@
         "native-editor-undo",
         "native-editor-redo",
         "stale-disk-preservation",
-        "startup-crash-recovery"
+        "startup-crash-recovery",
+        "coalesced-safe-filesystem-scan"
       ]
     },
     "native-export-headless": {
@@ -230,7 +231,8 @@
         "native-editor-undo",
         "native-editor-redo",
         "stale-disk-preservation",
-        "startup-crash-recovery"
+        "startup-crash-recovery",
+        "coalesced-safe-filesystem-scan"
       ]
     },
     "native-export-x11": {

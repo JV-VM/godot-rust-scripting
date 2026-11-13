@@ -15,6 +15,7 @@ func run():
  for child in get_parent().get_children():
   if child.get_script()!=null and child.get_script().resource_path=="res://addons/rust_scripting/plugin.gd":plugin=child
  if plugin==null:fail("Rust plugin missing");return
+ while plugin.get("_filesystem_scan_requested") or get_editor_interface().get_resource_filesystem().is_scanning():await get_tree().process_frame
  plugin.set_process(false)
  while plugin.get("_build_thread")!=null:await get_tree().process_frame
  if FileAccess.get_file_as_string("res://recovered.rs")!="before crash":fail("Startup workspace recovery missing");return
@@ -37,6 +38,19 @@ func run():
  if opened.resource_path!="res://a.rs":fail("Open Rust tab did not follow undo");return
  history.redo()
  if not FileAccess.file_exists("res://b.rs") or FileAccess.file_exists("res://a.rs"):fail("Resource redo failed");return
+ # apply/undo/redo occur in one frame. Coalesce requests even when the
+ # plugin's _process is disabled, and never scan inline from a deferred action.
+ for i in range(8):plugin._request_filesystem_scan()
+ var connections=0
+ for entry in get_tree().process_frame.get_connections():
+  if entry.callable.get_object()==plugin and entry.callable.get_method()=="_flush_filesystem_scan":connections+=1
+ if connections!=1:fail("Filesystem scan requests were not coalesced");return
+ for i in range(60):
+  await get_tree().process_frame
+  if not plugin.get("_filesystem_scan_requested") and not get_editor_interface().get_resource_filesystem().is_scanning():break
+ if plugin.get("_filesystem_scan_requested"):fail("Filesystem scan did not drain with plugin processing disabled");return
+ var filesystem=get_editor_interface().get_resource_filesystem()
+ if filesystem.get_file_type("res://b.rs")!="TextFile" or not filesystem.get_file_type("res://a.rs").is_empty():fail("Incremental filesystem index did not reflect the rename");return
  var file=FileAccess.open("res://b.rs",FileAccess.WRITE);file.store_string("external edit");file.close()
  transaction.undo()
  if FileAccess.get_file_as_string("res://b.rs")!="external edit" or FileAccess.file_exists("res://a.rs"):fail("Guarded undo overwrote later changes");return
@@ -60,7 +74,7 @@ def main():
   display=['--display-driver','x11','--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
   text=f.run('editor',[f.godot,*display,'--editor','--path',str(f.project)],timeout=180)
   if 'RESOURCE_EDIT_CONTRACT_PASS' not in text or 'SCRIPT ERROR:' in text or '\nERROR:' in text:raise RuntimeError(text[-7000:])
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':['create-file','rename-file','delete-file','ordered-new-file-text-edit','native-editor-undo','native-editor-redo','stale-disk-preservation','startup-crash-recovery'],'limit':'Attached/UID-bearing moves/removals use Godot FileSystem; resource operations require saved source snapshots.'})
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':['create-file','rename-file','delete-file','ordered-new-file-text-edit','native-editor-undo','native-editor-redo','stale-disk-preservation','startup-crash-recovery','coalesced-safe-filesystem-scan'],'limit':'Attached/UID-bearing moves/removals use Godot FileSystem; resource operations require saved source snapshots.'})
  except Exception as e:
   write_json(f.root/'result.json',{'status':'fail','error':str(e),'provenance':f.provenance});raise
 if __name__=='__main__':main()
