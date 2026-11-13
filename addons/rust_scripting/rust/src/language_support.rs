@@ -61,7 +61,10 @@ pub(crate) fn finish() {
     INITIALIZED.store(false, Ordering::Release);
     EPOCH.fetch_add(1, Ordering::AcqRel);
     if godot::init::is_main_thread() {
-        GLOBALS.with(|globals| globals.borrow_mut().clear());
+        let previous = GLOBALS.with(|globals| std::mem::take(&mut *globals.borrow_mut()));
+        // Releasing a RefCounted global may execute its user Drop implementation.
+        // Never keep the registry borrowed while destructors can reenter it.
+        drop(previous);
     }
     THREAD.with(|context| context.set(ThreadContext { epoch: 0, depth: 0 }));
 }
@@ -100,16 +103,14 @@ pub(crate) fn add_constant(name: &str, value: Variant) {
     if !godot::init::is_main_thread() || name.is_empty() {
         return;
     }
-    GLOBALS.with(|globals| {
-        globals.borrow_mut().insert(name.into(), value);
-    });
+    let previous = GLOBALS.with(|globals| globals.borrow_mut().insert(name.into(), value));
+    drop(previous);
 }
 
 pub(crate) fn remove_constant(name: &str) {
     if godot::init::is_main_thread() {
-        GLOBALS.with(|globals| {
-            globals.borrow_mut().remove(name);
-        });
+        let previous = GLOBALS.with(|globals| globals.borrow_mut().remove(name));
+        drop(previous);
     }
 }
 

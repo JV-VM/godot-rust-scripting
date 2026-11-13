@@ -18,9 +18,25 @@ impl RustNodeScript for Script {
 }
 '''
 
+GLOBAL_DROP='''// godot-rust-script
+// godot-rust-base: RefCounted
+use godot::prelude::*;
+#[derive(Default)]pub struct Script;
+impl crate::bridge::RustNodeScript for Script {}
+impl Drop for Script {
+ fn drop(&mut self) {
+  if let Some(value)=crate::language_support::global_constant("ContractAutoload") {
+   let mut node=value.to::<Gd<godot::classes::Object>>();
+   node.set_meta("global_drop_reentered",&true.to_variant());
+  }
+ }
+}
+'''
+
 ADAPTER='''// godot-rust-script
 use godot::prelude::*;
 use godot::classes::{Object,IScriptLanguageExtension};
+use godot::builtin::VarArray;
 use crate::bridge::{RustNodeScript,ScriptMethod};
 #[derive(Default)] pub struct Script;
 impl RustNodeScript for Script {
@@ -58,6 +74,14 @@ impl RustNodeScript for Script {
   assert!(worker.depth>0,"Godot thread-enter hook not delivered");
   assert_eq!(crate::language_support::thread_context().depth,0);
   assert!(crate::language_support::thread_context_info().get("exited").unwrap().to::<i64>()>exited);
+  let mut script=godot::classes::ResourceLoader::singleton().load("res://global_drop.rs").unwrap();
+  let instance=script.call("instantiate",&[VarArray::new().to_variant()]);
+  lang.bind_mut().add_named_global_constant("DROP_REENTRY".into(),instance.clone());
+  drop(instance);
+  let mut autoload=crate::language_support::global_constant("ContractAutoload").unwrap().to::<Gd<Object>>();
+  autoload.set_meta("global_drop_reentered",&false.to_variant());
+  lang.bind_mut().remove_named_global_constant("DROP_REENTRY".into());
+  assert!(autoload.get_meta("global_drop_reentered").to::<bool>(),"RefCounted destructor did not reenter globals");
   Some(true.to_variant())
  }
 }
@@ -114,6 +138,7 @@ def main():
  f=Fixture(a.output)
  try:
   f.write('adapter.rs',ADAPTER)
+  f.write('global_drop.rs',GLOBAL_DROP)
   f.write('plain.tscn','[gd_scene format=3]\n[node name="Plain" type="Node"]\n')
   f.write('inline.tscn','[gd_scene load_steps=2 format=3]\n[sub_resource type="RustScript" id="RustScript_inline"]\nrust_source_code = '+json.dumps(EMBEDDED,ensure_ascii=False)+'\n[node name="Inline" type="Node"]\nscript = SubResource("RustScript_inline")\n')
   f.write('standalone.tres','[gd_resource type="RustScript" format=3]\n[resource]\nrust_source_code = '+json.dumps(EMBEDDED,ensure_ascii=False)+'\n')
@@ -134,7 +159,7 @@ def main():
   text=f.run('editor-native',[f.godot,'--headless','--editor','--path',str(f.project)],env={**f.env,'RUST_LANGUAGE_HITS':str(f.root/'native-language-hits.json')})
   if 'LANGUAGE_NATIVE_CATALOG_PASS' not in text or 'SCRIPT ERROR:' in text or '\nERROR:' in text:raise RuntimeError(text[-6000:])
   hits=json.loads((f.root/'native-language-hits.json').read_text())
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-autoload-global','language-catalogs','named-global-lifecycle','bounded-debug-globals','native-thread-hooks','embedded-scene-callback','embedded-text-resource','embedded-binary-roundtrip','relocated-embedded-factory','no-change-build','plain-scene-no-rebuild'],'protocol_calls':'Catalog/admin hooks are exercised via the typed binding trait; native lifecycle delivery is asserted independently.'})
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-autoload-global','language-catalogs','named-global-lifecycle','bounded-debug-globals','native-thread-hooks','embedded-scene-callback','embedded-text-resource','embedded-binary-roundtrip','relocated-embedded-factory','no-change-build','plain-scene-no-rebuild','global-destructor-reentry'],'protocol_calls':'Catalog/admin hooks are exercised via the typed binding trait; native lifecycle delivery is asserted independently.'})
   result=json.loads((f.root/'result.json').read_text());result['native_language_hooks']=hits
   result['contract_assertions']=[{'id':'feature.embedded-rust-scripts','status':'pass','delivery':'workflow','checks':['embedded-scene-callback','embedded-text-resource','embedded-binary-roundtrip','relocated-embedded-factory']},
     {'id':'ScriptLanguageExtension._add_global_constant','status':'pass','delivery':'engine','checks':['native-autoload-global']},

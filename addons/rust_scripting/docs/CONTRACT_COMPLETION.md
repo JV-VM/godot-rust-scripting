@@ -17,7 +17,7 @@ See [editor actions](EDITOR_ACTIONS.md), [persistence](PERSISTENCE_AND_LOADING.m
 
 ## How proof collection works
 
-`ci/contract-probes.json` maps each reviewed contract to named probe executions, required checks and delivery (`engine` or `workflow`). The integration test emits explicit `contract_assertions`. Actual cold language entry counters help establish native delivery; direct trait calls alone do not qualify engine marshalling. No per-frame callback counters are added.
+`ci/contract-probes.json` maps each reviewed contract to named probe executions, required checks and delivery (`engine` or `workflow`). The integration test emits explicit `contract_assertions`. Actual cold language entry counters help establish native delivery; direct trait calls alone do not qualify engine marshalling. No per-frame callback counters are added. RefCounted globals are released after the registry borrow ends; an engine regression exercises a Rust destructor querying that registry during removal.
 
 `tools/contract_evidence.py` validates the raw reports against the immutable commit SHA, exact source archive SHA-256, pinned Godot/Rust and host profile. It creates `contract-evidence.json` plus `contracts/*.json` with report digests. Verification recomputes the book and every proof. Unreviewed assertions, stale reports, foreign archives, unsafe paths and changed files are rejected. The Linux qualifier runs collection automatically for its new probes.
 

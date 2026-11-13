@@ -194,7 +194,8 @@
         "embedded-binary-roundtrip",
         "relocated-embedded-factory",
         "no-change-build",
-        "plain-scene-no-rebuild"
+        "plain-scene-no-rebuild",
+        "global-destructor-reentry"
       ]
     },
     "resource-edits-headless": {
