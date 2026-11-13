@@ -39,7 +39,7 @@ func documents() -> Dictionary:
 		return {}
 	var result := {}
 	for index in range(scripts.size()):
-		if scripts[index] != null and String(scripts[index].resource_path).ends_with(".rs"):
+		if host()._is_rust_source(scripts[index]):
 			var edit: CodeEdit = editors[index].get_base_editor() as CodeEdit
 			if edit != null:
 				result[String(scripts[index].resource_path)] = {"source":edit.text,"editor":edit}
@@ -70,7 +70,7 @@ func current(data: Dictionary) -> bool:
 		return false
 	var script_editor := host().get_editor_interface().get_script_editor()
 	var script := script_editor.get_current_script()
-	return script != null and FileAccess.file_exists(data.path) and String(script.resource_path) == data.path and data.edit.text == data.source and data.edit.get_caret_line() == data.caret_line and data.edit.get_caret_column() == data.caret_column
+	return script != null and FileAccess.file_exists(String(data.path).get_slice("::",0)) and String(script.resource_path) == data.path and data.edit.text == data.source and data.edit.get_caret_line() == data.caret_line and data.edit.get_caret_column() == data.caret_column
 
 func start(kind: String, argument := "", supplied := {}) -> int:
 	var data: Dictionary = context() if supplied.is_empty() else supplied
@@ -186,10 +186,10 @@ func _deliver(request: Dictionary, data: Dictionary) -> void:
 
 func open_location(location: Dictionary) -> void:
 	var path := String(location.path)
-	if not FileAccess.file_exists(path):
+	if not FileAccess.file_exists(path.get_slice("::",0)):
 		host()._set_status("Rust navigation target was removed; request again.")
 		return
-	var script = load(path)
+	var script = host()._load_rust_script(path)
 	if not script is Script:
 		return
 	var source := String(script.get_source_code())
@@ -244,15 +244,27 @@ func apply_edits(edits: Array, expected: Dictionary, title: String, expected_dis
 	var opened_now := {}
 	# Validate all known buffers and disk sources before opening any new editor.
 	for path in groups:
-		var source := String(docs[path].source) if docs.has(path) else FileAccess.get_file_as_string(path)
-		if source != String(expected[path]):
+		var source: Variant
+		if docs.has(path):
+			source = docs[path].source
+		elif WorkspaceEdit.embedded_target(path):
+			var script: Script = host()._load_rust_script(path)
+			source = script.get_source_code() if script != null else null
+		else:
+			source = FileAccess.get_file_as_string(path)
+		if source == null or String(source) != String(expected[path]):
 			host()._set_status("Rust edit rejected: source changed after analysis/preview: " + path)
 			_applying = false
 			return
 	for path in groups:
 		if not docs.has(path):
 			opened_now[path] = true
-			host().get_editor_interface().edit_script(load(path))
+			var script: Script = host()._load_rust_script(path)
+			if script == null:
+				host()._set_status("Rust edit could not resolve saved script: " + path)
+				_applying = false
+				return
+			host().get_editor_interface().edit_script(script)
 			await host().get_tree().process_frame
 			docs = documents()
 		if not docs.has(path):
@@ -296,7 +308,7 @@ func track() -> void:
 	var script := script_editor.get_current_script()
 	var current_editor := script_editor.get_current_editor()
 	var edit: CodeEdit = current_editor.get_base_editor() as CodeEdit if current_editor != null else null
-	if script == null or not String(script.resource_path).ends_with(".rs"):
+	if not host()._is_rust_source(script):
 		edit = null
 	if edit == _tracked:
 		return

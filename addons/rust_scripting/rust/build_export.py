@@ -32,12 +32,20 @@ def stage_file(source: Path, destination: Path) -> None:
 
 
 def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False) -> Path:
+    if os_name == 'ios' and sys.platform != 'darwin':
+        raise RuntimeError('iOS builds require macOS and Xcode')
+    # This optional editor ABI has no qualified matching export templates yet.
+    # Refuse before discovery/Cargo/staging, preserving the last good payload.
+    editor_version = subprocess.check_output([godot_executable(), '--version'], text=True, timeout=15).strip()
+    if 'rust_contracts_v1' in editor_version:
+        raise RuntimeError('The optional contracts-v1 editor has no qualified matching export templates. Use the official Godot profile for exports; custom static/default contracts are not portable to stock templates.')
     triple = TARGETS[(os_name, arch)]
     profile = 'debug' if debug else 'release'
     extension = 'dll' if os_name == 'windows' else 'dylib' if os_name in ('macos', 'ios') else 'so'
     library = ('godot_rust_scripting' if os_name == 'windows' else 'libgodot_rust_scripting') + '.' + extension
     destination = root / 'export' / os_name / arch / profile / library
     env = os.environ.copy()
+    env["RUST_SCRIPT_PYTHON"] = sys.executable
     env["RUST_SCRIPT_INPUTS"] = str(prepare(root))
     if os_name == 'android':
         linker_key = 'CARGO_TARGET_' + triple.upper().replace('-', '_') + '_LINKER'
@@ -51,8 +59,6 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
             if len(matches) != 1:
                 raise RuntimeError('Could not select one Android NDK linker: ' + str(matches))
             env[linker_key] = str(matches[0])
-    if os_name == 'ios' and sys.platform != 'darwin':
-        raise RuntimeError('iOS builds require macOS and Xcode')
     installed = subprocess.check_output(['rustup', 'target', 'list', '--installed'], text=True)
     if triple not in installed.splitlines():
         raise RuntimeError('Missing Rust target; run: rustup target add ' + triple)

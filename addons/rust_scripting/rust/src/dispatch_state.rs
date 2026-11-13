@@ -6,8 +6,18 @@ use std::cell::{Cell, Ref, RefCell, RefMut};
 use std::collections::{HashMap, VecDeque};
 use std::sync::{
     Arc, Weak,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicU64, Ordering},
 };
+
+// Allocated only on construction; frames carry an owned identity, never an Rc or Gd.
+static NEXT_SERIAL: AtomicU64 = AtomicU64::new(1);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct OwnerStamp {
+    pub(crate) owner: InstanceId,
+    pub(crate) serial: u64,
+    pub(crate) generation: u64,
+}
+type NativeInstance = godot::meta::conv::RawPtr<*mut std::ffi::c_void>;
 
 type Slot = Option<Box<dyn RustObjectScript>>;
 
@@ -31,12 +41,15 @@ pub(crate) struct State {
     metadata_scheduled: Cell<bool>,
     owner: Cell<Option<InstanceId>>,
     generation: Cell<u64>,
+    serial: u64,
+    native_instance: Cell<Option<NativeInstance>>,
     cancellations: RefCell<Vec<Weak<AtomicBool>>>,
     snapshot_enabled: Cell<bool>,
     snapshot: RefCell<HashMap<StringName, Variant>>,
 }
 
 impl State {
+    #[allow(deprecated)] // fetch_update is available on the declared Rust 1.94 MSRV.
     pub(crate) fn new(value: Box<dyn RustObjectScript>) -> Self {
         let enabled = value.reentrant_property_snapshot();
         Self {
@@ -48,6 +61,10 @@ impl State {
             metadata_scheduled: Cell::new(false),
             owner: Cell::new(None),
             generation: Cell::new(0),
+            serial: NEXT_SERIAL
+                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+                .expect("Rust script instance identity exhausted"),
+            native_instance: Cell::new(None),
             cancellations: RefCell::new(Vec::new()),
             snapshot_enabled: Cell::new(enabled),
             snapshot: RefCell::new(HashMap::new()),
@@ -70,6 +87,31 @@ impl State {
     }
     pub(crate) fn set_owner(&self, id: InstanceId) {
         self.owner.set(Some(id));
+    }
+    /// Associate the exact opaque instance returned by the SDK factory.
+    ///
+    /// # Safety
+    /// `instance` must be the engine instance owning this State, and its Rust
+    /// destructor must call detach before the native instance is destroyed.
+    pub(crate) unsafe fn set_native_instance(&self, instance: NativeInstance) {
+        assert!(!instance.ptr().is_null());
+        assert!(self.native_instance.get().is_none());
+        self.native_instance.set(Some(instance));
+    }
+    pub(crate) fn stamp(&self) -> Option<OwnerStamp> {
+        if self.detached.get() {
+            return None;
+        }
+        Some(OwnerStamp {
+            owner: self.owner.get()?,
+            serial: self.serial,
+            generation: self.generation.get(),
+        })
+    }
+    pub(crate) fn instance_for_stamp(&self, stamp: OwnerStamp) -> Option<NativeInstance> {
+        (self.stamp()? == stamp)
+            .then(|| self.native_instance.get())
+            .flatten()
     }
     pub(crate) fn generation(&self) -> u64 {
         self.generation.get()
@@ -94,7 +136,12 @@ impl State {
     }
     pub(crate) fn replace(&self, value: Box<dyn RustObjectScript>) {
         self.cancel_jobs();
-        self.generation.set(self.generation.get().wrapping_add(1));
+        self.generation.set(
+            self.generation
+                .get()
+                .checked_add(1)
+                .expect("Rust script revision identity exhausted"),
+        );
         self.clear_events();
         self.snapshot_enabled
             .set(value.reentrant_property_snapshot());
@@ -137,6 +184,7 @@ impl State {
     }
     pub(crate) fn detach(&self) {
         self.detached.set(true);
+        self.native_instance.set(None);
         self.cancel_jobs();
         if let Some(owner) = self.owner.get() {
             crate::ownership::unbind(owner, self);

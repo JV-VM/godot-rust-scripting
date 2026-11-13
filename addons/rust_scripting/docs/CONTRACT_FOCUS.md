@@ -17,6 +17,14 @@ A referência é o commit `9cb3ebbad32fd7065260e43e13ddfa6ab4b8d08b`, ZIP Godot 
 
 Os 814 sem prova não significam 814 funcionalidades ausentes. Há campanhas funcionais aprovadas, mas elas ainda não comprovam isoladamente todos os contratos. Os números são da baseline; a [matriz gerada](SCRIPT_CONTRACT_MATRIX.md) continua sendo o inventário da fonte.
 
+## Progresso posterior à baseline
+
+A fonte atual fecha o retorno de instância do debugger e o workflow de scripts embutidos, com testes nativos específicos. O inventário passa a **789 implementados, 29 bloqueados e um parcial**. Os números de provas da tabela acima continuam pertencendo à baseline: resultados antigos não são transferidos para a nova fonte. A qualificação completa Linux/Android da baseline também não aprova automaticamente esta implementação.
+
+O debugger usa o ponteiro real do criador de instâncias, um registro fraco restrito à thread principal e stamps de identidade/revisão. Os testes cobrem `self` no protocolo TCP real, detach, substituição no mesmo objeto, refresh, liberação, queue_free e níveis inválidos.
+
+Fontes embutidas agora são descobertas em instalações apenas binárias `.scn`/`.res`, inclusive comprimidas; os testes removem as fontes textuais, os índices e a extensão anterior antes de reconstruir. O leitor não instancia cenas nem executa código do projeto. Buffers embutidos têm mapping LSP de fonte original, completion, hover, navegação para Rust puro, rename, undo/redo e salvamento pela engine. A cobertura compõe quatro probes de persistência, primeiro build, editor textual e editor binário; nenhuma metade aprova o workflow inteiro.
+
 ## Sequência de execução
 
 1. **Comprovar os protocolos centrais já implementados.** Reutilizar os testes reais de autoria, persistência e runtime para produzir asserções explícitas por contrato de `ScriptExtension` e da ABI `ScriptInstanceInfo3`: criação, chamada de métodos, notificações, propriedades, reflexão, refcount e liberação. Registrar assinatura, resultado e falhas de tipo/lifetime. Uma chamada direta à trait Rust não comprova que a engine entregou o hook.
@@ -34,7 +42,7 @@ Os itens 1 e 2 avançam a etapa de evidências; os itens 3 e 4 avançam o fecham
 | Defaults nativos, estáticas automáticas, thread groups, materialização em background, reentrância e ciclos Resource | 6 | Repro mínimo, desenho e validação específicos |
 | Fontes embutidas somente binárias e operações LSP com identidade Godot | 2 parciais | Completar os fluxos e seus testes de integridade |
 
-O ponteiro do debugger merece uma auditoria inicial: o [criador de instâncias](../rust/src/script.rs) já recebe do binding um ponteiro opaco real de `ScriptInstance`. O plugin ainda precisa associá-lo aos frames sem usar uma instância liberada ou a nova instância de um script substituído no mesmo owner. Os testes devem cobrir detach, substituição, liberação do owner, frame inválido e gerações distintas. Isso é um mecanismo pendente, não ausência presumida do ponteiro na API.
+O ponteiro do debugger foi implementado e testado na fonte atual; ele deixa o grupo de bloqueios. O agrupamento acima preserva o ponto de partida para contabilizar as 32 lacunas pedidas. A descoberta binária e o mapping LSP embutido também foram implementados. O restante permanece no inventário, sem exceções de gate.
 
 Os defaults nativos são outro caso distinto: o binding possui o campo `default_arguments`, mas o [limite de interpretação na ABI da engine](LANGUAGE_EDITOR_SUPPORT.md) precisa ser reproduzido e resolvido. A existência do campo não prova que preenchê-lo seja seguro na versão fixada.
 
@@ -47,3 +55,5 @@ Os defaults nativos são outro caso distinto: o binding possui o campo `default_
 - Exportação e Android entram nas regressões da próxima release; não há expansão para iOS nem nova implementação mobile neste bloco.
 
 Consulte [implementação atual](CONTRACT_COMPLETION.md), [política de release](../ci/release-policy.json) e [aceitação](RELEASE_ACCEPTANCE.md).
+
+The optional [contracts-v1 profile](CUSTOM_ENGINE_PROFILE.md) now has targeted native default/static tests and separate engine-bound proof rules. It does not change the official inventory or qualify custom exports.

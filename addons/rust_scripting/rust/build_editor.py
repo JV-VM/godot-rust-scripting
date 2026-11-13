@@ -100,6 +100,7 @@ def offline_cache_missing(output: str) -> bool:
 
 
 def run_cargo_build(cargo: str, json_messages: bool = False) -> int:
+    os.environ["RUST_SCRIPT_PYTHON"] = sys.executable
     os.environ["RUST_SCRIPT_INPUTS"] = str(prepare(RUST_DIR))
     command = [cargo, "build", "--manifest-path", str(RUST_DIR / "Cargo.toml")]
     if json_messages: command.append("--message-format=json")

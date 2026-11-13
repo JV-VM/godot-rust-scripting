@@ -1,5 +1,5 @@
 //! Main-thread lifetime tokens. They never keep an engine object or script alive.
-use crate::dispatch_state::State;
+use crate::dispatch_state::{OwnerStamp, State};
 use godot::{
     classes::{Node, Object},
     prelude::*,
@@ -115,4 +115,24 @@ pub(crate) fn defer_metadata(owner: &Gd<Object>, state: &State) {
         Variant::nil()
     })
     .call_deferred(&[]);
+}
+
+/// Resolve only during a main-thread debugger query. The stamp rejects replaced,
+/// detached and refreshed behaviors, including a new script on the same object.
+pub(crate) fn instance_for_stamp(
+    stamp: OwnerStamp,
+) -> Option<godot::meta::conv::RawPtr<*mut std::ffi::c_void>> {
+    if !godot::init::is_main_thread() {
+        return None;
+    }
+    let state = OWNERS.with(|owners| owners.borrow().get(&stamp.owner).and_then(Weak::upgrade))?;
+    let instance = state.instance_for_stamp(stamp)?;
+    let owner = Gd::<Object>::try_from_instance_id(stamp.owner).ok()?;
+    if owner
+        .try_cast::<Node>()
+        .is_ok_and(|node| node.is_queued_for_deletion())
+    {
+        return None;
+    }
+    Some(instance)
 }

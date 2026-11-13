@@ -16,14 +16,23 @@ def prepare(root: Path) -> Path:
                          and not (parent/d).is_symlink() and not (parent/d/'.gdignore').exists()
                          and not (parent == project/'addons' and (d == 'rust_scripting' or d.startswith('.rust_scripting.'))))
         for name in sorted(files):
-            if not name.endswith(('.rs','.tscn','.tres')):
+            if not name.endswith(('.rs','.tscn','.tres','.scn','.res')):
                 continue
             path = parent/name
-            data=path.read_bytes()
+            if path.is_symlink():
+                continue
+            if name.endswith(('.scn','.res')):
+                from binary_sources import sources, MAX_BYTES
+                if path.stat().st_size>MAX_BYTES:
+                    raise ValueError(str(path)+': binary source discovery exceeds 64 MiB; use an external .rs or a smaller text container')
+                data=path.read_bytes()
+                if not sources(data):continue
+            else:
+                data=path.read_bytes()
             if name.endswith('.rs'):
                 if data.split(b'\n',1)[0].strip() != b'// godot-rust-script':
                     continue
-            elif b'type="RustScript"' not in data:
+            elif not name.endswith(('.scn','.res')) and b'type="RustScript"' not in data:
                 continue
             uid = Path(str(path)+'.uid')
             rows.append({'path':path.relative_to(project).as_posix(),

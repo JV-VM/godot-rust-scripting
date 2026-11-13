@@ -65,11 +65,12 @@ def main():
             output.parent.mkdir(parents=True,exist_ok=True)
             recover(output)
             architectures=target_presets(project,a.preset,a.os,a.arch)
+            export_env={**os.environ,'GODOT_BIN':a.godot}
             helper=project/'addons/rust_scripting/rust/build_export.py'
             for arch in architectures:
                 command=[sys.executable,str(helper),'--os',a.os,'--arch',arch]
                 if a.debug:command.append('--debug')
-                subprocess.run(command,check=True)
+                subprocess.run(command,check=True,env=export_env)
             output.parent.mkdir(parents=True,exist_ok=True)
             staging=Path(tempfile.mkdtemp(prefix='.rust-export-',dir=output.parent))
             try:
@@ -78,7 +79,7 @@ def main():
                 if a.bundle:name={'linux':'game.x86_64' if a.arch=='x86_64' else 'game.arm64','windows':'game.exe','macos':'game.app','android':'game.apk','ios':'game.ipa'}[a.os]
                 binary=stage/name
                 hook=staging/'hook-result.json'
-                subprocess.run([a.godot,'--headless','--path',str(project),'--export-debug' if a.debug else '--export-release',a.preset,str(binary)],check=True,env={**os.environ,'RUST_EXPORT_STATUS_FILE':str(hook)})
+                subprocess.run([a.godot,'--headless','--path',str(project),'--export-debug' if a.debug else '--export-release',a.preset,str(binary)],check=True,env={**export_env,'RUST_EXPORT_STATUS_FILE':str(hook)})
                 if not hook.is_file() or json.loads(hook.read_text()).get('rust_ready') is not True:
                     raise RuntimeError('Rust export hook missing or failed; enable Rust Scripting and rebuild before exporting')
                 if not binary.exists():raise RuntimeError('Godot returned success without the requested output')

@@ -13,7 +13,8 @@ impl RustObjectScript for Script {
     crate::rust_script_properties!(hits:i64);
     fn process(&mut self,owner:&mut Gd<Object>,_delta:f64) {
         let captured=7_i64;
-        crate::rust_breakpoint!(self;captured);
+        let owner_id=owner.instance_id().to_i64();
+        crate::rust_breakpoint!(self;captured,owner_id);
         self.hits+=captured; // REMOTE_BREAK
         let more=2_i64;
         self.hits+=more;
@@ -49,6 +50,9 @@ var thread_id=1
 var pauses=0
 var lines=[]
 var captured=false
+var self_seen=false
+var expected_owner=0
+var actual_owner=0
 var next_sent=false
 var transcript=[]
 var vars_left=0
@@ -102,9 +106,12 @@ func _process(_delta):
             "stack_frame_vars":vars_left=data[0]
             "stack_frame_var":
                 if data[0]=="captured" and data.has(7):captured=true
+                if data[0]=="owner_id":expected_owner=int(data[3])
+                if data[0]=="self" and data.size()>=4 and data[1]==1 and data[3] is EncodedObjectAsID:
+                    actual_owner=data[3].get_object_id();self_seen=true
                 vars_left-=1
                 if vars_left==0 and not next_sent:
-                    if not captured:fail("Explicit local snapshot missing");return false
+                    if not captured or not self_seen or expected_owner==0 or actual_owner!=expected_owner:fail("Explicit local snapshot or matching native script owner missing");return false
                     next_sent=true;send_command("next")
             "output":
                 if str(data).contains("REMOTE_CLIENT_PASS"):
@@ -137,4 +144,4 @@ def validate(root:Path,project:Path,env:dict):
         if server.returncode or 'REMOTE_DEBUGGER_PASS' not in server_output:raise RuntimeError(server_output)
     finally:
         if server.poll() is None:server.kill();server.communicate()
-    print('Real TCP debugger breakpoint, stack, local snapshot, next/step/out/continue: PASS',flush=True)
+    print('Real TCP debugger breakpoint, stack, native self, local snapshot, next/step/out/continue: PASS',flush=True)

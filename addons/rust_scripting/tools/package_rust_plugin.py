@@ -43,7 +43,7 @@ def ignored(directory: str, names: list[str]) -> set[str]:
 
 def canonicalize_vendor_text(addon: Path) -> None:
     """Release text uses LF regardless of checkout settings; user projects are untouched."""
-    suffixes={'.gd','.cfg','.toml','.rs','.py','.md','.svg','.json','.yaml','.yml','.lock','.template','.example','.txt','.uid'}
+    suffixes={'.gd','.cfg','.toml','.rs','.py','.md','.svg','.json','.yaml','.yml','.lock','.template','.example','.txt','.uid','.patch'}
     for path in addon.rglob('*'):
         if not path.is_file() or (path.suffix not in suffixes and path.name not in {'LICENSE','.gitignore','.gdignore'}):continue
         data=path.read_bytes();data.decode('utf-8')
@@ -79,7 +79,11 @@ def write_zip(source: Path, destination: Path, *, include_root_installer: bool) 
 
 def validate_package(addon: Path) -> None:
     required = (
-        "native_debugger.gd", "tools/native_debugger.py", "tools/lldb_session.py", "tools/fetch_native_debugger.py", "rust/sync_libraries.py", "rust/script_inputs.py",
+        "tools/engine_profiles.py", "tools/custom_engine.py", "rust/src/native_profile.rs",
+        "tests/native_profile_smoke.py", "tests/test_custom_engine.py", "tests/test_engine_profiles.py", "tests/test_custom_export_guard.py", "docs/CUSTOM_ENGINE_PROFILE.md",
+        "engine/4.7.2-contracts-v1/manifest.json", "engine/4.7.2-contracts-v1/script-contracts.patch",
+        "native_debugger.gd", "tools/native_debugger.py", "tools/lldb_session.py", "tools/fetch_native_debugger.py", "rust/sync_libraries.py", "rust/script_inputs.py", "rust/binary_sources.py",
+        "tests/debug_instance_smoke.py", "tests/embedded_binary_smoke.py", "tests/embedded_editor_smoke.py", "tests/test_binary_sources.py",
         "tests/iteration_smoke.py", "tests/workload_campaign.py", "docs/ITERATION_AND_DEBUGGING.md",
         "plugin.cfg",
         "docs/AUTHORING_API.md",

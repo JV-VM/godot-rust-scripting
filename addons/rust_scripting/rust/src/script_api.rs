@@ -151,28 +151,8 @@ pub(crate) fn invoke_static(
     method: StringName,
     arguments: VarArray,
 ) -> Variant {
-    let result = catch_unwind(AssertUnwindSafe(|| -> Result<Variant, GString> {
-        if !source.is_valid() {
-            return Err("Invalid Rust script".into());
-        }
-        let behavior = source
-            .compiled_behavior()
-            .ok_or_else(|| GString::from("Build Rust first"))?;
-        if Engine::singleton().is_editor_hint() && !behavior.is_editor_tool() {
-            return Err("Non-tool Rust statics cannot execute in the editor".into());
-        }
-        let name = method.to_string();
-        let declaration = behavior
-            .static_methods()
-            .into_iter()
-            .find(|item| item.name == name)
-            .ok_or_else(|| GString::from("Undeclared Rust static method"))?;
-        let input = arguments.iter_shared().collect::<Vec<_>>();
-        let args = self::arguments(behavior.as_ref(), &declaration, &input)?;
-        let refs = args.iter().collect::<Vec<_>>();
-        behavior
-            .call_static(&name, &refs)
-            .ok_or_else(|| GString::from("Rust static method returned no result"))
+    let result = catch_unwind(AssertUnwindSafe(|| {
+        checked_static(source, method, arguments)
     }));
     match result {
         Ok(Ok(value)) => value,
@@ -188,6 +168,77 @@ pub(crate) fn invoke_static(
             Variant::nil()
         }
     }
+}
+
+fn checked_static(
+    source: &RustScript,
+    method: StringName,
+    arguments: VarArray,
+) -> Result<Variant, GString> {
+    if !source.is_valid() {
+        return Err("Invalid Rust script".into());
+    }
+    let behavior = source
+        .compiled_behavior()
+        .ok_or_else(|| GString::from("Build Rust first"))?;
+    if Engine::singleton().is_editor_hint() && !behavior.is_editor_tool() {
+        return Err("Non-tool Rust statics cannot execute in the editor".into());
+    }
+    let name = method.to_string();
+    let declaration = behavior
+        .static_methods()
+        .into_iter()
+        .find(|item| item.name == name)
+        .ok_or_else(|| GString::from("Undeclared Rust static method"))?;
+    let input = arguments.iter_shared().collect::<Vec<_>>();
+    let args = self::arguments(behavior.as_ref(), &declaration, &input)?;
+    let refs = args.iter().collect::<Vec<_>>();
+    behavior
+        .call_static(&name, &refs)
+        .ok_or_else(|| GString::from("Rust static method returned no result"))
+}
+
+/// Ordinary extension-class bridge consumed only by the optional engine ABI.
+/// The engine declares success/error separately from a legitimate nil result.
+pub(crate) fn native_static_bridge(
+    source: &RustScript,
+    method: StringName,
+    arguments: VarArray,
+) -> godot::builtin::VarDictionary {
+    let mut result = godot::builtin::VarDictionary::new();
+    result.set("error", 1_i64);
+    if !crate::native_profile::statics() || !godot::init::is_main_thread() {
+        return result;
+    }
+    let value = catch_unwind(AssertUnwindSafe(|| {
+        if method == StringName::from("new") {
+            let value = instantiate(source.to_gd(), arguments);
+            if value.is_nil() {
+                Err(GString::from("Rust construction failed"))
+            } else {
+                Ok(value)
+            }
+        } else {
+            checked_static(source, method, arguments)
+        }
+    }));
+    match value {
+        Ok(Ok(value)) => {
+            result.set("error", 0_i64);
+            result.set("value", &value);
+        }
+        Ok(Err(error)) => {
+            result.set("error", 2_i64);
+            godot_error!("Rust static call: {}", error);
+        }
+        Err(error) => {
+            godot_error!(
+                "Rust static call panicked: {}",
+                crate::debug::panic_text(error.as_ref())
+            );
+        }
+    }
+    result
 }
 
 pub(crate) fn get_static_method_list(source: &RustScript) -> Array<AnyDictionary> {

@@ -1,6 +1,8 @@
 # Rust Scripting for Godot
 
-A release-candidate Rust script language add-on for Godot 4.7. Qualification is defined per OS/architecture by explicit source-bound test gates; it does not imply full GDScript parity or support for every platform. Attach `.rs` files to nodes, edit them in Godot, build them with Cargo, and run their compiled callbacks through a GDExtension. The editor plugin supplies a Rust dock, diagnostics, formatting, syntax highlighting, and rust-analyzer actions.
+A development Rust script language add-on for Godot 4.7. Qualification is defined per OS/architecture by explicit source-bound test gates; it does not imply full GDScript parity or support for every platform. Attach `.rs` files to nodes, edit them in Godot, build them with Cargo, and run their compiled callbacks through a GDExtension. The editor plugin supplies a Rust dock, diagnostics, formatting, syntax highlighting, and rust-analyzer actions.
+
+**Current source: 0.1.12-dev.2.** This development revision implements native debugger instance identity and binary/text embedded author workflows, with focused native probes. It is not a stable release or complete parity: 29 mandatory contracts remain blocked and one remains partial. See [current implementation and proof boundaries](docs/CONTRACT_COMPLETION.md). Source-bound qualification is required before distributing a release.
 
 The release has two source-only archives. Use `-install.zip` for the Python installer; it contains `install_rust_scripting.py` and `addons/rust_scripting/`. Use `-godot.zip` for Godot's AssetLib install dialog; it contains only `addons/rust_scripting/` and adds no file at the project root. The Python installer builds and stages the native library before the editor opens, leaving the GDExtension descriptor inactive until the editor plugin starts. With the Godot ZIP, enabling the plugin starts the first build and restarts the editor when the library is ready. Neither archive contains native binaries.
 
@@ -114,3 +116,5 @@ Use [F09–F10 release acceptance](docs/RELEASE_ACCEPTANCE.md) for native deskto
 Development additions and precise limits are described in [language contracts, embedded sources and native export](docs/CONTRACT_COMPLETION.md). These changes require their own candidate qualification; published rc.2 evidence does not approve them.
 
 Current delivery focuses on [remaining script contracts and individual proofs](docs/CONTRACT_FOCUS.md). Export and physical Android implementation are complete for qualified baseline 9cb3ebb; iOS is outside the delivery scope.
+
+An optional, separately identified [modified-engine development profile](docs/CUSTOM_ENGINE_PROFILE.md) enables native defaults and static syntax. It is not a qualified replacement for the official profile; custom-profile exports are blocked pending matching templates.

@@ -6,15 +6,19 @@ import unittest
 import subprocess,tempfile,zipfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from release_readiness import evaluate
+from engine_profiles import godot_version,engine_spec
 POLICY=json.loads((Path(__file__).resolve().parents[1]/'ci/release-policy.json').read_text())
 SHA='a'*40;ARCHIVE='b'*64
 class Readiness(unittest.TestCase):
     def report(self,name):
         spec=POLICY['profiles'][name]
-        return {'status':'pass','source_sha':SHA,'archive_sha256':ARCHIVE,'godot':POLICY['godot'],'rust':'rustc 1.99.1 pinned','target':{'os':spec['os'],'arch':spec['arch']},'execution':{'native':True,'physical':True,'model':'device','os_version':'15','os':spec['os'],'arch':spec['arch']},'checks':{key:True for key in spec['required']},'artifacts':[{'sha256':'c'*64,'bytes':1}]}
+        return {'status':'pass','source_sha':SHA,'archive_sha256':ARCHIVE,'godot':godot_version(POLICY,name),'rust':'rustc 1.99.1 pinned','target':{'os':spec['os'],'arch':spec['arch']},'execution':{'native':True,'physical':True,'model':'device','os_version':'15','os':spec['os'],'arch':spec['arch']},'checks':{key:True for key in spec['required']},'artifacts':[{'sha256':'c'*64,'bytes':1}]}
     def test_candidate_requires_target_execution_and_every_check(self):
         for name in POLICY['profiles']:
             reports={name:self.report(name)}
+            optional=engine_spec(POLICY,name)
+            if optional:
+                reports[name].update(engine_evidence_verified=True,provenance={'engine_profile':optional['id'],'engine_source_commit':optional['source_commit'],'engine_patch_sha256':optional['patch_sha256'],'engine_sha256':'d'*64})
             self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,{},[],[name])['status'],'ready')
             for check in POLICY['profiles'][name]['required']:
                 copy=deepcopy(reports);copy[name]['checks'].pop(check)

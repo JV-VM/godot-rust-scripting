@@ -856,7 +856,7 @@
       "id": "AudioEffectInstance._process",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -1509,7 +1509,7 @@
       "id": "AudioStreamPlayback._mix",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -1676,7 +1676,7 @@
       "id": "AudioStreamPlaybackResampled._mix_resampled",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -14271,7 +14271,7 @@
       "id": "MovieWriter._write_frame",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -14707,7 +14707,7 @@
       "id": "MultiplayerPeerExtension._get_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -14752,7 +14752,7 @@
       "id": "MultiplayerPeerExtension._put_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16147,7 +16147,7 @@
       "id": "OpenXRExtensionWrapper._set_system_properties_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16189,7 +16189,7 @@
       "id": "OpenXRExtensionWrapper._set_instance_create_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16239,7 +16239,7 @@
       "id": "OpenXRExtensionWrapper._set_session_create_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16281,7 +16281,7 @@
       "id": "OpenXRExtensionWrapper._set_swapchain_create_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16323,7 +16323,7 @@
       "id": "OpenXRExtensionWrapper._set_hand_joint_locations_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16370,7 +16370,7 @@
       "id": "OpenXRExtensionWrapper._set_projection_views_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16417,7 +16417,7 @@
       "id": "OpenXRExtensionWrapper._set_frame_wait_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16459,7 +16459,7 @@
       "id": "OpenXRExtensionWrapper._set_frame_end_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16501,7 +16501,7 @@
       "id": "OpenXRExtensionWrapper._set_projection_layer_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16543,7 +16543,7 @@
       "id": "OpenXRExtensionWrapper._set_view_locate_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16585,7 +16585,7 @@
       "id": "OpenXRExtensionWrapper._set_reference_space_create_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16671,7 +16671,7 @@
       "id": "OpenXRExtensionWrapper._set_view_configuration_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -17589,7 +17589,7 @@
       "id": "OpenXRExtensionWrapper._on_event_polled",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -17630,7 +17630,7 @@
       "id": "OpenXRExtensionWrapper._set_viewport_composition_layer_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -17750,7 +17750,7 @@
       "id": "OpenXRExtensionWrapper._on_viewport_composition_layer_destroyed",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -17788,7 +17788,7 @@
       "id": "OpenXRExtensionWrapper._set_android_surface_swapchain_create_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -18069,7 +18069,7 @@
       "id": "PacketPeerExtension._get_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -18114,7 +18114,7 @@
       "id": "PacketPeerExtension._put_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -22021,7 +22021,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._intersect_ray",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22087,7 +22087,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._intersect_point",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22156,7 +22156,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._intersect_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22233,7 +22233,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._cast_motion",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22308,7 +22308,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._collide_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22388,7 +22388,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._rest_info",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22459,7 +22459,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._intersect_ray",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22533,7 +22533,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._intersect_point",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22597,7 +22597,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._intersect_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22674,7 +22674,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._cast_motion",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22753,7 +22753,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._collide_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22833,7 +22833,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._rest_info",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -23438,7 +23438,7 @@
       "id": "PhysicsServer2DExtension._shape_collide",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -27559,7 +27559,7 @@
       "id": "PhysicsServer2DExtension._body_collide_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -27713,7 +27713,7 @@
       "id": "PhysicsServer2DExtension._body_test_motion",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -33535,7 +33535,7 @@
       "id": "PhysicsServer3DExtension._body_test_motion",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -41961,7 +41961,7 @@
       "id": "ScriptLanguageExtension._debug_get_stack_level_instance",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Godot expects the engine ScriptInstance pointer, not extension userdata or an Object ID. create_script_instance returns that opaque pointer at creation, but the plugin has no lifetime-safe, generation-specific registry connecting it to debugger frames. Keep null until detach, replacement and freed-owner cases are implemented and tested.",
+      "note": "Exact SDK ScriptInstance pointer is associated with weak main-thread state and an owned serial/revision frame stamp. Detach, replacement, refresh, freed/queued owners and invalid levels resolve to null; actual self consumption is tested through the Godot TCP debugger.",
       "requirement": "mandatory_protocol",
       "rust_api": "debug_get_stack_level_instance_rawptr",
       "signature": {
@@ -41984,11 +41984,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "blocked",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/debug_instance_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._debug_get_stack_level_instance",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/debug_instance_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42981,7 +42985,7 @@
       "id": "StreamPeerExtension._get_data",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -43031,7 +43035,7 @@
       "id": "StreamPeerExtension._get_partial_data",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -43081,7 +43085,7 @@
       "id": "StreamPeerExtension._put_data",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -43131,7 +43135,7 @@
       "id": "StreamPeerExtension._put_partial_data",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -44429,7 +44433,7 @@
       "id": "TextServerExtension._font_set_data_ptr",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -52539,7 +52543,7 @@
       "id": "TextServerExtension._shaped_text_get_glyphs",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -52580,7 +52584,7 @@
       "id": "TextServerExtension._shaped_text_sort_logical",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -52992,7 +52996,7 @@
       "id": "TextServerExtension._shaped_text_get_ellipsis_glyphs",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -53560,7 +53564,7 @@
       "id": "TextServerExtension._shaped_text_get_carets",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -57495,7 +57499,7 @@
       "id": "WebRTCDataChannelExtension._get_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -57540,7 +57544,7 @@
       "id": "WebRTCDataChannelExtension._put_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -60677,18 +60681,22 @@
       "id": "feature.embedded-rust-scripts",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F03",
-      "note": "Native built-in Rust sources persist in tscn/tres, compile into keyed factories, and survive binary save/reload and relocated resources. Fresh source discovery from binary-only scn/res inputs is not implemented; the gate remains blocked for that broader contract.",
+      "note": "Built-in Rust sources persist in text/binary containers, are discovered in fresh binary-only installations by bounded non-executing readers, and compile into keyed/source factories. Embedded author buffers have original-source LSP mapping, completion/diagnostics/navigation/refactors, undo and native scene saving. Binary decoding is limited to pinned formats 3\u20136 and 64 MiB; native changes still require a new process.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "partial",
+      "status": "implemented",
       "tests": [
-        "tests/language_contract_smoke.py"
+        "tests/language_contract_smoke.py",
+        "tests/embedded_binary_smoke.py",
+        "tests/embedded_editor_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.feature.embedded-rust-scripts",
         "existing_probes": [
-          "tests/language_contract_smoke.py"
+          "tests/language_contract_smoke.py",
+          "tests/embedded_binary_smoke.py",
+          "tests/embedded_editor_smoke.py"
         ],
         "phase": "F03",
         "steps": [

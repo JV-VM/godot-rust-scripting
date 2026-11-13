@@ -25,26 +25,81 @@ fn main() {
     let mut files = Vec::new();
     visit(&root, &root, &mut files);
     files.sort();
+    // Binary extraction is a bounded parser, not ResourceLoader: no user code or
+    // scene is instantiated by the build. The helper batches the binary inputs.
+    let binary_files: Vec<_> = files
+        .iter()
+        .filter(|p| p.extension().is_some_and(|e| e == "scn" || e == "res"))
+        .collect();
+    let binary_sources: BTreeMap<String, Vec<(String, String)>> = if binary_files.is_empty() {
+        BTreeMap::new()
+    } else {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let python = env::var("RUST_SCRIPT_PYTHON").unwrap_or_else(|_| {
+            if cfg!(windows) {
+                "python".into()
+            } else {
+                "python3".into()
+            }
+        });
+        let mut child = Command::new(python)
+            .arg(crate_dir.join("binary_sources.py"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("Python binary source reader");
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(&serde_json::to_vec(&binary_files).unwrap())
+            .unwrap();
+        let result = child
+            .wait_with_output()
+            .expect("Binary source reader completion");
+        assert!(
+            result.status.success(),
+            "Binary Rust discovery failed: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        serde_json::from_slice(&result.stdout).expect("Binary Rust discovery result")
+    };
+    println!("cargo:rerun-if-env-changed=RUST_SCRIPT_PYTHON");
+    println!(
+        "cargo:rerun-if-changed={}",
+        crate_dir.join("binary_sources.py").display()
+    );
     let mut units = Vec::new();
     let mut embedded_sources = BTreeMap::new();
+    let mut embedded_texts = BTreeMap::new();
     for file in files {
         let relative = file
             .strip_prefix(&root)
             .unwrap()
             .to_string_lossy()
             .replace('\\', "/");
-        let source = fs::read_to_string(&file).expect("Readable Rust script/resource");
         if file.extension().is_some_and(|e| e == "rs") {
+            let source = fs::read_to_string(&file).expect("Readable Rust script");
             units.push((file, relative, source));
         } else {
-            for (id, source) in
-                embedded::sources(&source).unwrap_or_else(|e| panic!("{relative}: {e}"))
-            {
+            let sources = if file.extension().is_some_and(|e| e == "scn" || e == "res") {
+                binary_sources
+                    .get(&file.to_string_lossy().into_owned())
+                    .expect("Binary source result entry")
+                    .clone()
+            } else {
+                let text = fs::read_to_string(&file).expect("Readable Godot text resource");
+                embedded::sources(&text).unwrap_or_else(|e| panic!("{relative}: {e}"))
+            };
+            for (id, source) in sources {
                 let key = if id.is_empty() {
                     relative.clone()
                 } else {
                     format!("{relative}::{id}")
                 };
+                embedded_texts.insert(format!("res://{key}"), source.clone());
                 embedded_sources
                     .entry(source.clone())
                     .or_insert_with(|| key.clone());
@@ -139,6 +194,12 @@ fn main() {
     write_if_changed(&module_path, &generated);
     let map_path = crate_dir.join("script_map.json");
     write_if_changed(&map_path, &serde_json::to_string_pretty(&mapping).unwrap());
+    let embedded_index = root.join(".godot/rust_scripting/embedded_sources.json");
+    fs::create_dir_all(embedded_index.parent().unwrap()).expect("Embedded source index directory");
+    write_if_changed(
+        &embedded_index,
+        &serde_json::to_string_pretty(&embedded_texts).unwrap(),
+    );
     let invalid_path = crate_dir.join("invalid_scripts.json");
     write_if_changed(
         &invalid_path,
@@ -306,6 +367,13 @@ fn visit(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) {
                 continue;
             }
             visit(root, &path, files);
+        } else if kind.is_file() && path.extension().is_some_and(|e| e == "scn" || e == "res") {
+            // The content inventory excludes non-Rust binary changes from Cargo
+            // rebuilds; direct Cargo still watches resources for correctness.
+            if env::var_os("RUST_SCRIPT_INPUTS").is_none() {
+                println!("cargo:rerun-if-changed={}", path.display());
+            }
+            files.push(path);
         } else if kind.is_file() && path.extension().is_some_and(|e| e == "tscn" || e == "tres") {
             let rust_source =
                 fs::read_to_string(&path).is_ok_and(|s| s.contains("type=\"RustScript\""));

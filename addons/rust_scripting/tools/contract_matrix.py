@@ -19,7 +19,6 @@ PROTOCOL = {
     'ResourceFormatSaver': ('rust/src/format.rs', 'IResourceFormatSaver'),
     'EditorPlugin': ('plugin.gd', None),
 }
-NO_BEHAVIOR = {'debug_get_stack_level_instance_rawptr'}
 ALIASES = {'_init': 'init_ext', '_debug_get_stack_level_instance': 'debug_get_stack_level_instance_rawptr',
            '_profiling_get_accumulated_data': 'profiling_get_accumulated_data_rawptr',
            '_profiling_get_frame_data': 'profiling_get_frame_data_rawptr',
@@ -85,8 +84,8 @@ def generate():
                 if (name if role[0].endswith('.gd') else rust) in implemented:
                     row.update(status='implemented',source=role[0],rust_api=rust,
                                note='Source implementation exists; this inventory does not infer semantic validation from function presence.')
-                if rust in NO_BEHAVIOR:
-                    row.update(status='blocked',note='Godot expects the engine ScriptInstance pointer, not extension userdata or an Object ID. create_script_instance returns that opaque pointer at creation, but the plugin has no lifetime-safe, generation-specific registry connecting it to debugger frames. Keep null until detach, replacement and freed-owner cases are implemented and tested.')
+                if rust == 'debug_get_stack_level_instance_rawptr':
+                    row.update(tests=['tests/debug_instance_smoke.py'],note='Exact SDK ScriptInstance pointer is associated with weak main-thread state and an owned serial/revision frame stamp. Detach, replacement, refresh, freed/queued owners and invalid levels resolve to null; actual self consumption is tested through the Godot TCP debugger.')
                 if cls['name']=='ScriptLanguageExtension' and rust in {'init_ext','add_global_constant','add_named_global_constant','remove_named_global_constant','thread_enter','thread_exit','profiling_set_save_native_calls','debug_get_globals','get_public_functions','get_public_constants','get_public_annotations'}:
                     row.update(tests=['tests/language_contract_smoke.py'],note='Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.')
             if (cls['name'],name) in TYPED:
@@ -96,7 +95,7 @@ def generate():
             if not role and (cls['name'],name) not in TYPED:
                 types=[a['type'] for a in method.get('arguments',[])]+[method.get('return_value',{}).get('type','void')]
                 if any('*' in kind for kind in types):
-                    row.update(status='blocked',note='Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.')
+                    row.update(status='blocked',note='Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.')
                 else:
                     row.update(status='implemented',source='rust/src/native_virtuals.rs',rust_api='#[virtual_method]',note='Generic typed declaration validates the pinned native signature/base and uses existing guarded Variant dispatch. Actual native delivery, threading and instantiability must be qualified per class; this is not blanket callback validation.')
                 if (cls['name'],name) in [('Control','_get_tooltip'),('Resource','_reset_state'),('AnimationNode','_process')]:row['tests']=['tests/native_runtime_smoke.py']
@@ -115,7 +114,7 @@ def generate():
     features=[
       ('native-default-arguments','blocked','F03','Godot 4.7 MethodInfo ABI limitation; dictionary metadata + dispatch fallback is not native default metadata parity.'),
       ('automatic-static-syntax','blocked','F03','ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract.'),
-      ('embedded-rust-scripts','partial','F03','Native built-in Rust sources persist in tscn/tres, compile into keyed factories, and survive binary save/reload and relocated resources. Fresh source discovery from binary-only scn/res inputs is not implemented; the gate remains blocked for that broader contract.'),
+      ('embedded-rust-scripts','implemented','F03','Built-in Rust sources persist in text/binary containers, are discovered in fresh binary-only installations by bounded non-executing readers, and compile into keyed/source factories. Embedded author buffers have original-source LSP mapping, completion/diagnostics/navigation/refactors, undo and native scene saving. Binary decoding is limited to pinned formats 3–6 and 64 MiB; native changes still require a new process.'),
       ('native-debug-locals','implemented','F07','Linux/GDB stacks, scopes, structs/enums/containers and workers use iteration_smoke. Owned LLDB DAP adds Windows/macOS source breakpoints, locals, read-only field reads, worker selection and dock/shutdown probes. Every backend requires source-bound native evidence; snapshots remain fallback.'),
       ('thread-group-dispatch','blocked','F04','Attached behavior is main-thread-bound; keep rejection until binding/lifetime guarantees permit a safe design.'),
       ('background-script-materialization','blocked','F05','Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked.'),
@@ -153,7 +152,7 @@ def generate():
             row.update(source='rust_editor_actions.gd',tests=['tests/editor_actions_smoke.py'])
             row['verification_plan']['existing_probes']=row['tests']
     probes={'windows-macos-qualification':['tests/desktop_campaign.py','tests/native_dap_smoke.py','tests/guarded_export_smoke.py'],'native-debug-locals':['tests/iteration_smoke.py','tests/native_dap_smoke.py'],'typed-authoring':['tests/authoring_smoke.py'],'signal-handler-generation':['tests/persistence_editor_smoke.py'],'uid-resource-moves':['tests/persistence_editor_smoke.py'],'inert-editor-storage':['tests/persistence_editor_smoke.py'],'async-source-handoff':['tests/persistence_smoke.py'],'cyclic-resource-persistence':['tests/persistence_smoke.py'],'signal-futures':['tests/native_runtime_smoke.py']}
-    probes.update({'embedded-rust-scripts':['tests/language_contract_smoke.py'],'resource-operation-edits':['tests/resource_edits_smoke.py'],'native-export-platform':['tests/native_export_smoke.py']})
+    probes.update({'embedded-rust-scripts':['tests/language_contract_smoke.py','tests/embedded_binary_smoke.py','tests/embedded_editor_smoke.py'],'resource-operation-edits':['tests/resource_edits_smoke.py'],'native-export-platform':['tests/native_export_smoke.py']})
     for row in rows:
         feature=row['id'].removeprefix('feature.')
         if feature in probes:

@@ -119,6 +119,7 @@ var _editor_build_button: Button
 var _rollback_ready := false
 var _annotations: Dictionary = {}
 var _annotations_revision := 0
+var _embedded_annotation_sources: Variant
 var _marked_edit: CodeEdit
 var _marked_gutter := -1
 var _rendered_markers := ""
@@ -1172,6 +1173,7 @@ func _apply_result(result: Dictionary, signature: String) -> bool:
 	var first_error := ""
 	_clear_markers()
 	_annotations.clear()
+	_embedded_annotation_sources = null
 	_annotations_revision += 1
 	_diagnostics.clear()
 	for line in String(result.output).split("\n", false):
@@ -1196,6 +1198,7 @@ func _apply_result(result: Dictionary, signature: String) -> bool:
 	var sources_changed := signature != _current_signature(true)
 	if sources_changed:
 		_annotations.clear()
+		_embedded_annotation_sources = null
 		_queue_build()
 	_refresh_current_markers()
 	var invalid_path := RUST_ROOT.path_join("invalid_scripts.json")
@@ -1273,18 +1276,47 @@ func _add_diagnostic(diagnostic: Dictionary, level: String) -> void:
 	if level == "error":
 		_diagnostics.set_item_custom_fg_color(index, Color(1.0, 0.45, 0.4))
 	var path := String(location.path)
-	if path.ends_with(".rs") and location.line > 0 and FileAccess.file_exists(path):
+	if location.line > 0:
 		if not _annotations.has(path):
-			_annotations[path] = {"source": FileAccess.get_file_as_string(path), "items": []}
-		var entry: Dictionary = _annotations[path]
-		var items: Array = entry.items
-		items.append({"line": location.line, "level": level, "dock_index": index})
+			var source: Variant
+			if path.ends_with(".rs") and FileAccess.file_exists(path):
+				source = FileAccess.get_file_as_string(path)
+			else:
+				if _embedded_annotation_sources == null:
+					var file := FileAccess.open("res://.godot/rust_scripting/embedded_sources.json",FileAccess.READ)
+					var parsed = JSON.parse_string(file.get_as_text()) if file != null and file.get_length() <= 32 * 1024 * 1024 else null
+					_embedded_annotation_sources = parsed if parsed is Dictionary else {}
+				source = _embedded_annotation_sources.get(path)
+			if source is String:
+				_annotations[path] = {"source":source,"items":[]}
+		if _annotations.has(path):
+			var items: Array = _annotations[path].items
+			items.append({"line":location.line,"level":level,"dock_index":index})
 
 
 func _on_editor_script_changed(_script: Script) -> void:
 	call_deferred("_refresh_current_markers")
 	call_deferred("_refresh_analyzer")
 	call_deferred("_refresh_rust_script_editor_icons")
+
+
+func _is_rust_source(script: Script) -> bool:
+	return script != null and script.is_class("RustScript")
+
+
+func _load_rust_script(path: String) -> Script:
+	if not preload("res://addons/rust_scripting/rust_workspace_edit.gd").safe_target(path):
+		return null
+	var container := path.get_slice("::",0)
+	if not FileAccess.file_exists(container):
+		return null
+	# Native subresource paths address the resource cache. Load and retain the
+	# owning container before resolving a closed embedded script's identity.
+	var resource = load(container)
+	if container != path and not ResourceLoader.has_cached(path):
+		return null
+	var script = resource if container == path else load(path)
+	return script as Script if script is Script and _is_rust_source(script) else null
 
 
 func _find_rust_language() -> Object:
@@ -1313,7 +1345,7 @@ func _refresh_analyzer_completion() -> void:
 	var script_editor := get_editor_interface().get_script_editor()
 	var script := script_editor.get_current_script()
 	var editor := script_editor.get_current_editor()
-	if script == null or not String(script.resource_path).ends_with(".rs") or editor == null:
+	if not _is_rust_source(script) or editor == null:
 		return
 	var code_edit := editor.get_base_editor() as CodeEdit
 	if code_edit == null or not code_edit.has_focus():
@@ -1337,7 +1369,7 @@ func _refresh_analyzer() -> void:
 	var editor := script_editor.get_current_editor()
 	var code_edit: CodeEdit = editor.get_base_editor() as CodeEdit if editor != null else null
 	var path := String(script.resource_path) if script != null else ""
-	if not path.ends_with(".rs") or code_edit == null:
+	if not _is_rust_source(script) or code_edit == null:
 		_clear_analyzer_marks()
 		_restore_highlighter()
 		_analyzer_diagnostics.clear()
@@ -1472,7 +1504,7 @@ func _rust_cursor_context() -> Dictionary:
 	var script := script_editor.get_current_script()
 	var editor := script_editor.get_current_editor()
 	var code_edit: CodeEdit = editor.get_base_editor() as CodeEdit if editor != null else null
-	if script == null or not String(script.resource_path).ends_with(".rs") or code_edit == null or _analyzer_language == null:
+	if not _is_rust_source(script) or code_edit == null or _analyzer_language == null:
 		_set_status("Open a Rust script to use rust-analyzer.")
 		return {}
 	var lines := code_edit.text.split("\n")
@@ -1549,7 +1581,7 @@ func _show_edit_preview() -> void:
 			preview.append("%s: %s%s" % [String(item.kind).capitalize(),String(item.get("old_path",""))+" → " if item.has("old_path") else "",item.path])
 		else:
 			preview.append("%s:%d:%d → %s" % [item.path, int(item.line) + 1, int(item.column) + 1, item.new_text])
-	_rename_preview.dialog_text = "%s: %d edit(s) in original .rs files:\n\n%s" % [_pending_action_label, _pending_rename.size(), "\n".join(preview.slice(0, 20))]
+	_rename_preview.dialog_text = "%s: %d edit(s) in original Rust sources:\n\n%s" % [_pending_action_label, _pending_rename.size(), "\n".join(preview.slice(0, 20))]
 	if resource_operations:
 		_rename_preview.dialog_text += "\n\nThis operation creates/moves/deletes files and writes text to disk immediately, with one guarded undo action. Save All first."
 	_rename_preview.popup_centered()
@@ -1688,7 +1720,7 @@ func _open_diagnostic(index: int) -> void:
 	var path := String(location.get("path", ""))
 	if not path.begins_with("res://"):
 		return
-	var script = load(path)
+	var script := _load_rust_script(path)
 	if script is Script:
 		get_editor_interface().edit_script(script, maxi(0, location.line - 1), maxi(0, location.column - 1))
 
@@ -1942,7 +1974,7 @@ func _collect_sources(folder: String, pieces: PackedStringArray, seen: Dictionar
 
 
 func _is_rust_build_input(file_name: String) -> bool:
-	return file_name.ends_with(".rs") or file_name.ends_with(".tscn") or file_name.ends_with(".tres") or file_name == "Cargo.toml"
+	return file_name.ends_with(".rs") or file_name.get_extension() in ["tscn", "tres", "scn", "res"] or file_name == "Cargo.toml"
 
 func _source_hash(path: String, force_hash: bool) -> String:
 	var cached: Dictionary = _source_fingerprints.get(path, {})

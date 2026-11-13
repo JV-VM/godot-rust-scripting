@@ -422,6 +422,7 @@ fn tick(delta: f64, physics: bool) {
                     line,
                     locals: vec![("delta".into(), delta.to_variant())],
                     members,
+                    owner: shared.stamp(),
                 };
                 let guard = debug::FrameGuard::enter(frame);
                 if debug::has_breakpoint(&entry.path, line) {

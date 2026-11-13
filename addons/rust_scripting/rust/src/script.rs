@@ -258,6 +258,9 @@ impl RustScript {
         let process_line = instance.lines.get("process").copied().unwrap_or(0);
         let physics_line = instance.lines.get("physics_process").copied().unwrap_or(0);
         let result = unsafe { create_script_instance(instance, for_object.clone()) };
+        // The factory moved this exact State into RustScriptInstance; its Drop
+        // detaches before Godot releases the opaque native instance.
+        unsafe { shared_for_live_owner.set_native_instance(result) };
         // Godot does not send _ready again when a script is attached to a node
         // that is already in the tree. Register it here as well as in _ready.
         if can_execute {
@@ -293,6 +296,14 @@ impl RustScript {
 
 #[godot_api]
 impl RustScript {
+    #[func]
+    fn _script_call_static(
+        &self,
+        method: StringName,
+        arguments: godot::builtin::VarArray,
+    ) -> VarDictionary {
+        crate::script_api::native_static_bridge(self, method, arguments)
+    }
     #[func]
     fn get_embedded_source(&self) -> GString {
         self.source_code.clone()
@@ -550,8 +561,14 @@ impl IScriptExtension for RustScript {
                 .any(|item| item.name == method.to_string())
         })
     }
-    fn has_static_method(&self, _method: StringName) -> bool {
-        false
+    fn has_static_method(&self, method: StringName) -> bool {
+        crate::native_profile::statics()
+            && self.compiled_behavior().is_some_and(|behavior| {
+                behavior
+                    .static_methods()
+                    .iter()
+                    .any(|item| item.name == method.to_string())
+            })
     }
     fn get_method_info(&self, method: StringName) -> AnyDictionary {
         self.get_script_method_list()
@@ -642,6 +659,15 @@ impl IScriptExtension for RustScript {
         );
         if let Some(behavior) = self.compiled_behavior() {
             result.push(describe_method(behavior.as_ref(), &behavior.constructor()));
+            if crate::native_profile::statics() {
+                for method in behavior.static_methods() {
+                    let mut info = describe_method(behavior.as_ref(), &method)
+                        .try_cast_var_dictionary()
+                        .expect("static method dictionary");
+                    info.set("flags", MethodFlags::STATIC.ord() as i64);
+                    result.push(info.upcast_any_dictionary());
+                }
+            }
             for method in behavior.methods() {
                 if specific.iter().any(|kind| kind.name() == method.name) {
                     continue;
@@ -1248,6 +1274,7 @@ impl RustScriptInstance {
             line,
             locals,
             members,
+            owner: this.behavior.stamp(),
         });
         if debug::has_breakpoint(&path, line) {
             debug::break_now();
@@ -1285,6 +1312,7 @@ impl RustScriptInstance {
                         .map(|(info, value)| (info.property_name.to_string(), (*value).clone()))
                         .collect(),
                     members: debug::members(lease.get_mut()),
+                    owner: shared.stamp(),
                 });
                 if debug::has_breakpoint(&this.script.get_path().to_string(), line) {
                     debug::break_now();
@@ -1820,6 +1848,9 @@ impl ScriptInstance for RustScriptInstance {
             let mut result = PropertyInfo::new_var::<Variant>("");
             result.usage = PropertyUsageFlags::NONE;
             constructor_info.return_type = result;
+            if crate::native_profile::defaults() && !constructor.arguments.is_empty() {
+                constructor_info.default_arguments = behavior.method_default_arguments("_init");
+            }
             methods.push(constructor_info);
             for (index, method) in behavior.methods().iter().enumerate() {
                 if self
@@ -1855,10 +1886,11 @@ impl ScriptInstance for RustScriptInstance {
                     info.variant_type = behavior.method_return_type(method.name);
                     info
                 });
-                // Godot 4.7 MethodInfo(GDExtensionMethodInfo) interprets the pointer
-                // array as inline Variants. Keep instance defaults empty to avoid
-                // a native crash; resource dictionaries and call_other retain them.
-                // https://github.com/godotengine/godot/blob/4.7-stable/core/object/method_info.h
+                // The official 4.7.2 ABI misreads this pointer array. Only the
+                // separately negotiated engine fix may publish native defaults.
+                if crate::native_profile::defaults() && !method.arguments.is_empty() {
+                    info.default_arguments = behavior.method_default_arguments(method.name);
+                }
 
                 methods.push(info);
             }

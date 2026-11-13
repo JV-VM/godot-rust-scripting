@@ -61,7 +61,11 @@
     "stable-readiness",
     "android-prepared",
     "workspace-transactions",
-    "contract-evidence"
+    "contract-evidence",
+    "binary-source-reader",
+    "custom-engine-builder",
+    "engine-profile-evidence",
+    "custom-export-guard"
   ],
   "editor_action_displays": [
     "headless",
@@ -242,6 +246,71 @@
         "native-dialog-failure",
         "native-failure-preserves-bundle",
         "exported-runtime"
+      ]
+    },
+    "embedded-binary": {
+      "checks": [
+        "binary-only-first-build",
+        "binary-scene-callback",
+        "binary-root-resource",
+        "compressed-binary-discovery",
+        "uncompressed-binary-discovery",
+        "author-files-unchanged",
+        "no-change-build",
+        "corrupt-input-preserves-native"
+      ]
+    },
+    "embedded-editor": {
+      "checks": [
+        "embedded-editor-buffer",
+        "embedded-highlighter",
+        "embedded-completion",
+        "embedded-hover",
+        "embedded-definition",
+        "embedded-to-pure-definition",
+        "embedded-rename",
+        "embedded-undo-redo",
+        "native-scene-source-save",
+        "embedded-live-diagnostics",
+        "embedded-cargo-span-mapping"
+      ]
+    },
+    "debug-instance": {
+      "checks": [
+        "native-self-through-tcp",
+        "live-instance",
+        "invalid-stack-level",
+        "detached-instance",
+        "replacement-instance",
+        "revision-generation",
+        "freed-owner",
+        "queued-owner",
+        "send-sync-origin",
+        "worker-query-rejected",
+        "refcounted-owner"
+      ]
+    },
+    "embedded-editor-binary": {
+      "checks": [
+        "embedded-editor-buffer",
+        "embedded-highlighter",
+        "embedded-completion",
+        "embedded-hover",
+        "embedded-definition",
+        "embedded-to-pure-definition",
+        "embedded-rename",
+        "embedded-undo-redo",
+        "native-scene-source-save",
+        "embedded-live-diagnostics",
+        "embedded-cargo-span-mapping"
+      ]
+    },
+    "native-profile-official": {
+      "checks": [
+        "profile-capabilities",
+        "native-method-metadata",
+        "instance-default-dispatch",
+        "explicit-static-dispatch"
       ]
     }
   },

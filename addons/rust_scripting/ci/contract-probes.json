@@ -82,16 +82,82 @@
     "feature.embedded-rust-scripts": {
       "probes": {
         "linux-x86_64": [
-          "language-services"
+          "language-services",
+          "embedded-binary",
+          "embedded-editor",
+          "embedded-editor-binary"
         ]
       },
       "delivery": "workflow",
       "checks": [
+        "author-files-unchanged",
+        "binary-only-first-build",
+        "binary-root-resource",
+        "binary-scene-callback",
+        "compressed-binary-discovery",
+        "corrupt-input-preserves-native",
+        "embedded-binary-roundtrip",
+        "embedded-completion",
+        "embedded-definition",
+        "embedded-editor-buffer",
+        "embedded-highlighter",
+        "embedded-hover",
+        "embedded-live-diagnostics",
+        "embedded-rename",
         "embedded-scene-callback",
         "embedded-text-resource",
-        "embedded-binary-roundtrip",
-        "relocated-embedded-factory"
-      ]
+        "embedded-to-pure-definition",
+        "embedded-undo-redo",
+        "native-scene-source-save",
+        "no-change-build",
+        "relocated-embedded-factory",
+        "uncompressed-binary-discovery",
+        "embedded-cargo-span-mapping"
+      ],
+      "probe_checks": {
+        "language-services": [
+          "embedded-scene-callback",
+          "embedded-text-resource",
+          "embedded-binary-roundtrip",
+          "relocated-embedded-factory"
+        ],
+        "embedded-binary": [
+          "binary-only-first-build",
+          "binary-scene-callback",
+          "binary-root-resource",
+          "compressed-binary-discovery",
+          "uncompressed-binary-discovery",
+          "author-files-unchanged",
+          "no-change-build",
+          "corrupt-input-preserves-native"
+        ],
+        "embedded-editor": [
+          "embedded-editor-buffer",
+          "embedded-highlighter",
+          "embedded-completion",
+          "embedded-hover",
+          "embedded-definition",
+          "embedded-to-pure-definition",
+          "embedded-rename",
+          "embedded-undo-redo",
+          "native-scene-source-save",
+          "embedded-live-diagnostics",
+          "embedded-cargo-span-mapping"
+        ],
+        "embedded-editor-binary": [
+          "embedded-editor-buffer",
+          "embedded-highlighter",
+          "embedded-completion",
+          "embedded-hover",
+          "embedded-definition",
+          "embedded-to-pure-definition",
+          "embedded-rename",
+          "embedded-undo-redo",
+          "native-scene-source-save",
+          "embedded-live-diagnostics",
+          "embedded-cargo-span-mapping"
+        ]
+      }
     },
     "feature.native-export-platform": {
       "probes": {
@@ -106,6 +172,62 @@
         "native-dialog-failure",
         "native-failure-preserves-bundle",
         "exported-runtime"
+      ]
+    },
+    "ScriptLanguageExtension._debug_get_stack_level_instance": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "native-self-through-tcp",
+        "live-instance",
+        "invalid-stack-level",
+        "detached-instance",
+        "replacement-instance",
+        "revision-generation",
+        "freed-owner",
+        "queued-owner",
+        "send-sync-origin",
+        "worker-query-rejected",
+        "refcounted-owner"
+      ]
+    },
+    "feature.native-default-arguments": {
+      "probes": {
+        "linux-x86_64-contracts-v1": [
+          "native-profile"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "profile-capabilities",
+        "native-method-metadata",
+        "instance-default-dispatch",
+        "native-default-metadata",
+        "multiple-native-defaults"
+      ]
+    },
+    "feature.automatic-static-syntax": {
+      "probes": {
+        "linux-x86_64-contracts-v1": [
+          "native-profile"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "profile-capabilities",
+        "explicit-static-dispatch",
+        "native-static-preload",
+        "native-static-global-class",
+        "static-script-identity",
+        "native-script-constructor",
+        "static-reflection",
+        "native-constructor-arguments",
+        "native-static-nil-result"
       ]
     }
   }

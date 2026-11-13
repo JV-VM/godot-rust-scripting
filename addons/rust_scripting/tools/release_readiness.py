@@ -9,6 +9,7 @@ import re
 import sys
 import zipfile
 from release_evidence import audit_archive
+from engine_profiles import engine_spec, godot_version, project_matrix, check_engine_report, check_build_record
 
 ADDON=Path(__file__).resolve().parents[1]
 
@@ -29,7 +30,10 @@ def evaluate(policy, source_sha, archive_sha, reports, matrix, acceptances, prof
         require(report.get('status')=='pass',profile+': missing or incomplete qualification')
         require(report.get('source_sha')==source_sha,profile+': stale/foreign source')
         require(report.get('archive_sha256')==archive_sha,profile+': foreign archive')
-        require(report.get('godot')==policy['godot'],profile+': unpinned Godot')
+        require(report.get('godot')==godot_version(policy,profile),profile+': unpinned Godot')
+        for error in check_engine_report(policy,profile,report):require(False,profile+': '+error)
+        if engine_spec(policy,profile):
+            require(report.get('engine_evidence_verified') is True,profile+': optional engine build evidence must be verified from its file')
         require(str(report.get('rust','')).startswith(policy['rust_prefix']),profile+': unpinned Rust')
         actual=report.get('target',{})
         require(actual.get('os')==spec['os'] and actual.get('arch')==spec['arch'],profile+': wrong target/ABI')
@@ -44,9 +48,11 @@ def evaluate(policy, source_sha, archive_sha, reports, matrix, acceptances, prof
         require(bool(artifacts) and all(re.fullmatch('[a-f0-9]{64}',str(a.get('sha256',''))) and a.get('bytes',0)>0 for a in artifacts),profile+': missing artifact digests')
     blockers=[]
     if stable:
-        for row in matrix.get('rows',[]):
-            if row.get('requirement','').startswith('mandatory') and row.get('status') not in ['implemented','validated']:
-                blockers.append({'id':row['id'],'status':row.get('status'),'reason':row.get('note','')})
+        for profile in profiles:
+            if profile not in policy['profiles']:continue
+            for row in project_matrix(matrix,policy,profile).get('rows',[]):
+                if row.get('requirement','').startswith('mandatory') and row.get('status') not in ['implemented','validated']:
+                    blockers.append({'profile':profile,'id':row['id'],'status':row.get('status'),'reason':row.get('note','')})
         require(bool(matrix.get('rows')),'contracts: missing inventory')
         require(not blockers,'contracts: mandatory gaps remain; intentional differences cannot silently waive requirements')
         # Implementation inventory is not proof. Every declared profile must
@@ -98,9 +104,20 @@ def main():
         a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2)+'\n')
         print(json.dumps(result,indent=2));return 1
     for report in reports.values():
-        report.pop('validated_contracts',None);report.pop('contract_evidence_verified',None)
+        report.pop('validated_contracts',None);report.pop('contract_evidence_verified',None);report.pop('engine_evidence_verified',None)
     proof_errors=[]
-    from contract_evidence import verify
+    from contract_evidence import verify, safe_file
+    for item in a.report:
+        try:
+            profile,report_path=item.split('=',1)
+            optional=engine_spec(policy,profile)
+            if not optional:continue
+            report=reports[profile];reference=report.get('engine_evidence',{})
+            record=safe_file(Path(report_path).resolve().parent,reference['file'])
+            if hashlib.sha256(record.read_bytes()).hexdigest()!=reference['sha256'] or not check_build_record(optional,report.get('provenance',{}),json.loads(record.read_text())):
+                raise ValueError('Optional engine build record mismatch')
+            reports[profile]['engine_evidence_verified']=True
+        except (ValueError,KeyError,OSError) as error:proof_errors.append('engine evidence: '+str(error))
     for item in a.contract_evidence:
         try:
             profile,path=item.split('=',1)

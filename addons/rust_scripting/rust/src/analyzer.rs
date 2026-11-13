@@ -290,11 +290,44 @@ fn uri(root: &str, path: &str) -> Option<String> {
                 .is_some_and(|relative| Path::new(root).join(relative).is_file())
         })
         .unwrap_or(path);
+    if embedded_path(path) && mapped == path {
+        return None;
+    }
     let relative = mapped.strip_prefix("res://")?;
     let absolute = Path::new(root).join(relative);
     Some(file_uri(&absolute))
 }
 
+// Original Rust text, separate from debug-instrumented Cargo mirrors and binary
+// scene bytes. Produced only by the build's non-executing source readers.
+fn embedded_sources(root: &str) -> HashMap<String, String> {
+    let path = Path::new(root).join(".godot/rust_scripting/embedded_sources.json");
+    if fs::metadata(&path).is_ok_and(|m| m.len() <= 32 * 1024 * 1024) {
+        fs::read_to_string(path)
+            .ok()
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default()
+    } else {
+        HashMap::new()
+    }
+}
+fn embedded_path(path: &str) -> bool {
+    let (container, id) = path
+        .split_once("::")
+        .map_or((path, None), |(file, id)| (file, Some(id)));
+    path.starts_with("res://")
+        && !path.contains('\\')
+        && !container.starts_with("res://addons/rust_scripting/")
+        && container.strip_prefix("res://").is_some_and(|rel| {
+            Path::new(rel)
+                .components()
+                .all(|p| matches!(p, std::path::Component::Normal(_)))
+        })
+        && [".tscn", ".tres", ".scn", ".res"]
+            .iter()
+            .any(|ext| container.ends_with(ext))
+        && id.is_none_or(|id| !id.is_empty() && !id.contains(['/', '\\', ':']))
+}
 fn script_mapping(root: &str) -> HashMap<String, String> {
     fs::read_to_string(Path::new(root).join("addons/rust_scripting/rust/script_map.json"))
         .ok()
@@ -1677,6 +1710,49 @@ fn completion_kind(kind: i64) -> i32 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn embedded_identities_reject_paths_and_do_not_analyze_container_bytes() {
+        for path in [
+            "res://a.tscn::RustScript_id",
+            "res://scene.scn::id",
+            "res://source.res",
+            "res://source.tres",
+        ] {
+            assert!(super::embedded_path(path));
+            assert!(super::uri("/unused-test-root", path).is_none());
+        }
+        for path in [
+            "res://../outside.scn::id",
+            "res://scene.scn::../id",
+            "res://scene.scn::",
+            "file:///scene.scn::id",
+            "res://addons/rust_scripting/internal.res",
+        ] {
+            assert!(!super::embedded_path(path));
+        }
+    }
+    #[test]
+    fn embedded_mirror_navigation_preserves_logical_source_identity() {
+        let root = std::env::temp_dir().join(format!("rust-inline-map-{}", std::process::id()));
+        let relative = "addons/rust_scripting/rust/src/bridge/scripts/test_inline.rs";
+        let mirror = root.join(relative);
+        std::fs::create_dir_all(mirror.parent().unwrap()).unwrap();
+        std::fs::write(&mirror, "// analysis mirror\n").unwrap();
+        let source = "res://scene.scn::RustScript_inline";
+        std::fs::write(
+            root.join("addons/rust_scripting/rust/script_map.json"),
+            serde_json::json!({source:format!("res://{relative}")}).to_string(),
+        )
+        .unwrap();
+        let root_text = root.to_string_lossy();
+        let uri = super::uri(&root_text, source).unwrap();
+        assert_eq!(
+            super::uri_to_project_path(&root_text, &uri).as_deref(),
+            Some(source)
+        );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     use super::*;
 
     #[test]

@@ -15,6 +15,7 @@ pub struct Frame {
     pub line: i32,
     pub locals: Vec<(String, Variant)>,
     pub members: Vec<(String, Variant)>,
+    pub(crate) owner: Option<crate::dispatch_state::OwnerStamp>,
 }
 
 thread_local! {
@@ -202,6 +203,19 @@ pub fn frame(level: i32) -> Option<Frame> {
     frames().into_iter().rev().nth(level as usize)
 }
 
+pub(crate) fn instance(level: i32) -> godot::meta::conv::RawPtr<*mut std::ffi::c_void> {
+    // Do not inspect thread-local frames from another engine thread.
+    if godot::init::is_main_thread() {
+        if let Some(instance) = frame(level)
+            .and_then(|f| f.owner)
+            .and_then(crate::ownership::instance_for_stamp)
+        {
+            return instance;
+        }
+    }
+    unsafe { godot::meta::conv::RawPtr::null() }
+}
+
 pub fn values(level: i32, members: bool) -> AnyDictionary {
     let mut result = VarDictionary::new();
     if let Some(frame) = frame(level) {
@@ -305,6 +319,7 @@ fn failure_frame(frame: &Frame) -> Frame {
         line: frame.line,
         locals: values(&frame.locals),
         members: values(&frame.members),
+        owner: None, // Retained panic snapshots must not expose native instances.
     }
 }
 pub fn record_error(message: &str) {
@@ -324,6 +339,7 @@ pub struct Origin {
     pub path: String,
     pub method: String,
     pub line: i32,
+    owner: Option<crate::dispatch_state::OwnerStamp>,
 }
 impl Origin {
     pub fn capture() -> Option<Self> {
@@ -335,6 +351,7 @@ impl Origin {
                 path: f.path.clone(),
                 method: f.method.clone(),
                 line: f.line,
+                owner: f.owner,
             })
         })
     }
@@ -345,6 +362,7 @@ impl Origin {
             line: self.line,
             locals: Vec::new(),
             members: Vec::new(),
+            owner: self.owner,
         })
     }
     pub fn label(&self) -> String {
@@ -363,6 +381,7 @@ pub fn scope(method: &str, line: i32, locals: Vec<(String, Variant)>) -> FrameGu
         line,
         locals,
         members: Vec::new(),
+        owner: origin.owner,
     })
 }
 pub(crate) fn layer(
@@ -395,6 +414,7 @@ pub(crate) fn layer(
         line,
         locals,
         members: members(behavior),
+        owner: Origin::capture().and_then(|origin| origin.owner),
     })
 }
 
@@ -415,6 +435,7 @@ pub fn scope_at(path: &str, method: &str, line: i32, locals: Vec<(String, Varian
         line,
         locals,
         members: Vec::new(),
+        owner: Origin::capture().and_then(|origin| origin.owner),
     })
 }
 

@@ -226,25 +226,40 @@ impl Context {
         if job.kind == "format" {
             snapshots.insert(job.path.clone(), job.source.clone());
         }
+        let mapping = super::script_mapping(&job.root);
+        let embedded = super::embedded_sources(&job.root);
+        // Embedded author buffers are logical Rust documents, not container
+        // bytes. Include closed saved inline units for cross-file navigation.
+        for (path, source) in &embedded {
+            if super::embedded_path(path) && mapping.contains_key(path) {
+                snapshots.insert(path.clone(), source.clone());
+            }
+        }
         // Analyze original marked text in every mirror, never the debug-rewritten
         // on-disk columns. This also maps navigation into a closed adapter exactly.
         if !matches!(job.kind.as_str(), "rename" | "code_actions" | "format") {
-            let mapping = super::script_mapping(&job.root);
             let mut targets = std::collections::HashSet::new();
-            for (path, target) in mapping {
+            for (path, target) in &mapping {
                 if !targets.insert(target) {
                     return Err(RpcError::local("Ambiguous generated script mapping"));
                 }
-                if let Ok(full) = safe_path(&job.root, &path) {
+                if snapshots.contains_key(path) {
+                    continue;
+                }
+                if let Ok(full) = safe_path(&job.root, path) {
                     let text = std::fs::read_to_string(full)
                         .map_err(|e| RpcError::local(&e.to_string()))?;
-                    snapshots.insert(path, text);
+                    snapshots.insert(path.clone(), text);
                 }
             }
         }
         let mut disk_overrides = HashMap::new();
         for (path, text) in &job.buffers {
-            if safe_path(&job.root, path).is_ok() {
+            if safe_path(&job.root, path).is_ok()
+                || (super::embedded_path(path)
+                    && mapping.contains_key(path)
+                    && embedded.contains_key(path))
+            {
                 if let Some(old) = snapshots.insert(path.clone(), text.clone()) {
                     if old != *text {
                         disk_overrides.insert(path.clone(), old);
@@ -574,7 +589,13 @@ impl Context {
     ) -> Result<(), RpcError> {
         let path = uri_to_project_path(&self.job.root, target)
             .ok_or_else(|| RpcError::local("Edit outside project rejected"))?;
-        resource_path(&self.job.root, &path)?;
+        if super::embedded_path(&path) {
+            if !super::script_mapping(&self.job.root).contains_key(&path) {
+                return Err(RpcError::local("Unmapped embedded Rust target"));
+            }
+        } else {
+            resource_path(&self.job.root, &path)?;
+        }
         if version.is_some() && version != self.versions.get(target).copied() {
             return Err(RpcError::local("Server edit version is stale"));
         }

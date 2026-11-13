@@ -29,6 +29,7 @@ mod editor;
 mod embedded_tests;
 mod format;
 pub mod language_support;
+mod native_profile;
 mod native_virtuals;
 pub mod ownership;
 pub mod profiling;
@@ -72,6 +73,10 @@ fn analyzer_root() -> Option<String> {
 
 #[godot_api]
 impl RustScriptLanguage {
+    #[func]
+    fn native_profile(&self) -> VarDictionary {
+        native_profile::info()
+    }
     #[func]
     fn language_status(&self) -> VarDictionary {
         language_support::thread_context_info()
@@ -777,8 +782,8 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     ) -> AnyDictionary {
         debug::values(level, true)
     }
-    unsafe fn debug_get_stack_level_instance_rawptr(&mut self, _level: i32) -> RawPtr<*mut c_void> {
-        unsafe { RawPtr::null() }
+    unsafe fn debug_get_stack_level_instance_rawptr(&mut self, level: i32) -> RawPtr<*mut c_void> {
+        debug::instance(level)
     }
     fn debug_get_globals(&mut self, max_subitems: i32, _max_depth: i32) -> AnyDictionary {
         language_support::debug_globals(max_subitems)
@@ -933,6 +938,7 @@ struct RustScripting;
 unsafe impl ExtensionLibrary for RustScripting {
     fn on_stage_init(level: InitStage) {
         if level == InitStage::Scene {
+            native_profile::sample();
             tasks::start();
             async_scope::start();
             let language = RustScriptLanguage::new_alloc();
