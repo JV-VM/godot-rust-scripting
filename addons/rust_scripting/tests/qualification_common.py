@@ -44,8 +44,7 @@ class Fixture:
             source=self.root/'canonical-source'
             with zipfile.ZipFile(archive) as package:package.extractall(source)
             source=source/'addons/rust_scripting'
-        self.env["RUST_QUALIFICATION_ARCHIVE"]=str(archive.resolve())
-        self.env["RUST_QUALIFICATION_ARCHIVE_SHA256"]=hashlib.sha256(archive.read_bytes()).hexdigest()
+        self.archive=archive.resolve()
         self.provenance = {"host_os":sys.platform,"host_arch":platform.machine(),"archive_sha256":hashlib.sha256(archive.read_bytes()).hexdigest(),
                            "godot":subprocess.check_output([self.godot,"--version"],text=True).strip(),
                            "rust":subprocess.check_output(["rustc","--version"],text=True).strip()}

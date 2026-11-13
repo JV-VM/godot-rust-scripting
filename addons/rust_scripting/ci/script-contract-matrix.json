@@ -8,7 +8,7 @@
     "version_patch": 2,
     "version_status": "stable"
   },
-  "evidence_policy": "Presence is implemented, never automatically validated. Each release needs source-bound evidence. All currently recorded platform evidence is Linux x86_64.",
+  "evidence_policy": "Presence is implemented, never automatically validated. Each release needs source-bound evidence. Platform approval comes only from that candidate source/ZIP-bound readiness reports.",
   "rows": [
     {
       "classification": "native_virtual",
@@ -60655,15 +60655,21 @@
       "id": "feature.native-debug-locals",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F07",
-      "note": "Linux/GDB native stacks, scopes, structs/enums/containers and worker watches are exercised by iteration_smoke. Other debugger backends require platform evidence; snapshots remain fallback.",
+      "note": "Linux/GDB stacks, scopes, structs/enums/containers and workers use iteration_smoke. Owned LLDB DAP adds Windows/macOS source breakpoints, locals, read-only field reads, worker selection and dock/shutdown probes. Every backend requires source-bound native evidence; snapshots remain fallback.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "implemented",
-      "tests": [],
+      "tests": [
+        "tests/iteration_smoke.py",
+        "tests/native_dap_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.feature.native-debug-locals",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/iteration_smoke.py",
+          "tests/native_dap_smoke.py"
+        ],
         "phase": "F07",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -60831,15 +60837,23 @@
       "id": "feature.windows-macos-qualification",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F09",
-      "note": "Mappings/build helpers are not target execution evidence.",
+      "note": "Canonical ZIP consumed by native Windows/macOS VMs; rendered editor, live staging/new process, upgrade/failure/rollback, LLDB dock and guarded exports. A passing source-bound platform report is still mandatory; implementation alone does not approve support.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/desktop_campaign.py",
+        "tests/native_dap_smoke.py",
+        "tests/guarded_export_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.feature.windows-macos-qualification",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/desktop_campaign.py",
+          "tests/native_dap_smoke.py",
+          "tests/guarded_export_smoke.py"
+        ],
         "phase": "F09",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",

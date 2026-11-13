@@ -38,6 +38,7 @@ jobs:
     env:
       GODOT_VERSION: 4.7.2
       CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

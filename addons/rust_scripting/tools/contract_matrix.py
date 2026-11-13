@@ -116,7 +116,7 @@ def generate():
       ('native-default-arguments','blocked','F03','Godot 4.7 MethodInfo ABI limitation; dictionary metadata + dispatch fallback is not native default metadata parity.'),
       ('automatic-static-syntax','blocked','F03','ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract.'),
       ('embedded-rust-scripts','not_implemented','F03','File-backed Rust only; define compilation and resource identity before embedded support.'),
-      ('native-debug-locals','implemented','F07','Linux/GDB native stacks, scopes, structs/enums/containers and worker watches are exercised by iteration_smoke. Other debugger backends require platform evidence; snapshots remain fallback.'),
+      ('native-debug-locals','implemented','F07','Linux/GDB stacks, scopes, structs/enums/containers and workers use iteration_smoke. Owned LLDB DAP adds Windows/macOS source breakpoints, locals, read-only field reads, worker selection and dock/shutdown probes. Every backend requires source-bound native evidence; snapshots remain fallback.'),
       ('thread-group-dispatch','blocked','F04','Attached behavior is main-thread-bound; keep rejection until binding/lifetime guarantees permit a safe design.'),
       ('background-script-materialization','blocked','F05','Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked.'),
       ('arbitrary-reentrancy','blocked','F04','Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation.'),
@@ -124,7 +124,7 @@ def generate():
       ('web-export','not_implemented','R2','Separate upstream and browser viability; no support claim.'),
       ('guarded-export-bundles','implemented','F09','Public Rust Tools export uses staged output, atomic bundle publication and recoverable multi-file CLI publication. The stock EditorExportPlugin hook cannot cancel the engine exporter and remains a separate, unqualified path.'),
       ('stable-release-gate','implemented','F10','Source-bound platform, contract and independent human acceptance policy. A gate implementation is not stable release approval; open mandatory gaps block promotion.'),
-      ('windows-macos-qualification','not_implemented','F09','Mappings/build helpers are not target execution evidence.'),
+      ('windows-macos-qualification','implemented','F09','Canonical ZIP consumed by native Windows/macOS VMs; rendered editor, live staging/new process, upgrade/failure/rollback, LLDB dock and guarded exports. A passing source-bound platform report is still mandatory; implementation alone does not approve support.'),
       ('signal-handler-generation','implemented','F03','Native Signals dock generates rust_handlers blocks for typed adapters; a new build supplies direct typed dispatch. Legacy adapters can connect existing reflected methods.'),
       ('resource-operation-edits','not_implemented','F06','LSP CreateFile/RenameFile/DeleteFile operations are explicitly rejected; source text refactors are supported.'),
       ('uid-resource-moves','implemented','F05','Atomic source/UID sidecar writes, native FileSystem rename/dependency updates, cold loaded-path reconciliation and compiled UID mapping. Pure modules remain Cargo files.'),
@@ -151,13 +151,13 @@ def generate():
         if row['id'] in ['feature.safe-workspace-edits','feature.async-editor-actions']:
             row.update(source='rust_editor_actions.gd',tests=['tests/editor_actions_smoke.py'])
             row['verification_plan']['existing_probes']=row['tests']
-    probes={'typed-authoring':['tests/authoring_smoke.py'],'signal-handler-generation':['tests/persistence_editor_smoke.py'],'uid-resource-moves':['tests/persistence_editor_smoke.py'],'inert-editor-storage':['tests/persistence_editor_smoke.py'],'async-source-handoff':['tests/persistence_smoke.py'],'cyclic-resource-persistence':['tests/persistence_smoke.py'],'signal-futures':['tests/native_runtime_smoke.py']}
+    probes={'windows-macos-qualification':['tests/desktop_campaign.py','tests/native_dap_smoke.py','tests/guarded_export_smoke.py'],'native-debug-locals':['tests/iteration_smoke.py','tests/native_dap_smoke.py'],'typed-authoring':['tests/authoring_smoke.py'],'signal-handler-generation':['tests/persistence_editor_smoke.py'],'uid-resource-moves':['tests/persistence_editor_smoke.py'],'inert-editor-storage':['tests/persistence_editor_smoke.py'],'async-source-handoff':['tests/persistence_smoke.py'],'cyclic-resource-persistence':['tests/persistence_smoke.py'],'signal-futures':['tests/native_runtime_smoke.py']}
     for row in rows:
         feature=row['id'].removeprefix('feature.')
         if feature in probes:
             row['tests']=probes[feature];row['verification_plan']['existing_probes']=row['tests']
     return {'schema':1,'engine':snapshot['engine'],'snapshot_sha256':hashlib.sha256(SNAPSHOT.read_bytes()).hexdigest(),
-            'evidence_policy':'Presence is implemented, never automatically validated. Each release needs source-bound evidence. All currently recorded platform evidence is Linux x86_64.',
+            'evidence_policy':'Presence is implemented, never automatically validated. Each release needs source-bound evidence. Platform approval comes only from that candidate source/ZIP-bound readiness reports.',
             'rows':rows}
 
 

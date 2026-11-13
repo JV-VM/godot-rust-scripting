@@ -7,9 +7,14 @@ import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import export_transaction as tx
-from export_game import bundle_tree
+from export_game import bundle_tree,target_presets
 
 class ExportPublication(unittest.TestCase):
+    def test_utf8_preset_name_is_compared_as_a_decoded_godot_string(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            (root/'export_presets.cfg').write_text('[preset.0]\nname="Distribuição"\nplatform="Linux"\n[preset.0.options]\nbinary_format/architecture="x86_64"\n',encoding='utf-8')
+            self.assertEqual(target_presets(root,'Distribuição','linux','x86_64'),['x86_64'])
     def fixture(self,temp):
         root=Path(temp);output=root/'game';stage=root/'.rust-export-test';payload=stage/'payload';payload.mkdir(parents=True)
         for name in ['game','game.pck','addons/native.so']:

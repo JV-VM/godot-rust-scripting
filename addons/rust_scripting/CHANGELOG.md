@@ -2,6 +2,14 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.11-rc.1 — native desktop qualification candidate
+
+- Make source archives reproducible across Windows/macOS/Linux checkouts: canonical POSIX receipt keys, LF vendor text including UID/ignore files, fixed ZIP host metadata and entry order. Preserve user Cargo files exactly.
+- Activate immutable hash-named Windows debug DLL generations; live editor builds stage new code for a new process and retain transactional rollback without overwriting loaded libraries.
+- Add an owned standalone LLDB DAP backend and pinned CodeLLDB SDK helper for Windows/macOS, with source-mapped adapter/pure-crate breakpoints, stepping, structural read-only variables, worker frames, bounded transport, stale-handle rejection and shutdown ownership. Retain Linux/GDB.
+- Extend native hosted VM campaigns to previous-release upgrade, injected failure, binary/full-install rollback, real debugger dock and guarded GUI/CLI export failure. Every VM consumes one canonical archive; platform approval requires its own complete source-bound result.
+- Pin the upgrade baseline to 0.1.10-rc.2, disable incremental caches in validation, and keep native-restart, stock GUI-cancellation, experimental batching and stable-acceptance limits explicit. Prior Android evidence is version-specific and cannot qualify changed source.
+
 ## 0.1.10-rc.2 — platform and release-gate candidate
 
 - Add guarded GUI/CLI export bundles, successful-hook acknowledgement, parser-error rejection before native staging, interrupted multi-file publication recovery and per-project wrapper ownership. Keep native Godot GUI cancellation explicitly unqualified.

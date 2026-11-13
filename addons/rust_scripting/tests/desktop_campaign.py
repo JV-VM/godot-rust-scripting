@@ -70,7 +70,7 @@ func run():
         # Child fixtures consume the same canonical source ZIP, never a separate
         # checkout-derived snapshot. Each child keeps its own raw evidence.
         for name,script in [('native-debugger','native_dap_smoke.py'),('guarded-export','guarded_export_smoke.py')]:
-            f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),'--gui'],timeout=1200)
+            f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),'--gui'],timeout=1200,env={**f.env,'RUST_QUALIFICATION_ARCHIVE':str(f.archive),'RUST_QUALIFICATION_ARCHIVE_SHA256':f.provenance['archive_sha256']})
             report=json.loads((f.root/name/'result.json').read_text())
             if report.get('status')!='pass' or report.get('provenance',{}).get('archive_sha256')!=f.provenance['archive_sha256']:raise RuntimeError(name+': source-bound checks did not pass')
             if name=='native-debugger':checks[name]=True
