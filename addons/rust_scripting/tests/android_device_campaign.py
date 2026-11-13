@@ -33,6 +33,13 @@ def load_prepared(root,source_sha,archive_sha):
     return ready
 
 
+def validate_tool_output(label,code,text):
+    plain=re.sub(r'\x1b\[[0-9;]*m','',text)
+    preparation=label.endswith('-export') or label in ['physical-editor-build','physical-editor-import']
+    if code or (preparation and re.search(r'(?m)^(?:SCRIPT )?ERROR:',plain)):
+        raise RuntimeError(label+': '+plain[-4000:])
+
+
 def inspect_device(adb):
     def prop(name):return subprocess.check_output([*adb,'shell','getprop',name],text=True).strip()
     abi=prop('ro.product.cpu.abi');physical=prop('ro.kernel.qemu') not in ['1','true']
@@ -67,7 +74,7 @@ def main():
     def run(label,args,timeout=600):
         result=subprocess.run(list(map(str,args)),env=env,capture_output=True,text=True,timeout=timeout)
         text=result.stdout+result.stderr;(root/(label+'.log')).write_text(text)
-        if result.returncode:raise RuntimeError(label+': '+text[-4000:])
+        validate_tool_output(label,result.returncode,text)
         return text
     tools=root/'physical-tools';tools.mkdir(exist_ok=True);godot=tools/'godot';shutil.copy2(a.godot,godot);(tools/'_sc_').touch()
     settings=tools/'editor_data';settings.mkdir(exist_ok=True)

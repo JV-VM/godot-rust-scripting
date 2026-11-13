@@ -40,7 +40,7 @@ def main():
         (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust validation F09"\nrun/main_scene="res://main.tscn"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
         (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript=ExtResource("1")\n')
         (project/'probe.gd').write_text(PROBE)
-        (project/'export_presets.cfg').write_text('[preset.0]\nname="Unused desktop"\nplatform="Linux"\nrunnable=false\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\n')
+        (project/'export_presets.cfg').write_text('[preset.0]\nname="Unused desktop"\nplatform="Linux"\nrunnable=false\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\n')
         for name,base in [('reference','RefCounted'),('data','Resource'),('invalid','MissingRustBase')]:
             (project/(name+'.rs')).write_text(SOURCE.replace('BASE',base))
         (project/'node.rs').write_text(SOURCE.replace('BASE','Node').replace('impl RustObjectScript for Script {','impl RustObjectScript for Script {\nfn process(&mut self,_owner:&mut Gd<Object>,_delta:f64){self.value+=1;}'))
