@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json
 import hmac
+import hashlib
 import secrets
 import socket
 import os
@@ -58,6 +59,20 @@ def accept_adapter(listener,token,timeout=15):
         except (OSError,TimeoutError):pass
         connection.close()
     raise TimeoutError('Authenticated debugger adapter did not connect')
+
+
+def symbol_search_paths(project):
+    root=project/'addons/rust_scripting/rust';library=root/'staged/debug/godot_rust_scripting.dll'
+    if not library.is_file():return []
+    with library.open('rb') as file:key=hashlib.file_digest(file,'sha256').hexdigest()
+    folder=library.parent/'.versions/symbols'/key;receipt=folder/'symbols.json'
+    if not receipt.is_file():return []
+    value=json.loads(receipt.read_text());name=value.get('pdb','')
+    if value.get('schema')!=1 or value.get('library_sha256')!=key or Path(name).name!=name or not name.endswith('.pdb'):raise ValueError('Invalid native debug-symbol receipt')
+    pdb=folder/name
+    with pdb.open('rb') as file:actual=hashlib.file_digest(file,'sha256').hexdigest()
+    if actual!=value.get('sha256'):raise ValueError('Native debug symbols changed; rebuild before debugging')
+    return [folder]
 
 
 class WindowsJob:
@@ -246,7 +261,10 @@ class LldbSession:
             if os.name=='nt' and binary.stem.endswith('_console'):
                 actual=binary.with_name(binary.stem.removesuffix('_console')+binary.suffix)
                 if actual.is_file():binary=actual
-            launch=self.send('launch',{'program':str(binary),'args':['--headless','--path',str(self.project)],'cwd':str(self.project),'stopOnEntry':False,'disableASLR':False,'enableAutoVariableSummaries':False,'terminal':'console','sourceLanguages':['rust'],'expressions':'simple','initCommands':['settings set target.load-cwd-lldbinit false']})
+            commands=['settings set target.load-cwd-lldbinit false']
+            symbols=symbol_search_paths(self.project)
+            if symbols:commands.append('settings set target.debug-file-search-paths '+' '.join(json.dumps(path.as_posix()) for path in symbols))
+            launch=self.send('launch',{'program':str(binary),'args':['--headless','--path',str(self.project)],'cwd':str(self.project),'stopOnEntry':False,'disableASLR':False,'enableAutoVariableSummaries':False,'terminal':'console','sourceLanguages':['rust'],'expressions':'simple','initCommands':commands})
             deadline=time.monotonic()+30
             while not self.initialized:
                 self.consume(self.events.get(timeout=max(.01,deadline-time.monotonic())))

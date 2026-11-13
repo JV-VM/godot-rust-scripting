@@ -120,6 +120,16 @@ def retain(source: Path, versions: Path, suffix: str) -> str:
     return key
 
 
+def retain_symbols(source: Path, versions: Path, key: str) -> None:
+    """MSVC keeps debug info in a PDB, not inside its relocated DLL."""
+    pdb=source.with_suffix('.pdb')
+    if source.suffix!='.dll' or not pdb.is_file():return
+    folder=versions/'symbols'/key;target=folder/pdb.name
+    if target.exists() and digest(target)!=digest(pdb):raise RuntimeError('Conflicting PDB for the same immutable native generation')
+    if not target.exists():copy_checked(pdb,target)
+    atomic_bytes(folder/'symbols.json',json.dumps({'schema':1,'library_sha256':key,'pdb':pdb.name,'sha256':digest(target)},sort_keys=True).encode())
+
+
 def prune_archives(versions: Path, suffix: str, keep: set[str]) -> None:
     """Only owned, unreferenced archives; never invalidate a working transaction."""
     for archived in versions.glob('*'+suffix):
@@ -127,6 +137,12 @@ def prune_archives(versions: Path, suffix: str, keep: set[str]) -> None:
             try:
                 archived.unlink(); (versions/(archived.stem+'.json')).unlink(missing_ok=True)
             except OSError: pass  # Retry cleanup on the next promotion.
+    symbols=versions/'symbols'
+    if symbols.is_dir():
+        for folder in symbols.iterdir():
+            if folder.is_dir() and len(folder.name)==64 and all(c in '0123456789abcdef' for c in folder.name) and folder.name not in keep:
+                try:shutil.rmtree(folder)
+                except OSError:pass  # Loaded PDBs may still be held by a debugger.
 
 
 def windows_descriptor(descriptor: str, destination: Path, key: str) -> str:
@@ -151,6 +167,7 @@ def promote(root: Path, source: Path, destination: Path, *, godot: str | None = 
         raise RuntimeError('Invalid Rust version history; refusing promotion')
     old_digest = retain(destination, versions, destination.suffix) if destination.exists() else None
     new_digest = retain(source, versions, destination.suffix)
+    retain_symbols(source,versions,new_digest)
     candidate = versions/(new_digest+destination.suffix)
     protected = set(history) | ({old_digest} if old_digest else set())
     # Retire orphan candidates left by a prior process death before validation.

@@ -10,6 +10,7 @@ from qualification_common import Fixture,write_json
 from iteration_sources import CORE,ADAPTER,SCENE
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from native_debugger import create_session
+from lldb_session import symbol_search_paths
 
 def exercise(f):
  session=None;events=[];trace=[];checks=[];outputs=[]
@@ -84,7 +85,9 @@ def main():
   f.write('core/Cargo.toml','[package]\nname="debug_core"\nversion="0.1.0"\nedition="2024"\n');f.write('core/src/lib.rs',CORE);f.write('adapter.rs',ADAPTER.replace('godot_print!("NATIVE_CORE_VALUE:{}", value);','godot_print!("Content-Length: 999999999");godot_print!("NATIVE_CORE_VALUE:{}", value);'));f.write('main.tscn',SCENE);f.write('exit.gd','extends Node\nfunc _ready():get_tree().create_timer(20.0).timeout.connect(get_tree().quit)\n')
   f.config+='run/main_scene="res://main.tscn"\n';f.write('project.godot',f.config)
   f.run('sync',[sys.executable,str(f.addon/'rust/sync_libraries.py'),'--project',str(f.project)])
-  f.build();result=exercise(f)
+  f.build()
+  if os.name=='nt' and not symbol_search_paths(f.project):raise RuntimeError('MSVC PDB was not retained alongside the native generation')
+  result=exercise(f)
   f.editor_probe((Path(__file__).parent/'native_debugger_probe.gd').read_text())
   display=['--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
   dock=f.run('native-dock',[f.godot,*display,'--editor','--path',str(f.project)],env={**f.env,'RUST_SCRIPTING_DEBUGGER_BACKEND':'lldb'},timeout=240)
