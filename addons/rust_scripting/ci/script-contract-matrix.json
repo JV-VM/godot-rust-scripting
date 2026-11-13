@@ -41961,7 +41961,7 @@
       "id": "ScriptLanguageExtension._debug_get_stack_level_instance",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Godot expects an engine ScriptInstance pointer, not extension userdata or an Object ID. The pinned public binding does not provide that pointer; return null rather than fabricate an ABI address.",
+      "note": "Godot expects the engine ScriptInstance pointer, not extension userdata or an Object ID. create_script_instance returns that opaque pointer at creation, but the plugin has no lifetime-safe, generation-specific registry connecting it to debugger frames. Keep null until detach, replacement and freed-owner cases are implemented and tested.",
       "requirement": "mandatory_protocol",
       "rust_api": "debug_get_stack_level_instance_rawptr",
       "signature": {

@@ -86,7 +86,7 @@ def generate():
                     row.update(status='implemented',source=role[0],rust_api=rust,
                                note='Source implementation exists; this inventory does not infer semantic validation from function presence.')
                 if rust in NO_BEHAVIOR:
-                    row.update(status='blocked',note='Godot expects an engine ScriptInstance pointer, not extension userdata or an Object ID. The pinned public binding does not provide that pointer; return null rather than fabricate an ABI address.')
+                    row.update(status='blocked',note='Godot expects the engine ScriptInstance pointer, not extension userdata or an Object ID. create_script_instance returns that opaque pointer at creation, but the plugin has no lifetime-safe, generation-specific registry connecting it to debugger frames. Keep null until detach, replacement and freed-owner cases are implemented and tested.')
                 if cls['name']=='ScriptLanguageExtension' and rust in {'init_ext','add_global_constant','add_named_global_constant','remove_named_global_constant','thread_enter','thread_exit','profiling_set_save_native_calls','debug_get_globals','get_public_functions','get_public_constants','get_public_annotations'}:
                     row.update(tests=['tests/language_contract_smoke.py'],note='Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.')
             if (cls['name'],name) in TYPED:

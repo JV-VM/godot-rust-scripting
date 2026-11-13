@@ -10,8 +10,8 @@ The export helper builds an explicit Rust target and stages its library under `r
 | Windows arm64 | MSVC target | Unvalidated |
 | macOS arm64 | Apple target | Native VM lifecycle/debugger/guarded-export campaign; exact candidate report required |
 | macOS x86_64 | Apple target | Unvalidated |
-| Android arm64/x86_64 | NDK linker and target-specific `.so` | 0.1.10-rc.2 debug/release ran on physical Poco C65 (ARM64/Android 15); older x86_64 companion ran on API 26 emulator. New source requires its own report |
-| iOS arm64 | Apple target and generated `.framework` | Requires macOS, Xcode, signing and device validation |
+| Android arm64/x86_64 | NDK linker and target-specific `.so` | Baseline 9cb3ebb debug/release passed on physical Poco C65 (ARM64/Android 15); older x86_64 companion ran on API 26 emulator. New source requires its own report |
+| iOS arm64 | Existing helper code retained | Outside the delivery scope; no qualification planned |
 | Web | Not configured | Upstream Wasm support remains experimental |
 
 Use Godot's matching export templates. A successful Cargo build proves compilation; a PCK test proves resource loading with a native library present. Neither proves that a standalone binary, APK or signed iOS app works on its target device.
