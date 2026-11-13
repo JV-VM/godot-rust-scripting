@@ -74,7 +74,7 @@ def main():
         (project/'release_runner.gd').write_text(runner)
         (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://release_runner.gd" id="1"]\n[node name="InspectorReleaseProof" type="Node"]\nscript=ExtResource("1")\n')
         config.write_text(original+'run/main_scene="res://main.tscn"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
-        (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
+        (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
         binary=root/'export/game.x86_64'
         (root/'export.log').write_text(run([sys.executable,str(addon/'tools/export_game.py'),'--godot',godot,'--project',str(project),'--os','linux','--arch','x86_64','--preset','Linux','--output',str(binary)],env,timeout=600))
         for mode in ('individual','batch'):

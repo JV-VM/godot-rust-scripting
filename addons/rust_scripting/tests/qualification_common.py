@@ -94,9 +94,11 @@ class Fixture:
         self.write("runner.gd", runner)
         self.write("main.tscn", '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://runner.gd" id="1"]\n[node name="Qualification" type="Node"]\nscript=ExtResource("1")\n')
         self.write("project.godot", self.config + 'run/main_scene="res://main.tscn"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
-        self.write("export_presets.cfg", '[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+self.env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
+        self.write("export_presets.cfg", '[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+self.env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
         binary = self.root / "export/game.x86_64"
-        self.run("export", [sys.executable, str(self.addon / "tools/export_game.py"), "--godot", self.godot,
+        output = self.run("export", [sys.executable, str(self.addon / "tools/export_game.py"), "--godot", self.godot,
                             "--project", str(self.project), "--os", "linux", "--arch", "x86_64",
                             "--preset", "Linux", "--output", str(binary)], timeout=600)
+        if "\nERROR:" in output or "SCRIPT ERROR:" in output:
+            raise RuntimeError("Positive fixture export emitted engine errors: " + output[-5000:])
         return binary

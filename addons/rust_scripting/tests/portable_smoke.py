@@ -81,7 +81,7 @@ func _ready():
             config=(project/'project.godot').read_text().replace('config/name="Portable Rust Validation"','config/name="Portable Rust Validation"\nrun/main_scene="res://main.tscn"')
             config+='\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n'
             (project/'project.godot').write_text(config)
-            (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
+            (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
             binary=root/'export/game.x86_64'
             (root/'release-export.log').write_text(run(['python3',str(installed/'tools/export_game.py'),'--godot',godot,'--project',str(project),'--os','linux','--arch','x86_64','--preset','Linux','--output',str(binary)],env,timeout=600))
             for mode,marker in [('safety','PORTABLE_SAFETY_PASS'),('factory','PORTABLE_FACTORY_PASS')]:

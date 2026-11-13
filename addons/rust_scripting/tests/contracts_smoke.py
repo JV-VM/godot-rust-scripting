@@ -222,7 +222,7 @@ impl RustObjectScript for Script {
         print('Lifecycle, input, reflection, defaults, signals and scoped async: OK',flush=True)
         if env.get('GODOT_EXPORT_RELEASE_TEMPLATE'):
             # The contract probe is a SceneTree script; launch it from the export binary.
-            preset='[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter="*.rs"\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n'
+            preset='[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n'
             (project/'export_presets.cfg').write_text(preset)
             with (project/'project.godot').open('a') as stream:
                 stream.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')

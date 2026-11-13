@@ -73,7 +73,7 @@ impl RustObjectScript for Script{fn ready(&mut self,owner:&mut Gd<Object>){let c
             (project/'router.gd').write_text('extends Node\nfunc _ready():\n    var mode=OS.get_cmdline_user_args()[0]\n    var probe=load("res://export_"+mode+".gd").new()\n    get_tree().root.call_deferred("add_child",probe)\n')
             (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://router.gd" id="1"]\n[node name="RuntimeProof" type="Node"]\nscript = ExtResource("1")\n')
             (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust runtime contracts"\nrun/main_scene="res://main.tscn"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
-            (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
+            (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n')
             binary=root/'export/game.x86_64'
             (root/'export.log').write_text(run(['python3',str(installed/'tools/export_game.py'),'--godot',godot,'--project',str(project),'--os','linux','--arch','x86_64','--preset','Linux','--output',str(binary)],env,timeout=600))
             check_probes([str(binary),'--headless'],True)
