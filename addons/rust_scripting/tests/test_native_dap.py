@@ -1,7 +1,7 @@
-import io,json,sys,tempfile,unittest
+import io,json,socket,sys,tempfile,threading,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from lldb_session import read_message,LldbSession
+from lldb_session import read_message,LldbSession,accept_adapter
 
 class NativeDap(unittest.TestCase):
  def test_framing_rejects_duplicate_or_unbounded_content(self):
@@ -9,6 +9,20 @@ class NativeDap(unittest.TestCase):
   data=json.dumps(value).encode();self.assertEqual(read_message(io.BytesIO(b'Content-Length: '+str(len(data)).encode()+b'\r\n\r\n'+data)),value)
   for data in [b'Content-Length: 999999999\r\n\r\n',b'Content-Length: 1\r\nContent-Length: 1\r\n\r\nx',b'Content-Length: 5\r\n\r\n{}']:
    with self.assertRaises((ValueError,EOFError)):read_message(io.BytesIO(data))
+ def test_owned_tcp_rejects_wrong_token_without_consuming_first_dap_record(self):
+  with socket.socket() as listener:
+   listener.bind(('127.0.0.1',0));listener.listen(4);address=listener.getsockname();failures=[]
+   body=json.dumps({'type':'event','event':'stopped'}).encode()
+   def client():
+    try:
+     with socket.create_connection(address) as bad:bad.sendall(b'Auth-Token: wrong\r\n')
+     with socket.create_connection(address) as good:
+      good.sendall(b'Auth-Token: secret\r\nContent-Length: '+str(len(body)).encode()+b'\r\n\r\n'+body)
+    except BaseException as error:failures.append(error)
+   thread=threading.Thread(target=client);thread.start()
+   with accept_adapter(listener,'secret',timeout=3) as connection:
+    with connection.makefile('rb') as stream:self.assertEqual(read_message(stream)['event'],'stopped')
+   thread.join(timeout=3);self.assertFalse(thread.is_alive());self.assertEqual(failures,[])
  def test_reverse_response_order_is_retained(self):
   s=LldbSession(Path('/tmp'),'godot');s.consume({'type':'response','request_seq':8,'success':True,'body':{'ok':True}})
   self.assertEqual(s.response(8),{'ok':True})

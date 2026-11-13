@@ -1,6 +1,9 @@
 """Owned LLDB DAP transport. Only launch/step/structural variable reads are exposed."""
 from __future__ import annotations
 import json
+import hmac
+import secrets
+import socket
 import os
 from pathlib import Path
 import queue
@@ -38,6 +41,25 @@ def read_message(stream):
     return value
 
 
+def accept_adapter(listener,token,timeout=15):
+    """CodeLLDB --connect authenticates before the first DAP message."""
+    deadline=time.monotonic()+timeout
+    while time.monotonic()<deadline:
+        listener.settimeout(max(.01,deadline-time.monotonic()))
+        connection,_=listener.accept();connection.settimeout(min(1,max(.01,deadline-time.monotonic())))
+        try:
+            header=bytearray()
+            while len(header)<128 and not header.endswith(b'\n'):
+                byte=connection.recv(1)
+                if not byte:break
+                header.extend(byte)
+            if hmac.compare_digest(bytes(header),b'Auth-Token: '+token.encode()+b'\r\n'):
+                connection.settimeout(None);connection.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1);return connection
+        except (OSError,TimeoutError):pass
+        connection.close()
+    raise TimeoutError('Authenticated debugger adapter did not connect')
+
+
 class WindowsJob:
     """An adapter crash/EOF must not orphan its launched game on Windows."""
     def __init__(self,process):
@@ -71,7 +93,7 @@ class LldbSession:
         self.sequence=0;self.events=queue.Queue(maxsize=1024);self.responses={};self.breakpoints={};self.panic=False
         self.initialized=False;self.thread=1;self.frame_ids={};self.variables={};self.backend_version='not started'
         path=self.project/'addons/rust_scripting/rust/script_map.json';self.mapping=json.loads(path.read_text()) if path.is_file() else {};self.reverse={v:k for k,v in self.mapping.items()}
-        self.inferior=None
+        self.inferior=None;self.tcp=None;self.read_stream=None;self.write_stream=None
     def start(self):
         if self.process:raise RuntimeError('Session already started')
         if not re.search(r'(?m)^run/main_scene\s*=\s*"[^"]+"',(self.project/'project.godot').read_text()):raise ValueError('Configure a main scene before native debugging')
@@ -80,13 +102,35 @@ class LldbSession:
             package=Path(self.adapter).resolve().parents[1]/'package.json'
             self.backend_version='CodeLLDB '+json.loads(package.read_text())['version']
         else:self.backend_version=subprocess.check_output([self.adapter,'--version'],text=True,stderr=subprocess.STDOUT,timeout=15).strip()
-        self.process=subprocess.Popen([self.adapter],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=os.name!='nt')
-        try:self.job=WindowsJob(self.process)
-        except BaseException:self.process.kill();self.process.wait();self.process=None;raise
+        listener=None;arguments=[self.adapter]
+        if self.is_codelldb:
+            # Godot on Windows can inherit the adapter's console handles.
+            # An authenticated, owned TCP stream keeps all program/adapter
+            # stdout separate from DAP framing on every supported host.
+            listener=socket.socket();listener.bind(('127.0.0.1',0));listener.listen(4)
+            token=secrets.token_hex(32);arguments+=['--connect',str(listener.getsockname()[1]),'--auth-token',token]
+        try:
+            self.process=subprocess.Popen(arguments,stdin=subprocess.DEVNULL if listener else subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=os.name!='nt')
+            self.job=WindowsJob(self.process)
+            if listener:
+                self.tcp=accept_adapter(listener,token)
+                self.read_stream=self.tcp.makefile('rb');self.write_stream=self.tcp.makefile('wb')
+            else:self.read_stream=self.process.stdout;self.write_stream=self.process.stdin
+        except BaseException:
+            if self.process:
+                if self.process.poll() is None:self.process.kill()
+                self.process.wait();self.process=None
+            if self.job:self.job.close();self.job=None
+            if self.tcp:self.tcp.close();self.tcp=None
+            if self.read_stream:self.read_stream.close();self.read_stream=None
+            if self.write_stream:self.write_stream.close();self.write_stream=None
+            raise
+        finally:
+            if listener:listener.close()
         def reader():
             try:
                 while True:
-                    message=read_message(process.stdout)
+                    message=read_message(protocol_stream)
                     if message.get('event')=='output':message['body']['output']=str(message.get('body',{}).get('output',''))[:8192]
                     self.events.put(message,timeout=5)
             except EOFError:pass
@@ -96,12 +140,13 @@ class LldbSession:
             finally:
                 try:self.events.put({'type':'event','event':'adapter-exit'},timeout=1)
                 except queue.Full:pass
-        process=self.process
-        def stderr():
-            while line:=process.stderr.readline(8192):
+        process=self.process;protocol_stream=self.read_stream
+        def output(stream):
+            while line:=stream.readline(8192):
                 try:self.events.put({'type':'event','event':'output','body':{'output':line.decode(errors='replace')[:8192]}},timeout=1)
                 except queue.Full:return
-        threading.Thread(target=reader,daemon=True).start();threading.Thread(target=stderr,daemon=True).start()
+        threading.Thread(target=reader,daemon=True).start();threading.Thread(target=output,args=(process.stderr,),daemon=True).start()
+        if self.is_codelldb:threading.Thread(target=output,args=(process.stdout,),daemon=True).start()
         self.command('initialize',{'adapterID':'lldb','clientID':'godot-rust','linesStartAt1':True,'columnsStartAt1':True,'pathFormat':'path','supportsRunInTerminalRequest':False,'supportsVariableType':True})
         self.emit({'event':'ready','backend':self.backend_version,'capabilities':{'read_only_watches':True,'evaluate_calls':False,'arbitrary_attach':False,'async_suspended_stack':False}})
     def send(self,command,args):
@@ -109,7 +154,7 @@ class LldbSession:
         self.sequence+=1;token=self.sequence
         body=json.dumps({'seq':token,'type':'request','command':command,'arguments':args}).encode()
         if len(body)>MAX_MESSAGE:raise ValueError('DAP request exceeds bound')
-        self.process.stdin.write(b'Content-Length: '+str(len(body)).encode()+b'\r\n\r\n'+body);self.process.stdin.flush();return token
+        self.write_stream.write(b'Content-Length: '+str(len(body)).encode()+b'\r\n\r\n'+body);self.write_stream.flush();return token
     def response(self,token,timeout=30):
         if token in self.responses:
             item=self.responses.pop(token)
@@ -136,7 +181,7 @@ class LldbSession:
         if item.get('type')=='request':
             # Never launch a terminal or execute adapter-requested commands.
             body=json.dumps({'seq':0,'type':'response','request_seq':item['seq'],'command':item['command'],'success':False,'message':'Unsupported reverse request'}).encode()
-            self.process.stdin.write(b'Content-Length: '+str(len(body)).encode()+b'\r\n\r\n'+body);self.process.stdin.flush();return
+            self.write_stream.write(b'Content-Length: '+str(len(body)).encode()+b'\r\n\r\n'+body);self.write_stream.flush();return
         event=item.get('event');data=item.get('body',{})
         if event=='initialized':self.initialized=True
         elif event=='process' and os.name!='nt' and data.get('systemProcessId'):
@@ -248,6 +293,10 @@ class LldbSession:
                 try:self.command('disconnect',{'terminateDebuggee':True},timeout=5)
                 except (OSError,RuntimeError,TimeoutError,queue.Empty):pass
         finally:
+            if self.tcp:
+                try:self.tcp.shutdown(socket.SHUT_RDWR)
+                except OSError:pass
+                self.tcp.close();self.tcp=None
             if self.job:self.job.close();self.job=None
             if process.poll() is None:
                 if os.name=='nt':
@@ -262,4 +311,7 @@ class LldbSession:
                 if now and now==stamp:
                     try:os.kill(pid,signal.SIGKILL)
                     except ProcessLookupError:pass
+            if self.read_stream:self.read_stream.close()
+            if self.write_stream:self.write_stream.close()
+            self.read_stream=None;self.write_stream=None
             self.process=None;self.inferior=None;self.stopped=False;self.variables.clear();self.frame_ids.clear()
