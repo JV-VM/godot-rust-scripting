@@ -118,3 +118,5 @@ Development additions and precise limits are described in [language contracts, e
 Current delivery focuses on [remaining script contracts and individual proofs](docs/CONTRACT_FOCUS.md). Export and physical Android implementation are complete for qualified baseline 9cb3ebb; iOS is outside the delivery scope.
 
 An optional, separately identified [modified-engine development profile](docs/CUSTOM_ENGINE_PROFILE.md) enables native defaults and static syntax. It is not a qualified replacement for the official profile; custom-profile exports are blocked pending matching templates.
+
+The [next integration blocks](docs/NEXT_CONTRACT_STEPS.md) describe native resource moves, buffer/thread ownership, scheduling/persistence and individual proof coverage. The additional contracts-v2 engine remains optional and experimental.

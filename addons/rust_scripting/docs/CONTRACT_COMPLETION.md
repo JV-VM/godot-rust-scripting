@@ -61,3 +61,8 @@ python3 addons/rust_scripting/tools/qualify_android.py \
 ```
 
 When both APKs are ready, repeat the same arguments with `--run-prepared --serial DEVICE_SERIAL` to execute the physical campaign. Preparation checks pinned Godot/Rust, uses the source ZIP's validation lock and bootstraps the separate host editor library before exporting the ARM64 application. It does not install anything on a phone. The default signing key is disposable test-only material, never a store signing key.
+
+
+## Native moves in contracts-v2
+
+The next optional profile extends the partial file-operation workflow with staged native dependency rewrites, UID sidecars, byte-exact journals and editor cache synchronization. It includes binary-updater corrections and preserves ordinary behavior fields across path-only moves. It does not reclassify the remaining deletion/autoload/other-loader cases as complete. See [profile details](CUSTOM_ENGINE_PROFILE.md#additional-contracts-v2-development-profile) and [ordered next steps](NEXT_CONTRACT_STEPS.md).

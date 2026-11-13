@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'rust'))
 import build_export
 class CustomExportGuard(unittest.TestCase):
  def test_custom_editor_is_rejected_before_discovery_build_or_stage(self):
-  with patch.object(build_export,'godot_executable',return_value='/editor'),patch.object(build_export.subprocess,'check_output',return_value='4.7.2.stable.rust_contracts_v1\n'),patch.object(build_export,'prepare') as prepare,patch.object(build_export,'cargo_with_network') as cargo,patch.object(build_export,'stage_file') as stage:
+  with patch.object(build_export,'godot_executable',return_value='/editor'),patch.object(build_export.subprocess,'check_output',side_effect=['4.7.2.stable.rust_contracts_v1\n','4.7.2.stable.rust_contracts_v2\n']),patch.object(build_export,'prepare') as prepare,patch.object(build_export,'cargo_with_network') as cargo,patch.object(build_export,'stage_file') as stage:
    for check in [False,True]:
     with self.assertRaisesRegex(RuntimeError,'matching export templates'):build_export.build(Path('/unused'), 'linux','x86_64',False,check)
    prepare.assert_not_called();cargo.assert_not_called();stage.assert_not_called()

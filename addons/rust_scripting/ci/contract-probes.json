@@ -200,6 +200,9 @@
       "probes": {
         "linux-x86_64-contracts-v1": [
           "native-profile"
+        ],
+        "linux-x86_64-contracts-v2": [
+          "native-profile"
         ]
       },
       "delivery": "workflow",
@@ -215,6 +218,9 @@
       "probes": {
         "linux-x86_64-contracts-v1": [
           "native-profile"
+        ],
+        "linux-x86_64-contracts-v2": [
+          "native-profile"
         ]
       },
       "delivery": "workflow",
@@ -229,6 +235,31 @@
         "native-constructor-arguments",
         "native-static-nil-result"
       ]
+    },
+    "feature.resource-operation-edits": {
+      "probes": {
+        "linux-x86_64-contracts-v2": [
+          "native-resource-edits"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "native-source-move",
+        "uid-sidecar-preserved",
+        "native-uid-cache",
+        "native-script-cache",
+        "native-text-dependencies",
+        "native-binary-dependencies",
+        "native-compressed-dependencies",
+        "unrelated-resource-identity",
+        "native-editor-undo-redo",
+        "dependency-byte-undo",
+        "external-edit-preservation",
+        "isolated-native-no-author-load",
+        "fresh-moved-runtime",
+        "live-behavior-state-preserved"
+      ],
+      "policy_note": "The matrix stays partial: a passing bounded native-move probe cannot approve deletion/autoload/other-loader workflows."
     }
   }
 }

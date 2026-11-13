@@ -249,6 +249,9 @@ fn rebuild(schedule: &mut Schedule) {
         .entries
         .retain(|entry| entry.owner.is_instance_valid() && entry.behavior.strong_count() > 0);
     for entry in &mut schedule.entries {
+        // Refresh source locations on cold scheduling changes without adding a
+        // Godot API call to every batched callback or replacing its behavior.
+        entry.path = entry.script.get_path().to_string();
         if entry.owner.is_inside_tree() {
             let batchable = on_main_thread_group(&entry.owner);
             entry.batchable = batchable;

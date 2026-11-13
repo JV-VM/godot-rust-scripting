@@ -60949,18 +60949,22 @@
       "id": "feature.resource-operation-edits",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F06",
-      "note": "Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Attached/UID-bearing moves/removals still require native FileSystem dependency updates and are rejected by this LSP path; unsaved file-operation targets require Save All.",
+      "note": "Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 stages native text/binary dependency rewrites and journals sources, UID sidecars and dependent bytes for moves; deletion, autoloads, chained moves and other dependent loaders remain guarded. Unsaved targets require Save All.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "partial",
       "tests": [
-        "tests/resource_edits_smoke.py"
+        "tests/resource_edits_smoke.py",
+        "tests/native_resource_edits_smoke.py",
+        "tests/test_native_workspace_transaction.py"
       ],
       "verification_plan": {
         "case_id": "contract.feature.resource-operation-edits",
         "existing_probes": [
-          "tests/resource_edits_smoke.py"
+          "tests/resource_edits_smoke.py",
+          "tests/native_resource_edits_smoke.py",
+          "tests/test_native_workspace_transaction.py"
         ],
         "phase": "F06",
         "steps": [

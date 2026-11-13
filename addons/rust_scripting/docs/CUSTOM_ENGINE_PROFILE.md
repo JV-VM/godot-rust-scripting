@@ -49,3 +49,20 @@ Two focused passing contracts do not approve a platform. Bootstrap, rendered edi
 Exporting with this custom editor is refused **before discovery, Cargo or staging** because matching patched export templates have not been qualified. Stock export templates do not implement this ABI; changing the editor alone cannot make static calls work in an exported game. Use the official engine profile and its explicit APIs for the currently supported export workflow.
 
 Raw-pointer audio/physics/movie/text contracts, arbitrary thread-group/background ownership, unrestricted synchronous reentrancy, cyclic Resource persistence and attached/UID-aware LSP file operations are not completed by this patch. Batching remains experimental. Other operating systems, Android custom templates and iOS are not qualified by this editor build; iOS is outside project scope.
+
+
+## Additional contracts-v2 development profile
+
+`python3 addons/rust_scripting/tools/custom_engine.py --profile contracts-v2 --build --jobs 2` builds another separate editor/cache. The v1 profile and official installation are preserved. All pinned archive files are checked before and after a build; locally modified pinned files are refused. A failed new build retains the last successful build record and immutable binary.
+
+V2 adds a negotiated native dependency-rewrite helper. LSP resource moves can stage native updates in a disposable editor, then journal source bytes, `.uid` sidecars and dependent text/binary files. This is a partial workflow: deletion of adapters/UIDs, autoload settings, chained moves and other dependent loaders remain guarded. The isolated project contains vendor control code and copied resource data, without the original extension, autoloads or user plugins. Pure metadata UID queries preserve external identities without loading their resources. Sources and dependent buffers must be saved before structural changes.
+
+The pinned binary updater also required fixes: use `file_exists` when publishing its candidate, copy the compressed stream by remaining length so its terminal byte survives, and retain a zero legacy metadata offset. These corrections are part of the v2 patch and its source/binary evidence; they do not change official Godot. The staging layer validates the resulting dependencies and binary storage before publication.
+
+V2 also forwards native Resource path-change notifications to the scripting extension. On official/v1 engines, plugin-managed moves explicitly notify the existing `set_path_cache` hook after transferring the resource cache path. Manual runtime moves on those engines need that same notification; no per-callback path polling is introduced.
+
+Renaming a Script resource no longer resets an attached Rust behavior merely because its file path changed. Batched source locations refresh on a cold scheduling rebuild; no extra path lookup is added per callback. Actual code revisions retain the existing refresh rules.
+
+Use `tests/native_resource_edits_smoke.py --output /external/new-fixture --engine-record /external/v2/build-record.json` with `GODOT_BIN` set to that record's editor path. The probe exercises the real editor, UIDs, cached/live scripts, text/uncompressed/compressed dependencies, exact byte undo, redo, external-edit refusal and a fresh build/process. `tests/native_profile_smoke.py --profile contracts-v2` checks the default/static ABI and capability negotiation separately.
+
+The focused acceptance sequence and remaining integration work are in [next contract steps](NEXT_CONTRACT_STEPS.md). V2 is experimental, has no qualified export templates and cannot borrow v1/official proofs. Its inventory stays 791 implemented / 27 blocked / one partial; a passing bounded-move probe does not approve the complete file-operation contract.

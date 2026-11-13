@@ -70,7 +70,9 @@ impl RustScript {
         if old != path && godot::init::is_main_thread() {
             crate::format::resource_moved(&old.to_string(), &path.to_string(), self.has_marker());
             crate::source_identity::moved(&old.to_string(), &path.to_string());
-            self.revision.fetch_add(1, Ordering::Release);
+            // A path change is metadata, not a behavior revision. Replacing
+            // the compiled instance here would discard ordinary Rust fields.
+            crate::runtime::mark_dirty();
         }
     }
 

@@ -78,6 +78,22 @@
         "cli-export-failure"
       ],
       "engine_profile": "godot-4.7.2-contracts-v1"
+    },
+    "linux-x86_64-contracts-v2": {
+      "os": "linux",
+      "arch": "x86_64",
+      "required": [
+        "bootstrap",
+        "rendered-editor",
+        "upgrade",
+        "rollback",
+        "native-debugger",
+        "export-debug",
+        "export-release",
+        "gui-export-failure",
+        "cli-export-failure"
+      ],
+      "engine_profile": "godot-4.7.2-contracts-v2"
     }
   },
   "stable_requires": {
@@ -107,6 +123,32 @@
       "source_sha256": "e607e9985e1c201bc9cdc1aec8a120f0c3f53b9603f1f828e2b748534a2471ef",
       "patch_sha256": "0bef29b5a07b488ac9165996401a708e32b5bd1cb42631dfc51541a57a50cba5",
       "scope": "Optional experimental Linux x86_64 OpenGL/X11 editor; full qualification and matching export templates are separate gates.",
+      "contract_implementations": {
+        "feature.native-default-arguments": {
+          "status": "implemented",
+          "source": "rust/src/native_profile.rs",
+          "tests": [
+            "tests/native_profile_smoke.py"
+          ],
+          "note": "Only on the negotiated optional ABI: corrected MethodInfo pointer-array copying and actual native default metadata."
+        },
+        "feature.automatic-static-syntax": {
+          "status": "implemented",
+          "source": "rust/src/native_profile.rs",
+          "tests": [
+            "tests/native_profile_smoke.py"
+          ],
+          "note": "Only on the negotiated optional ABI: GDScript static/constructor analysis, ScriptExtension runtime bridge and per-script static reflection."
+        }
+      }
+    },
+    "godot-4.7.2-contracts-v2": {
+      "id": "godot-4.7.2-contracts-v2",
+      "godot": "4.7.2.stable.rust_contracts_v2",
+      "source_commit": "ed1daf0bf001b61586d9930840f2f1394092c079",
+      "source_sha256": "e607e9985e1c201bc9cdc1aec8a120f0c3f53b9603f1f828e2b748534a2471ef",
+      "patch_sha256": "76b827462cf2bfce3dc491684e47da9545b9ea296cb20b07ae87b398d33f5066",
+      "scope": "Optional experimental Linux x86_64 OpenGL/X11 editor with isolated native dependency rewriting. Moves are bounded and deletion/autoload/other-loader gates remain. Full platform qualification and matching templates are pending.",
       "contract_implementations": {
         "feature.native-default-arguments": {
           "status": "implemented",

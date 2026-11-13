@@ -88,7 +88,8 @@ def restore(project,record,side):
         if read(path)!=source:publish_file(path,source,record['modes'].get(name,0o644))
 
 def recover(project):
-    rows=[]
+    from native_workspace_transaction import recover as native_recover
+    rows=['native:'+identity for identity in native_recover(project)]
     for path in sorted(storage(project).glob('*.json')):
         if path.is_symlink():raise ValueError('Workspace journal cannot be a symlink')
         summary=json.loads(path.read_text())
@@ -142,7 +143,7 @@ def change(project,identity,side):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--project',type=Path,required=True)
     p.add_argument('--action',choices=['apply','undo','redo','recover'],required=True)
-    p.add_argument('--request',type=Path);p.add_argument('--transaction')
+    p.add_argument('--request',type=Path);p.add_argument('--transaction');p.add_argument('--native',action='store_true');p.add_argument('--godot')
     a=p.parse_args();project=a.project.resolve()
     # Reuse the builder's stable ownership lock; editor operations never wait on
     # a compilation while blocking the main thread.
@@ -154,11 +155,28 @@ def main():
             recovered=recover(project)
             if a.action=='apply':
                 if not a.request:raise ValueError('Workspace request missing')
-                identity=apply(project,json.loads(a.request.read_text()))
+                plan=json.loads(a.request.read_text())
+                if a.native:
+                    from native_workspace_transaction import apply as native_apply
+                    from build_editor import godot_executable
+                    identity=native_apply(project,plan,a.godot or godot_executable())
+                else:identity=apply(project,plan)
             elif a.action in ['undo','redo']:
-                change(project,a.transaction or '', 'before' if a.action=='undo' else 'after');identity=a.transaction
+                if a.native:
+                    from native_workspace_transaction import change as native_change
+                    native_change(project,a.transaction or '', 'before' if a.action=='undo' else 'after')
+                else:change(project,a.transaction or '', 'before' if a.action=='undo' else 'after')
+                identity=a.transaction
             else:identity=None
-        print(json.dumps({'status':'ok','transaction':identity,'recovered':recovered}))
+        updated=[]
+        for item in recovered:
+            if item.startswith('native:'):
+                from native_workspace_transaction import load as native_load
+                _,record=native_load(project,item[7:])
+                updated.extend(name for name,row in record['files'].items() if row['kind']!='uid')
+            else:
+                record=load(project,storage(project)/(item+'.json'));updated.extend(record['plan']['before'])
+        print(json.dumps({'status':'ok','transaction':identity,'recovered':recovered,'updated_paths':sorted(set(updated))}))
     except Exception as error:
         print(json.dumps({'status':'error','error':str(error)}));return 1
     return 0

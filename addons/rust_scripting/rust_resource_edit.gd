@@ -11,6 +11,8 @@ var applied := false
 var renamed: Array[Dictionary] = []
 var editor_before := {}
 var editor_after := {}
+var native_backend := false
+var moves := {}
 
 func setup(host: EditorPlugin, edits: Array, expected: Dictionary, disk: Dictionary) -> bool:
 	plugin = host
@@ -66,11 +68,15 @@ func setup(host: EditorPlugin, edits: Array, expected: Dictionary, disk: Diction
 			else:
 				plan.after[path] = plan.after[old]
 				plan.after[old] = null
+				moves[old] = path
 				for tracked in renamed:
 					if tracked.after == old:
 						tracked.after = path
+				var cached := ResourceLoader.get_cached_ref(old)
+				if cached is Script:
+					renamed.append({"script":cached,"before":old,"after":path})
 				for script in plugin.get_editor_interface().get_script_editor().get_open_scripts():
-					if script.resource_path == old:
+					if script.resource_path == old and not renamed.any(func(entry): return entry.script == script):
 						renamed.append({"script":script,"before":old,"after":path})
 		elif kind == "delete":
 			if documents.has(path) or renamed.any(func(entry): return entry.after == path):
@@ -90,6 +96,8 @@ func setup(host: EditorPlugin, edits: Array, expected: Dictionary, disk: Diction
 		if expected[path] != disk[path]:
 			last_error = "Save All before applying Rust file operations: "+path
 			return false
+	if not moves.is_empty() and ClassDB.class_has_method("ScriptExtension","get_native_resource_operations") and ClassDB.class_call_static("ScriptExtension","get_native_resource_operations")==1:
+		if not _prepare_native():return false
 	return true
 
 func _helper(action: String) -> bool:
@@ -97,6 +105,7 @@ func _helper(action: String) -> bool:
 		last_error = "Rust editor plugin is no longer active."
 		return false
 	var arguments := PackedStringArray(["--project",ProjectSettings.globalize_path("res://"),"--action",action])
+	if native_backend:arguments.append_array(["--native","--godot",OS.get_executable_path()])
 	var request := ""
 	if action == "apply":
 		var folder := "res://.godot/rust_scripting/workspace-requests"
@@ -134,6 +143,7 @@ func _sync(forward: bool) -> void:
 	for entry in renamed:
 		if is_instance_valid(entry.script):
 			entry.script.take_over_path(entry.after if forward else entry.before)
+			entry.script.set_path_cache(entry.script.resource_path)
 	var state: Dictionary = plan.after if forward else plan.before
 	var documents: Dictionary = plugin.get("_editor_actions").documents()
 	for script in plugin.get_editor_interface().get_script_editor().get_open_scripts():
@@ -146,7 +156,17 @@ func _sync(forward: bool) -> void:
 			documents[path].editor.tag_saved_version()
 			if forward:
 				editor_after[path] = String(documents[path].editor.text)
-	plugin._request_filesystem_scan()
+	if native_backend:
+		for old in moves:
+			var text = plan.uid_snapshots[old+".uid"]
+			if text != null:
+				var uid := ResourceUID.text_to_id(String(text).strip_edges())
+				var destination := String(moves[old]) if forward else String(old)
+				if ResourceUID.has_id(uid):ResourceUID.set_id(uid,destination)
+				else:ResourceUID.add_id(uid,destination)
+	var paths := PackedStringArray(plan.before.keys())
+	if native_backend:paths.append_array(PackedStringArray(plan.dependencies.keys()))
+	plugin._request_filesystem_scan(paths)
 
 func initial_apply() -> bool:
 	if not _buffers_match(true) or not _helper("apply"):
@@ -165,3 +185,63 @@ func redo() -> void:
 		plugin._set_status("Rust file redo blocked: "+last_error)
 		return
 	_sync(true);applied = true
+
+func _dependency_paths(directory: EditorFileSystemDirectory, paths: Array) -> bool:
+	if directory.get_path().begins_with("res://addons/rust_scripting"):
+		return true
+	for index in range(directory.get_file_count()):
+		var path := directory.get_file_path(index)
+		if path.begins_with("res://.godot/"):continue
+		paths.append(path)
+		if paths.size()>8192:
+			last_error="Native dependency catalog exceeds 8192 files; use Godot FileSystem."
+			return false
+	for index in range(directory.get_subdir_count()):
+		if not _dependency_paths(directory.get_subdir(index),paths):return false
+	return true
+
+func _prepare_native() -> bool:
+	var filesystem := plugin.get_editor_interface().get_resource_filesystem()
+	if filesystem.is_scanning():
+		last_error="Wait for the native filesystem scan before moving Rust resources."
+		return false
+	if moves.keys().any(func(path):return moves.values().has(path)):
+		last_error="Request one final rename per file; chained/cyclic native moves are guarded."
+		return false
+	for property in ProjectSettings.get_property_list():
+		if String(property.name).begins_with("autoload/") and moves.has(String(ProjectSettings.get_setting(property.name)).trim_prefix("*")):
+			last_error="Autoload source moves require native Project Settings updates; use Godot FileSystem."
+			return false
+	var paths: Array = []
+	if not _dependency_paths(filesystem.get_filesystem(),paths):return false
+	var dependencies := {}
+	var uids := {}
+	for path in paths:
+		var uid := ResourceLoader.get_resource_uid(path)
+		if uid != ResourceUID.INVALID_ID:uids[path]=ResourceUID.id_to_text(uid)
+		for dependency in ResourceLoader.get_dependencies(path):
+			var parts := String(dependency).split("::")
+			var target := parts[0]
+			if target.begins_with("uid://"):
+				var identifier := ResourceUID.text_to_id(target)
+				target=ResourceUID.get_id_path(identifier) if ResourceUID.has_id(identifier) else (parts[2] if parts.size()>2 else "")
+			if not target.begins_with("res://"):target=String(path).get_base_dir().path_join(target).simplify_path()
+			if moves.has(target):
+				if not String(path).get_extension() in ["tscn","tres","scn","res"]:
+					last_error="Dependency requires another native loader or a Rust text edit: "+path
+					return false
+				dependencies[path]=FileAccess.get_sha256(path)
+	var uid_snapshots := {}
+	for old in moves:
+		for path in [old,moves[old]]:
+			var sidecar := String(path)+".uid"
+			uid_snapshots[sidecar]=FileAccess.get_file_as_string(sidecar) if FileAccess.file_exists(sidecar) else null
+		var text = uid_snapshots[old+".uid"]
+		if text != null:
+			var uid := ResourceUID.text_to_id(String(text).strip_edges())
+			if ResourceUID.has_id(uid) and ResourceUID.get_id_path(uid)!=old:
+				last_error="Rust UID identity is already assigned to another path."
+				return false
+	plan.merge({"moves":moves.duplicate(true),"dependencies":dependencies,"uids":uids,"uid_snapshots":uid_snapshots})
+	native_backend=true
+	return true

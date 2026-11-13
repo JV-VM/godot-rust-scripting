@@ -132,6 +132,7 @@ var _exiting := false
 var _workspace_recovery_error := ""
 var _filesystem_scan_requested := false
 var _filesystem_scan_scheduled := false
+var _filesystem_update_paths := {}
 var _godot_rust_icon: Texture2D
 var _rust_icon_cache: Dictionary = {}
 var _script_dialog_hooks: Array[Dictionary] = []
@@ -188,17 +189,15 @@ func _enter_tree() -> void:
 
 func _recover_workspace_transactions() -> void:
 	# No helper process on the normal startup path without transaction history.
-	var folder := "res://.godot/rust_scripting/workspace-transactions"
-	if not DirAccess.dir_exists_absolute(folder):
-		return
 	var pending := false
-	for name in DirAccess.get_files_at(folder):
-		if not name.ends_with(".json"):
-			continue
-		var record = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(name)))
-		if not record is Dictionary or record.get("state","") not in ["applied","undone"]:
-			pending = true
-			break
+	for folder in ["res://.godot/rust_scripting/workspace-transactions","res://.godot/rust_scripting/native-workspace-transactions"]:
+		if not DirAccess.dir_exists_absolute(folder):continue
+		for name in DirAccess.get_files_at(folder):
+			if not name.ends_with(".json"):continue
+			var record = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(name)))
+			if not record is Dictionary or record.get("state","") not in ["applied","undone"]:
+				pending = true
+				break
 	if not pending:
 		return
 	var response := _run_editor_builder(ProjectSettings.globalize_path(RUST_ROOT.path_join("workspace_transaction.py")),PackedStringArray(["--project",ProjectSettings.globalize_path("res://"),"--action","recover"]))
@@ -206,12 +205,14 @@ func _recover_workspace_transactions() -> void:
 	if int(response.status) != 0 or not result is Dictionary or result.get("status") != "ok":
 		_workspace_recovery_error = String(result.get("error",response.output)) if result is Dictionary else String(response.output)
 	else:
-		_request_filesystem_scan()
+		_request_filesystem_scan(PackedStringArray(result.get("updated_paths",[])))
 
 
-func _request_filesystem_scan() -> void:
+func _request_filesystem_scan(paths: PackedStringArray = PackedStringArray()) -> void:
 	if _exiting or not is_inside_tree():
 		return
+	for path in paths:
+		_filesystem_update_paths[path]=true
 	_filesystem_scan_requested = true
 	if not _filesystem_scan_scheduled:
 		_filesystem_scan_scheduled = true
@@ -234,12 +235,20 @@ func _flush_filesystem_scan() -> void:
 	# A full scan replaces EditorFileSystem's directory tree. Godot's startup
 	# documentation loader can still traverse that tree after is_scanning clears.
 	# Incremental source scanning keeps the root alive and coalesces native work.
+	var paths := _filesystem_update_paths.keys()
+	_filesystem_update_paths.clear()
+	# Remove stale identities before adding their renamed destinations. Source
+	# scanning alone does not discover every newly created file in Godot 4.7.2.
+	for exists in [false,true]:
+		for path in paths:
+			if FileAccess.file_exists(path)==exists:filesystem.update_file(path)
 	filesystem.scan_sources()
 
 
 func _exit_tree() -> void:
 	_exiting = true
 	_filesystem_scan_requested = false
+	_filesystem_update_paths.clear()
 	if _filesystem_scan_scheduled and get_tree().process_frame.is_connected(_flush_filesystem_scan):
 		get_tree().process_frame.disconnect(_flush_filesystem_scan)
 	_filesystem_scan_scheduled = false
@@ -1584,6 +1593,8 @@ func _show_edit_preview() -> void:
 	_rename_preview.dialog_text = "%s: %d edit(s) in original Rust sources:\n\n%s" % [_pending_action_label, _pending_rename.size(), "\n".join(preview.slice(0, 20))]
 	if resource_operations:
 		_rename_preview.dialog_text += "\n\nThis operation creates/moves/deletes files and writes text to disk immediately, with one guarded undo action. Save All first."
+		if ClassDB.class_has_method("ScriptExtension","get_native_resource_operations"):
+			_rename_preview.dialog_text += " Native moves also update supported scene/resource dependencies and UID sidecars in the same undo action."
 	_rename_preview.popup_centered()
 
 

@@ -29,6 +29,7 @@ func _initialize():
  if language==null:fail("Missing Rust profile service");return
  var profile=language.native_profile()
  if profile.native_defaults!=EXPECTED or profile.static_calls!=EXPECTED:fail("Wrong negotiated profile: "+str(profile));return
+ if profile.get("resource_operations",false)!=RESOURCE_OPERATIONS:fail("Wrong native file-operation capability");return
  var script=load("res://math.rs")
  var node=script.instantiate([])
  if node==null or node.add(5)!=12:fail("Instance default dispatch failed");return
@@ -57,24 +58,24 @@ STATIC_CHECKS='''var fresh=Math.new()
  if not reflected:fail("Static method reflection mismatch");return'''
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--engine-record',type=Path);p.add_argument('--profile',choices=['official','contracts-v1'],required=True);a=p.parse_args();f=Fixture(a.output)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--engine-record',type=Path);p.add_argument('--profile',choices=['official','contracts-v1','contracts-v2'],required=True);a=p.parse_args();f=Fixture(a.output)
  record=None
- if a.profile=='contracts-v1':
+ if a.profile!='official':
   if not a.engine_record:p.error('--engine-record is required for the optional engine')
   record=json.loads(a.engine_record.read_text())
   digest=hashlib.sha256(Path(f.godot).read_bytes()).hexdigest()
-  manifest=json.loads((f.addon/'engine/4.7.2-contracts-v1/manifest.json').read_text())
+  manifest=json.loads((f.addon/('engine/4.7.2-'+a.profile+'/manifest.json')).read_text())
   if record.get('binary_sha256')!=digest or record.get('patch_sha256')!=manifest['patch_sha256'] or record.get('source_commit')!=manifest['upstream_commit']:raise RuntimeError('Optional engine record/source/binary mismatch')
   shutil.copy2(a.engine_record,f.root/'engine-build.json')
   f.provenance.update(engine_profile=manifest['profile'],engine_source_commit=manifest['upstream_commit'],engine_patch_sha256=manifest['patch_sha256'],engine_sha256=digest)
  f.write('math.rs',SOURCE);f.write('other.rs',SOURCE.replace('RustProfileMath','RustProfileOther').replace('left*right','100+left*right'))
- source=PROBE.replace('EXPECTED','true' if a.profile=='contracts-v1' else 'false').replace('STATIC_CHECKS',STATIC_CHECKS if a.profile=='contracts-v1' else '')
+ source=PROBE.replace('RESOURCE_OPERATIONS','true' if a.profile=='contracts-v2' else 'false').replace('EXPECTED','true' if a.profile!='official' else 'false').replace('STATIC_CHECKS',STATIC_CHECKS if a.profile!='official' else '')
  f.build();f.write('probe.gd',source)
  text=f.run('runtime',[f.godot,'--headless','--path',str(f.project),'--script','res://probe.gd'],timeout=30)
  if 'NATIVE_PROFILE_PASS:' not in text or '\nERROR:' in text or 'SCRIPT ERROR:' in text:raise RuntimeError(text[-8000:])
  checks=['profile-capabilities','native-method-metadata','instance-default-dispatch','explicit-static-dispatch']
  assertions=[]
- if a.profile=='contracts-v1':
+ if a.profile!='official':
   checks+=['native-default-metadata','native-static-preload','native-static-global-class','static-script-identity','native-script-constructor','static-reflection','multiple-native-defaults','native-constructor-arguments','native-static-nil-result']
   assertions=[{'id':identity,'status':'pass','delivery':'workflow','checks':checks} for identity in ['feature.native-default-arguments','feature.automatic-static-syntax']]
  result={'status':'pass','provenance':f.provenance,'engine_profile':a.profile,'checks':checks,'contract_assertions':assertions}

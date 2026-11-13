@@ -37,7 +37,7 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
     # This optional editor ABI has no qualified matching export templates yet.
     # Refuse before discovery/Cargo/staging, preserving the last good payload.
     editor_version = subprocess.check_output([godot_executable(), '--version'], text=True, timeout=15).strip()
-    if 'rust_contracts_v1' in editor_version:
+    if 'rust_contracts_' in editor_version:
         raise RuntimeError('The optional contracts-v1 editor has no qualified matching export templates. Use the official Godot profile for exports; custom static/default contracts are not portable to stock templates.')
     triple = TARGETS[(os_name, arch)]
     profile = 'debug' if debug else 'release'

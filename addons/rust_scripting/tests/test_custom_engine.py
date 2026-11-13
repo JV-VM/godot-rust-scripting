@@ -42,6 +42,19 @@ class CustomEngine(unittest.TestCase):
   with patch.object(engine,'SPEC',folder):
    with self.assertRaisesRegex(RuntimeError,'Patch hash mismatch'):engine.source_tree(cache,spec)
   self.assertEqual((cache/'source/core/test.cpp').read_text(),'original\n')
+ def test_edit_outside_patch_targets_is_detected_and_preserved(self):
+  cache,folder,spec=self.spec()
+  # Add a second pinned file that is not changed by the profile patch.
+  archive=cache/'godot-source.tar.gz'
+  with tarfile.open(archive,'r:gz') as tar:original=tar.extractfile('root/core/test.cpp').read()
+  with tarfile.open(archive,'w:gz') as tar:
+   for name,data in [('root/core/test.cpp',original),('root/core/other.cpp',b'upstream')]:
+    item=tarfile.TarInfo(name);item.size=len(data);tar.addfile(item,io.BytesIO(data))
+  spec['source_sha256']=engine.digest(archive)
+  with patch.object(engine,'SPEC',folder):
+   source=engine.source_tree(cache,spec);(source/'core/other.cpp').write_text('local change')
+   with self.assertRaisesRegex(RuntimeError,'Modified pinned source preserved'):engine.source_tree(cache,spec)
+  self.assertEqual((source/'core/other.cpp').read_text(),'local change')
  def test_unsafe_source_archive_cannot_escape_cache(self):
   cache,folder,spec=self.spec(unsafe=True)
   with patch.object(engine,'SPEC',folder):

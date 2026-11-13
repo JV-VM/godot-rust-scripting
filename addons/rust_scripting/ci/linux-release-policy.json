@@ -65,7 +65,8 @@
     "binary-source-reader",
     "custom-engine-builder",
     "engine-profile-evidence",
-    "custom-export-guard"
+    "custom-export-guard",
+    "native-workspace-transactions"
   ],
   "editor_action_displays": [
     "headless",
@@ -311,6 +312,14 @@
         "native-method-metadata",
         "instance-default-dispatch",
         "explicit-static-dispatch"
+      ]
+    },
+    "path-state": {
+      "checks": [
+        "individual-path-state",
+        "batch-path-state",
+        "individual-source-location",
+        "batch-source-location"
       ]
     }
   },

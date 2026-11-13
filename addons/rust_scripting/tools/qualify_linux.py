@@ -63,7 +63,7 @@ def main():
             print('QUALIFICATION',name,flush=True)
             return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
         # New authoring/runtime/persistence must qualify their own source, including export.
-        for name,script,extra in [('native-profile-official','native_profile_smoke.py',['--profile','official']),('language-services','language_contract_smoke.py',[]),('embedded-binary','embedded_binary_smoke.py',[]),('embedded-editor','embedded_editor_smoke.py',[]),('embedded-editor-binary','embedded_editor_smoke.py',['--binary']),('debug-instance','debug_instance_smoke.py',[]),('resource-edits-headless','resource_edits_smoke.py',[]),('native-export-headless','native_export_smoke.py',[]),('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
+        for name,script,extra in [('path-state','path_state_smoke.py',[]),('native-profile-official','native_profile_smoke.py',['--profile','official']),('language-services','language_contract_smoke.py',[]),('embedded-binary','embedded_binary_smoke.py',[]),('embedded-editor','embedded_editor_smoke.py',[]),('embedded-editor-binary','embedded_editor_smoke.py',['--binary']),('debug-instance','debug_instance_smoke.py',[]),('resource-edits-headless','resource_edits_smoke.py',[]),('native-export-headless','native_export_smoke.py',[]),('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
             execute(name,script,['--output',root/name,*extra])
             reports[name]=json.loads((root/name/'result.json').read_text())
             if reports[name]['status']=='pass':retire_native_copies(root/name)
@@ -116,7 +116,7 @@ def main():
                ('portable','portable_smoke.py','RUST_PORTABLE_TEST_DIR'),
                ('contracts','contracts_smoke.py','RUST_CONTRACT_TEST_DIR'),
                ('batch','batch_semantics_smoke.py',None),('clean-install','clean_install_smoke.py',None)]
-        cases += [('custom-engine-builder','test_custom_engine.py',None),('engine-profile-evidence','test_engine_profiles.py',None),('custom-export-guard','test_custom_export_guard.py',None),('binary-source-reader','test_binary_sources.py',None),('workspace-transactions','test_workspace_transaction.py',None),('contract-evidence','test_contract_evidence.py',None)]
+        cases += [('native-workspace-transactions','test_native_workspace_transaction.py',None),('custom-engine-builder','test_custom_engine.py',None),('engine-profile-evidence','test_engine_profiles.py',None),('custom-export-guard','test_custom_export_guard.py',None),('binary-source-reader','test_binary_sources.py',None),('workspace-transactions','test_workspace_transaction.py',None),('contract-evidence','test_contract_evidence.py',None)]
         for name,script,key in cases:
             env={**fixture.env,'CARGO_NET_OFFLINE':'true'}
             if key:env[key]=str(root/('regression-'+name))

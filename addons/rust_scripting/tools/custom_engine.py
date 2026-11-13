@@ -23,6 +23,18 @@ def fetch(url,path,expected):
     if digest(temp)!=expected:raise RuntimeError('Download hash mismatch; not extracted: '+str(temp))
     temp.replace(path)
 
+def audit_source(source,archive,spec):
+    """Check every pinned archive file, not just the files touched by our patch."""
+    with tarfile.open(archive) as package:
+        for member in package:
+            if not member.isfile():continue
+            relative=Path(*Path(member.name).parts[1:]).as_posix()
+            target=source/relative
+            expected=spec['files'].get(relative)
+            allowed={expected['before_sha256'],expected['after_sha256']} if expected else {hashlib.file_digest(package.extractfile(member),'sha256').hexdigest()}
+            if target.is_symlink() or not target.is_file() or digest(target) not in allowed:
+                raise RuntimeError('Modified pinned source preserved; no trusted editor build: '+relative)
+
 def source_tree(cache,spec):
     source=cache/'source';archive=cache/'godot-source.tar.gz'
     fetch(spec['source_url'],archive,spec['source_sha256'])
@@ -37,6 +49,7 @@ def source_tree(cache,spec):
         roots=list(pending.iterdir())
         if len(roots)!=1:raise RuntimeError('Unexpected source archive root')
         roots[0].rename(source);pending.rmdir()
+    audit_source(source,archive,spec)
     states=[]
     for name,row in spec['files'].items():
         value=digest(source/name)
@@ -62,13 +75,16 @@ def tooling(cache,spec):
     return root
 
 def main():
+    global SPEC
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--cache',type=Path,default=Path(os.environ.get('XDG_CACHE_HOME',str(Path.home()/'.cache')))/'godot-rust-validation/custom-engine/4.7.2-contracts-v1')
+    p.add_argument("--profile",choices=["contracts-v1","contracts-v2"],default="contracts-v1")
+    p.add_argument('--cache',type=Path)
     p.add_argument('--build',action='store_true');p.add_argument('--jobs',type=int,default=2);a=p.parse_args()
     if sys.platform!='linux':p.error('This optional build recipe is currently Linux-only; other hosts are unqualified')
     if a.build and platform.machine().lower() not in ['x86_64','amd64']:p.error('The optional build recipe currently requires a native Linux x86_64 host')
     if not 1<=a.jobs<=4:p.error('Use 1–4 jobs to bound compiler memory')
-    cache=a.cache.expanduser().resolve()
+    SPEC=SPEC.parent/("4.7.2-"+a.profile)
+    cache=(a.cache or Path(os.environ.get("XDG_CACHE_HOME",str(Path.home()/".cache")))/("godot-rust-validation/custom-engine/4.7.2-"+a.profile)).expanduser().resolve()
     if cache.is_relative_to(SPEC.parents[3]):p.error('Keep the optional engine cache outside the plugin repository')
     if any((parent/'project.godot').exists() for parent in [cache,*cache.parents]):p.error('The engine cache must be outside Godot projects')
     cache.mkdir(parents=True,exist_ok=True)
@@ -81,15 +97,16 @@ def main():
         record={'profile':spec['profile'],'status':'prepared-not-qualified','source_commit':spec['upstream_commit'],'source_sha256':spec['source_sha256'],'patch_sha256':spec['patch_sha256'],'cache':str(cache),'features':spec['features']}
         if a.build:
             tool=tooling(cache,spec)
-            env={**os.environ,'PYTHONPATH':str(tool),'BUILD_NAME':'rust_contracts_v1'}
+            env={**os.environ,'PYTHONPATH':str(tool),'BUILD_NAME':spec.get('build_name','rust_contracts_v1')}
             command=[sys.executable,'-m','SCons','-C',str(source),'platform=linuxbsd','target=editor','arch=x86_64','dev_build=no','debug_symbols=no','optimize=size','lto=none','vulkan=no','opengl3=yes','wayland=no','dbus=no','-j'+str(a.jobs)]
             record['command']=command;record['renderer_scope']='OpenGL/X11; Vulkan/Wayland/D-Bus disabled in this recipe'
-            (cache/'build-record.json').write_text(json.dumps(record,indent=2)+'\n')
+            (cache/'build-attempt.json').write_text(json.dumps(record,indent=2)+'\n')
             with (cache/'build.log').open('w') as log:
                 result=subprocess.run(command,env=env,stdout=log,stderr=subprocess.STDOUT)
             if result.returncode:raise RuntimeError('Optional editor build failed; see '+str(cache/'build.log'))
             for name,row in spec['files'].items():
                 if digest(source/name)!=row['after_sha256']:raise RuntimeError('Patched source changed during build')
+            audit_source(source,cache/'godot-source.tar.gz',spec)
             binary=source/'bin/godot.linuxbsd.editor.x86_64'
             key=digest(binary);published=cache/'editors'/key/'godot'
             published.parent.mkdir(parents=True,exist_ok=True)
