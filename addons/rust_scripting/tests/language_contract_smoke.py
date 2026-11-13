@@ -114,19 +114,27 @@ def main():
  f=Fixture(a.output)
  try:
   f.write('adapter.rs',ADAPTER)
+  f.write('plain.tscn','[gd_scene format=3]\n[node name="Plain" type="Node"]\n')
   f.write('inline.tscn','[gd_scene load_steps=2 format=3]\n[sub_resource type="RustScript" id="RustScript_inline"]\nrust_source_code = '+json.dumps(EMBEDDED,ensure_ascii=False)+'\n[node name="Inline" type="Node"]\nscript = SubResource("RustScript_inline")\n')
   f.write('standalone.tres','[gd_resource type="RustScript" format=3]\n[resource]\nrust_source_code = '+json.dumps(EMBEDDED,ensure_ascii=False)+'\n')
   f.write('autoload.tscn','[gd_scene format=3]\n[node name="ContractAutoload" type="Node"]\n')
   f.config+='[autoload]\nContractAutoload="*res://autoload.tscn"\n'
   f.write('project.godot',f.config);f.write('probe.gd',PROBE)
   f.build()
+  builder=[sys.executable,str(f.addon/'rust/build_editor.py'),'--activate']
+  f.run('settle-uid-build',builder)
+  f.write('plain.tscn','[gd_scene format=3]\n[node name="EditedPlain" type="Node"]\n')
+  text=f.run('plain-scene-build',builder)
+  if 'Compiling godot_rust_scripting ' in text:raise RuntimeError('Ordinary scene edit recompiled the Rust crate')
+  text=f.run('unchanged-build',builder)
+  if 'Compiling godot_rust_scripting ' in text:raise RuntimeError('No-change build recompiled the Rust crate')
   text=f.run('runtime',[f.godot,'--headless','--path',str(f.project),'--script','res://probe.gd'])
   if 'LANGUAGE_EMBEDDED_CONTRACT_PASS' not in text or 'SCRIPT ERROR:' in text or '\nERROR:' in text:raise RuntimeError(text[-6000:])
   f.editor_probe(EDITOR)
   text=f.run('editor-native',[f.godot,'--headless','--editor','--path',str(f.project)],env={**f.env,'RUST_LANGUAGE_HITS':str(f.root/'native-language-hits.json')})
   if 'LANGUAGE_NATIVE_CATALOG_PASS' not in text or 'SCRIPT ERROR:' in text or '\nERROR:' in text:raise RuntimeError(text[-6000:])
   hits=json.loads((f.root/'native-language-hits.json').read_text())
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-autoload-global','language-catalogs','named-global-lifecycle','bounded-debug-globals','native-thread-hooks','embedded-scene-callback','embedded-text-resource','embedded-binary-roundtrip','relocated-embedded-factory'],'protocol_calls':'Catalog/admin hooks are exercised via the typed binding trait; native lifecycle delivery is asserted independently.'})
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-autoload-global','language-catalogs','named-global-lifecycle','bounded-debug-globals','native-thread-hooks','embedded-scene-callback','embedded-text-resource','embedded-binary-roundtrip','relocated-embedded-factory','no-change-build','plain-scene-no-rebuild'],'protocol_calls':'Catalog/admin hooks are exercised via the typed binding trait; native lifecycle delivery is asserted independently.'})
   result=json.loads((f.root/'result.json').read_text());result['native_language_hooks']=hits
   result['contract_assertions']=[{'id':'feature.embedded-rust-scripts','status':'pass','delivery':'workflow','checks':['embedded-scene-callback','embedded-text-resource','embedded-binary-roundtrip','relocated-embedded-factory']},
     {'id':'ScriptLanguageExtension._add_global_constant','status':'pass','delivery':'engine','checks':['native-autoload-global']},

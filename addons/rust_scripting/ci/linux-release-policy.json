@@ -192,7 +192,9 @@
         "embedded-scene-callback",
         "embedded-text-resource",
         "embedded-binary-roundtrip",
-        "relocated-embedded-factory"
+        "relocated-embedded-factory",
+        "no-change-build",
+        "plain-scene-no-rebuild"
       ]
     },
     "resource-edits-headless": {

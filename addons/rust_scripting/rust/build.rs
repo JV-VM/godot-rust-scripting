@@ -307,8 +307,14 @@ fn visit(root: &Path, dir: &Path, files: &mut Vec<PathBuf>) {
             }
             visit(root, &path, files);
         } else if kind.is_file() && path.extension().is_some_and(|e| e == "tscn" || e == "tres") {
-            println!("cargo:rerun-if-changed={}", path.display());
-            if fs::read_to_string(&path).is_ok_and(|s| s.contains("type=\"RustScript\"")) {
+            let rust_source =
+                fs::read_to_string(&path).is_ok_and(|s| s.contains("type=\"RustScript\""));
+            // Builders use a content inventory, including plain -> Rust changes.
+            // Watching plain scenes here would rebuild the crate on scene edits.
+            if rust_source || env::var_os("RUST_SCRIPT_INPUTS").is_none() {
+                println!("cargo:rerun-if-changed={}", path.display());
+            }
+            if rust_source {
                 files.push(path);
             }
         } else if kind.is_file() && path.extension().is_some_and(|extension| extension == "rs") {
