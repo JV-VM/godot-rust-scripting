@@ -23,6 +23,9 @@ var breakpoint_line: SpinBox
 var last_frame_rows: Array = []
 var connect_deadline := 0
 var last_response := 0
+var stack_start := 0
+var previous_frames: Button
+var next_frames: Button
 
 
 func setup(owner_plugin: EditorPlugin) -> void:
@@ -58,16 +61,29 @@ func setup(owner_plugin: EditorPlugin) -> void:
 	threads = OptionButton.new()
 	threads.item_selected.connect(func(index: int):
 		selected_thread = threads.get_item_id(index)
+		stack_start = 0
 		_send("stack", {"thread": selected_thread}))
 	inspect.add_child(threads)
 	frames = OptionButton.new()
 	frames.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frames.item_selected.connect(_select_frame)
 	inspect.add_child(frames)
+	previous_frames = Button.new()
+	previous_frames.text = "↑8"
+	previous_frames.tooltip_text = "Previous eight native frames"
+	previous_frames.pressed.connect(func(): _stack_page(-8))
+	previous_frames.hide()
+	inspect.add_child(previous_frames)
+	next_frames = Button.new()
+	next_frames.text = "↓8"
+	next_frames.tooltip_text = "Next eight native frames (64 maximum)"
+	next_frames.pressed.connect(func(): _stack_page(8))
+	next_frames.hide()
+	inspect.add_child(next_frames)
 	watch = LineEdit.new()
 	watch.placeholder_text = "Read value: self.field or value[0]"
 	watch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	watch.text_submitted.connect(func(expression: String): _send("watch", {"expression": expression, "thread": _thread_id(), "frame": maxi(frames.selected, 0)}))
+	watch.text_submitted.connect(func(expression: String): _send("watch", {"expression": expression, "thread": _thread_id(), "frame": frames.get_item_id(frames.selected) if frames.selected >= 0 else 0}))
 	inspect.add_child(watch)
 	state = Label.new()
 	state.text = "GDB (Linux) / LLDB (Windows/macOS) · Start Session, add breakpoints, then Run. Native updates require a new session."
@@ -77,6 +93,11 @@ func setup(owner_plugin: EditorPlugin) -> void:
 	output.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	output.selection_enabled = true
 	add_child(output)
+
+
+func _stack_page(delta: int) -> void:
+	stack_start = clampi(stack_start + delta, 0, 56)
+	_send("stack", {"thread": _thread_id(), "start": stack_start})
 
 
 func _thread_id() -> int:
@@ -128,7 +149,7 @@ func _send(operation: String, arguments: Dictionary = {}) -> void:
 	next_id += 1
 	var request := arguments.duplicate()
 	request.merge({"id": next_id, "op": operation, "epoch": epoch}, true)
-	waiting[next_id] = {"op": operation, "time": Time.get_ticks_msec()}
+	waiting[next_id] = {"op": operation, "time": Time.get_ticks_msec(), "thread": arguments.get("thread", -1), "frame": arguments.get("frame", -1)}
 	peer.put_data((JSON.stringify(request) + "\n").to_utf8_buffer())
 
 
@@ -185,6 +206,7 @@ func _reply(message: Dictionary) -> void:
 			last_frame_rows.clear()
 		elif event == "stopped":
 			epoch = int(message.epoch)
+			stack_start = 0
 			selected_thread = int(message.get("thread-id", "1"))
 			threads.clear()
 			frames.clear()
@@ -198,6 +220,9 @@ func _reply(message: Dictionary) -> void:
 			frames.clear()
 			last_frame_rows.clear()
 		elif event == "ready":
+			var paging: bool = message.get("capabilities", {}).get("stack_paging", false)
+			previous_frames.visible = paging
+			next_frames.visible = paging
 			state.text = "Session ready. Add breakpoints, then Run."
 		elif event == "fatal":
 			_fail(str(message.get("error", "Native debugger startup failed")))
@@ -211,7 +236,10 @@ func _reply(message: Dictionary) -> void:
 	if not waiting.has(id):
 		return
 	var operation: String = waiting[id].op
+	var context: Dictionary = waiting[id]
 	waiting.erase(id)
+	if int(context.thread) >= 0 and int(context.thread) != _thread_id(): return
+	if int(context.frame) >= 0 and frames.selected >= 0 and int(context.frame) != frames.get_item_id(frames.selected): return
 	if message.has("error"):
 		_append(str(message.error))
 		return
@@ -227,10 +255,13 @@ func _reply(message: Dictionary) -> void:
 				threads.select(threads.item_count - 1)
 	elif operation == "stack":
 		frames.clear()
+		stack_start = int(result.get("start", 0))
 		last_frame_rows = result.get("stack", [])
+		previous_frames.disabled = stack_start == 0
+		next_frames.disabled = stack_start >= 56 or last_frame_rows.size() < 8
 		for row in last_frame_rows:
 			var frame: Dictionary = row.frame
-			frames.add_item(str(frame.get("func", "?")) + " " + str(frame.get("line", "")))
+			frames.add_item(str(frame.get("func", "?")) + " " + str(frame.get("line", "")), int(frame.get("level", "0")))
 		if frames.item_count > 0:
 			frames.select(0)
 			_select_frame(0)
@@ -241,7 +272,7 @@ func _reply(message: Dictionary) -> void:
 
 
 func _select_frame(index: int) -> void:
-	_send("locals", {"thread": _thread_id(), "frame": index})
+	_send("locals", {"thread": _thread_id(), "frame": frames.get_item_id(index)})
 	if index < last_frame_rows.size():
 		var frame: Dictionary = last_frame_rows[index].frame
 		var path: String = frame.get("original", "")
@@ -277,6 +308,10 @@ func shutdown() -> void:
 	waiting.clear()
 	last_frame_rows.clear()
 	epoch = 0
+	stack_start = 0
+	if previous_frames != null:
+		previous_frames.hide()
+		next_frames.hide()
 	selected_thread = 1
 	if threads != null:
 		threads.clear()

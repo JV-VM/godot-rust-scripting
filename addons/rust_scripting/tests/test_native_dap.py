@@ -29,6 +29,17 @@ class NativeDap(unittest.TestCase):
   s.read_stream=Mock();s.write_stream=Mock();s.write_stream.close.side_effect=BrokenPipeError('closed adapter')
   s.stopped=True;s.variables['old']={};s.close()
   self.assertIsNone(s.process);self.assertIsNone(s.write_stream);self.assertFalse(s.stopped);self.assertEqual(s.variables,{})
+ def test_stack_pages_retain_absolute_frame_ids_and_enforce_64_frame_bound(self):
+  s=LldbSession(Path('/tmp'),'godot');s.stopped=True;s.epoch=2
+  def command(op,args):
+   self.assertEqual(op,'stackTrace');self.assertLessEqual(args['levels'],16)
+   return {'stackFrames':[{'id':1000+i,'name':'frame','line':i} for i in range(args['startFrame'],args['startFrame']+args['levels'])]}
+  s.command=Mock(side_effect=command)
+  self.assertEqual(s.frame({'thread':3,'frame':63}),1063)
+  page=s.request({'op':'stack','epoch':2,'thread':3,'start':56})
+  self.assertEqual(page['stack'][0]['frame']['level'],'56');self.assertEqual(len(page['stack']),8)
+  for start in [-1,64]:
+   with self.assertRaises(ValueError):s.request({'op':'stack','epoch':2,'start':start})
  def test_reverse_response_order_is_retained(self):
   s=LldbSession(Path('/tmp'),'godot');s.consume({'type':'response','request_seq':8,'success':True,'body':{'ok':True}})
   self.assertEqual(s.response(8),{'ok':True})

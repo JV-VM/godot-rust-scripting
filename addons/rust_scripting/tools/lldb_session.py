@@ -123,7 +123,7 @@ class LldbSession:
             # An authenticated, owned TCP stream keeps all program/adapter
             # stdout separate from DAP framing on every supported host.
             listener=socket.socket();listener.bind(('127.0.0.1',0));listener.listen(4)
-            token=secrets.token_hex(32);arguments+=['--connect',str(listener.getsockname()[1]),'--auth-token',token]
+            token=secrets.token_hex(32);arguments+=['--connect',str(listener.getsockname()[1]),'--auth-token',token,'--settings',json.dumps({'showDisassembly':'never'})]
         try:
             self.process=subprocess.Popen(arguments,stdin=subprocess.DEVNULL if listener else subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=os.name!='nt')
             self.job=WindowsJob(self.process)
@@ -166,7 +166,7 @@ class LldbSession:
         threading.Thread(target=reader,daemon=True).start();threading.Thread(target=output,args=(process.stderr,),daemon=True).start()
         if self.is_codelldb:threading.Thread(target=output,args=(process.stdout,),daemon=True).start()
         self.command('initialize',{'adapterID':'lldb','clientID':'godot-rust','linesStartAt1':True,'columnsStartAt1':True,'pathFormat':'path','supportsRunInTerminalRequest':False,'supportsVariableType':True})
-        self.emit({'event':'ready','backend':self.backend_version,'capabilities':{'read_only_watches':True,'evaluate_calls':False,'arbitrary_attach':False,'async_suspended_stack':False}})
+        self.emit({'event':'ready','backend':self.backend_version,'capabilities':{'read_only_watches':True,'evaluate_calls':False,'arbitrary_attach':False,'async_suspended_stack':False,'stack_paging':True,'stack_page_size':8}})
     def send(self,command,args):
         if not self.process or self.process.poll() is not None:raise RuntimeError('LLDB session closed')
         self.sequence+=1;token=self.sequence
@@ -226,14 +226,16 @@ class LldbSession:
         lines=self.breakpoints.setdefault(str(absolute),set());lines.add(line)
         if self.launched:return self.command('setBreakpoints',{'source':{'path':str(absolute)},'breakpoints':[{'line':x} for x in sorted(lines)]})
         return {'pending':True}
-    def frames(self,thread):
-        rows=self.command('stackTrace',{'threadId':thread,'startFrame':0,'levels':64}).get('stackFrames',[])[:64]
-        for index,row in enumerate(rows):self.frame_ids[(thread,index)]=row['id']
+    def frames(self,thread,start=0,levels=8):
+        if not 0<=start<=63 or not 1<=levels<=16:raise ValueError('Invalid native stack page')
+        levels=min(levels,64-start)
+        rows=self.command('stackTrace',{'threadId':thread,'startFrame':start,'levels':levels}).get('stackFrames',[])[:levels]
+        for index,row in enumerate(rows,start):self.frame_ids[(thread,index)]=row['id']
         return rows
     def frame(self,request):
         thread=int(request.get('thread',self.thread));index=int(request.get('frame',0))
         if not 0<=index<=63:raise ValueError('Invalid frame')
-        if (thread,index) not in self.frame_ids:self.frames(thread)
+        if (thread,index) not in self.frame_ids:self.frames(thread,(index//8)*8)
         if (thread,index) not in self.frame_ids:raise ValueError('Frame not available')
         return self.frame_ids[(thread,index)]
     def child_rows(self,reference,start=0):return self.command('variables',{'variablesReference':reference,'start':start,'count':64}).get('variables',[])[:64] if reference else []
@@ -283,8 +285,8 @@ class LldbSession:
         if op=='threads':return {'threads':[{'id':str(row['id']),'name':row.get('name','')} for row in self.command('threads').get('threads',[])[:256]]}
         if op=='modules':return {'shared-libraries':self.command('modules',{'startModule':0,'moduleCount':256}).get('modules',[])[:256]}
         if op=='stack':
-            thread=int(request.get('thread',self.thread));rows=self.frames(thread)
-            return {'stack':[{'frame':{'level':str(i),'func':row.get('name',''),'line':str(row.get('line',0)),'fullname':row.get('source',{}).get('path',''),'original':self.original(row.get('source',{}).get('path',''))}} for i,row in enumerate(rows)]}
+            thread=int(request.get('thread',self.thread));start=int(request.get('start',0));rows=self.frames(thread,start)
+            return {'start':start,'stack':[{'frame':{'level':str(i),'func':row.get('name',''),'line':str(row.get('line',0)),'fullname':row.get('source',{}).get('path',''),'original':self.original(row.get('source',{}).get('path',''))}} for i,row in enumerate(rows,start)]}
         if op in ['locals','watch']:
             expression=request.get('expression','')
             if op=='watch' and (len(expression)>512 or not WATCH.fullmatch(expression)):raise ValueError('Read-only watch accepts names, fields and constant indices')

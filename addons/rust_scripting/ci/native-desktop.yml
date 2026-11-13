@@ -106,6 +106,7 @@ jobs:
         if: always()
         with:
           name: native-${{ matrix.runner }}-evidence
+          include-hidden-files: true
           path: |
             ${{ runner.temp }}/desktop-evidence/**/*.json
             ${{ runner.temp }}/desktop-evidence/**/*.log
