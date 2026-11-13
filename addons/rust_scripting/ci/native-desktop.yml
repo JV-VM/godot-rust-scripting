@@ -2,8 +2,13 @@ name: Native desktop qualification
 on:
   workflow_dispatch:
   push:
-    branches: ['codex/f09-desktop-qualification']
+    branches: ['main', 'codex/**']
     paths: ['addons/rust_scripting/**', '.github/workflows/native-desktop.yml']
+  pull_request:
+    paths: ['addons/rust_scripting/**', '.github/workflows/native-desktop.yml']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
