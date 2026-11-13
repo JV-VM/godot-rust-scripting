@@ -97,6 +97,7 @@ def installation_upgrade(f,previous):
     def runtime(label):
         text=f.run(label,[f.godot,'--headless','--path',str(project),'--script','res://probe.gd'])
         if 'DESKTOP_UPGRADE_RUNTIME_PASS' not in text or 'SCRIPT ERROR:' in text:raise RuntimeError(label+': '+text[-3000:])
+    f.run('previous-user-import',[f.godot,'--headless','--editor','--path',str(project),'--import'],timeout=240)
     runtime('previous-user-runtime')
     native=rust/'staged/debug'/library_name();before=sha(native);cfg=(installed/'plugin.cfg').read_bytes()
     failed=f.root/('cargo-fail.cmd' if os.name=='nt' else 'cargo-fail')

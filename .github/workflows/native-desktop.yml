@@ -62,7 +62,8 @@ jobs:
         run: |
           rustup toolchain install 1.99.1 --profile minimal --component rust-analyzer --component rust-src --component rustfmt
           rustup default 1.99.1
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: cargo-cache
         with:
           path: |
             ~/.cargo/registry
@@ -84,11 +85,19 @@ jobs:
         run: |
           python addons/rust_scripting/tools/package_rust_plugin.py
           python - <<'PY'
-          import hashlib,os
+          import hashlib,os,zipfile
           from pathlib import Path
           archive=next(Path(os.environ['GODOT_RUST_SCRIPTING_DIST_DIR']).glob('*-godot.zip'))
           actual=hashlib.sha256(archive.read_bytes()).hexdigest()
-          if actual!=os.environ['RUST_QUALIFICATION_ARCHIVE_SHA256']:raise SystemExit('Native checkout package differs from canonical ZIP: '+actual)
+          if actual!=os.environ['RUST_QUALIFICATION_ARCHIVE_SHA256']:
+              with zipfile.ZipFile(archive) as native,zipfile.ZipFile(os.environ['RUST_QUALIFICATION_ARCHIVE']) as canonical:
+                  print('Only native:',sorted(set(native.namelist())-set(canonical.namelist())))
+                  print('Only canonical:',sorted(set(canonical.namelist())-set(native.namelist())))
+                  for name in sorted(set(native.namelist())&set(canonical.namelist())):
+                      a=native.getinfo(name);b=canonical.getinfo(name)
+                      if native.read(name)!=canonical.read(name):print('Content mismatch:',name,hashlib.sha256(native.read(name)).hexdigest(),hashlib.sha256(canonical.read(name)).hexdigest())
+                      elif (a.compress_size,a.create_system,a.external_attr)!=(b.compress_size,b.create_system,b.external_attr):print('ZIP metadata mismatch:',name,(a.compress_size,a.create_system,a.external_attr),(b.compress_size,b.create_system,b.external_attr))
+              raise SystemExit('Native checkout package differs from canonical ZIP: '+actual)
           PY
       - name: Native installation, staging, debugger, upgrade, rollback and debug/release exports
         shell: bash
@@ -103,3 +112,12 @@ jobs:
             ${{ runner.temp }}/native-tools/tools.json
             ${{ runner.temp }}/native-debugger/debugger-sdk.json
             ${{ runner.temp }}/previous-install.provenance.json
+            ${{ runner.temp }}/local-package/*-godot.zip
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: always() && steps.cargo-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/native-tools/cargo-target
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
