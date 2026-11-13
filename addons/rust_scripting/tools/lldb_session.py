@@ -187,6 +187,7 @@ class LldbSession:
             self.write_stream.write(b'Content-Length: '+str(len(body)).encode()+b'\r\n\r\n'+body);self.write_stream.flush();return
         event=item.get('event');data=item.get('body',{})
         if event=='initialized':self.initialized=True
+        elif event in ['breakpoint','module']:self.emit({'event':event,'body':data})
         elif event=='process' and os.name!='nt' and data.get('systemProcessId'):
             pid=int(data['systemProcessId']);stamp=subprocess.run(['ps','-p',str(pid),'-o','lstart='],capture_output=True,text=True).stdout.strip()
             if stamp:self.inferior=(pid,stamp)
@@ -250,7 +251,9 @@ class LldbSession:
             while not self.initialized:
                 self.consume(self.events.get(timeout=max(.01,deadline-time.monotonic())))
                 if time.monotonic()>deadline:raise TimeoutError('LLDB initialization deadline exceeded')
-            for path,lines in self.breakpoints.items():self.command('setBreakpoints',{'source':{'path':path},'breakpoints':[{'line':x} for x in sorted(lines)]})
+            for path,lines in self.breakpoints.items():
+                result=self.command('setBreakpoints',{'source':{'path':path},'breakpoints':[{'line':x} for x in sorted(lines)]})
+                self.emit({'event':'breakpoints','path':path,'result':result})
             if self.panic:self.command('setFunctionBreakpoints',{'breakpoints':[{'name':'__rustc::rust_panic'}]})
             self.command('configurationDone');return self.response(launch)
         if op=='pause':return self.command('pause',{'threadId':self.thread})

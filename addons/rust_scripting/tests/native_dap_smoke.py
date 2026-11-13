@@ -25,7 +25,10 @@ def exercise(f):
    while time.monotonic()<deadline:
     session.pump()
     for event in events:
-     if event.get('event')=='stopped':events.clear();trace.append(event);return event
+     if event.get('event')=='stopped':
+      trace.extend(events);events.clear()
+      if 'thread-id' not in event:raise RuntimeError('Native game exited before expected source breakpoint: '+str(event)+'; output: '+''.join(outputs)[-5000:])
+      return event
      if event.get('event')=='backend-exit':raise RuntimeError('Debugger adapter exited before expected breakpoint')
     time.sleep(.01)
    raise RuntimeError('Native breakpoint timeout')
@@ -69,6 +72,9 @@ def exercise(f):
   # A fresh launch must hit the same source and never reuse old variables.
   events.clear();session=create_session(f.project,f.godot,emit=emit,backend='lldb');session.start();session.breakpoint('res://adapter.rs',adapter_line);request('launch');stopped();session.close();session=None;checks.append('new-process')
   return {'status':'pass','provenance':f.provenance,'backend':backend,'checks':checks,'trace':trace}
+ except Exception:
+  write_json(f.root/'dap-failure.json',{'checks':checks,'trace':trace,'events':events,'outputs':outputs})
+  raise
  finally:
   if session:session.close()
 

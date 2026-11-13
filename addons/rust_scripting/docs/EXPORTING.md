@@ -6,9 +6,11 @@ The export helper builds an explicit Rust target and stages its library under `r
 | --- | --- | --- |
 | Linux x86_64 | GNU target, debug/release | Explicit builds, PCK and standalone debug/release executables tested |
 | Linux arm64 | GNU target | Unvalidated |
-| Windows x86_64/arm64 | MSVC targets | Requires Windows toolchain validation |
-| macOS x86_64/arm64 | Apple targets | Requires macOS validation |
-| Android arm64/x86_64 | NDK linker and target-specific `.so` | Signed ARM64 APK and ELF payload verified; x86_64 companion ran on API 26 emulator; ARM64 execution pending |
+| Windows x86_64 | MSVC target | Native VM lifecycle/debugger/guarded-export campaign; exact candidate report required |
+| Windows arm64 | MSVC target | Unvalidated |
+| macOS arm64 | Apple target | Native VM lifecycle/debugger/guarded-export campaign; exact candidate report required |
+| macOS x86_64 | Apple target | Unvalidated |
+| Android arm64/x86_64 | NDK linker and target-specific `.so` | 0.1.10-rc.2 debug/release ran on physical Poco C65 (ARM64/Android 15); older x86_64 companion ran on API 26 emulator. New source requires its own report |
 | iOS arm64 | Apple target and generated `.framework` | Requires macOS, Xcode, signing and device validation |
 | Web | Not configured | Upstream Wasm support remains experimental |
 
@@ -62,7 +64,7 @@ Build Editor now reports Cargo/Rustc executable paths and versions before compil
 
 Linux x86_64 debug and release executables were exported with the plugin and CLI gate, then executed. Their fixture checks Node callbacks, RefCounted methods and reference release, Resource state and persistence, and invalid-base rejection. The checks use explicit failures because GDScript assertions are omitted in release.
 
-Android ARM64 and x86_64 debug APKs were generated with the official matching Godot template, Java 21 and NDK 27.1.12297006/API 24. APK signatures and native ELF architecture are checked. The x86_64 companion ran on an API 26 emulator: callbacks, properties, callable methods, resource persistence, background pause and resume passed. No ARM64 device was connected. SwiftShader reported shader/uniform errors on the emulator; this is script/runtime evidence, not graphics validation.
+Android ARM64 and x86_64 debug APKs were generated with the official matching Godot template, Java 21 and NDK 27.1.12297006/API 24. APK signatures and native ELF architecture are checked. The x86_64 companion ran on an API 26 emulator: callbacks, properties, callable methods, resource persistence, background pause and resume passed. At that earlier 2026-11-09 test no ARM64 device was connected; the later 0.1.10-rc.2 campaign below supersedes that historical limitation. SwiftShader reported shader/uniform errors on the emulator; this is script/runtime evidence, not graphics validation.
 
 To reproduce, first run the object fixture with a fresh external directory:
 
@@ -91,3 +93,9 @@ F09/F10 qualification, physical-device reproduction, guarded export boundaries a
 ## Native macOS templates
 
 Godot 4.7.2 official macOS templates contain universal executables. An explicit ARM64/x86_64 export preset looks for a matching thin executable name. On macOS, `python3 addons/rust_scripting/tools/fetch_native_godot.py --output /external/sdk-cache` fetches digest-verified official assets and derives matching native debug/release templates using Apple `lipo`. It prints the resulting paths and records original/derived SHA-256 values. Select that ZIP in both custom template fields of the matching native architecture preset. The source archive remains untouched. This prepares a native SDK fixture; it does not qualify another architecture, debugger, store signing or notarization. The desktop smoke uses built-in ad-hoc signing for local testing.
+
+## Source-bound desktop/device qualification
+
+The complete desktop campaign now checks a canonical ZIP shared by native Windows x86_64 and macOS ARM64 hosted VMs, including actual rendered editor and debugger dock, live native staging followed by a new game process, upgrade with a custom Cargo library, injected failed upgrade, binary/full-install rollback, and successful/failed guarded GUI/CLI exports. Every check must pass in that candidate's report. Hosted native VMs are not evidence for another ABI or for iOS/mobile devices.
+
+The immutable [0.1.10-rc.2 release evidence](https://github.com/JV-VM/godot-rust-scripting/releases/tag/v0.1.10-rc.2) includes signed debug/release execution on a physical Poco C65 (model 2310FPCA4G, Android 15/API 35, ARM64, GL Compatibility), with callbacks, Resources, Godot workers and pause/resume. These test-only signatures do not cover store publication. Preserve the source/archive binding: changing the plugin requires fresh approval; never relabel this older report as a test of a newer ZIP. See [release acceptance](RELEASE_ACCEPTANCE.md) for reproduction and remaining stable-release conditions.
