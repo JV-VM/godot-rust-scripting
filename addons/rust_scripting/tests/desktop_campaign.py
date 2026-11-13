@@ -24,7 +24,7 @@ def main():
         f.write('node.rs',SOURCE.replace('BASE','Node').replace('impl RustObjectScript for Script {','impl RustObjectScript for Script {\nfn process(&mut self,_owner:&mut Gd<Object>,_delta:f64){self.value+=1;}'))
         f.write('probe.gd',PROBE);f.write('main.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript=ExtResource("1")\n')
         f.config+='run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\ntextures/vram_compression/import_etc2_astc=true\n';f.write('project.godot',f.config)
-        f.build();checks['bootstrap']=True
+        print('DESKTOP bootstrap',flush=True);f.build();checks['bootstrap']=True
         text=f.run('native-runtime',[f.godot,'--headless','--path',str(f.project)])
         if 'RUST_OBJECT_EXPORT_PASS' not in text:raise RuntimeError('Desktop runtime probe did not complete')
         checks['callbacks-resources']=True
@@ -47,7 +47,17 @@ func run():
         if 'SCRIPT ERROR:' in text or '\nERROR:' in text or 'DESKTOP_RENDERED_PASS' not in text:raise RuntimeError('Rendered editor reported errors: '+text[-5000:])
         checks['rendered-editor']=True
         f.write('project.godot',f.config+'\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
+        # Child fixtures consume the same canonical source ZIP, never a separate
+        # checkout-derived snapshot. Each child keeps its own raw evidence.
+        for name,script in [('native-debugger','native_dap_smoke.py'),('guarded-export','guarded_export_smoke.py')]:
+            print('DESKTOP',name,flush=True)
+            f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),'--gui'],timeout=1200,env={**f.env,'RUST_QUALIFICATION_ARCHIVE':str(f.archive),'RUST_QUALIFICATION_ARCHIVE_SHA256':f.provenance['archive_sha256']})
+            report=json.loads((f.root/name/'result.json').read_text())
+            if report.get('status')!='pass' or report.get('provenance',{}).get('archive_sha256')!=f.provenance['archive_sha256']:raise RuntimeError(name+': source-bound checks did not pass')
+            if name=='native-debugger':checks[name]=True
+            else:checks.update(report['checks'])
         for mode in ['debug','release']:
+            print('DESKTOP export-'+mode,flush=True)
             bundle=f.root/(mode+'.zip')
             command=[sys.executable,str(f.addon/'tools/export_game.py'),'--godot',f.godot,'--project',str(f.project),'--os',os_name,'--arch',arch,'--preset','Desktop','--output',str(bundle),'--bundle']
             if mode=='debug':command.append('--debug')
@@ -64,17 +74,10 @@ func run():
             if 'RUST_OBJECT_EXPORT_PASS' not in text:raise RuntimeError('Exported game failed '+mode)
             checks['export-'+mode]=True
             artifacts.append({'name':bundle.name,'bytes':bundle.stat().st_size,'sha256':hashlib.sha256(bundle.read_bytes()).hexdigest()})
+        print('DESKTOP live-build/upgrade/rollback',flush=True)
         lifecycle=editor_staging(f,(f.project/'node.rs').read_text())
         upgrade=installation_upgrade(f,a.previous_install_zip)
         checks['upgrade']=True;checks['rollback']=True
-        # Child fixtures consume the same canonical source ZIP, never a separate
-        # checkout-derived snapshot. Each child keeps its own raw evidence.
-        for name,script in [('native-debugger','native_dap_smoke.py'),('guarded-export','guarded_export_smoke.py')]:
-            f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),'--gui'],timeout=1200,env={**f.env,'RUST_QUALIFICATION_ARCHIVE':str(f.archive),'RUST_QUALIFICATION_ARCHIVE_SHA256':f.provenance['archive_sha256']})
-            report=json.loads((f.root/name/'result.json').read_text())
-            if report.get('status')!='pass' or report.get('provenance',{}).get('archive_sha256')!=f.provenance['archive_sha256']:raise RuntimeError(name+': source-bound checks did not pass')
-            if name=='native-debugger':checks[name]=True
-            else:checks.update(report['checks'])
         policy=json.loads((f.addon/'ci/release-policy.json').read_text())
         required=policy['profiles'][os_name+'-'+arch]['required']
         missing=[name for name in required if checks.get(name) is not True]
