@@ -102,6 +102,11 @@ def main():
     prepared_path=root/'device-prepared.json';prepared=[]
     if a.run_prepared:
         ready=load_prepared(root,a.source_sha,archive_sha)
+    else:
+        # A fresh source-only fixture has no host GDExtension yet. The export
+        # editor must load its own validated host library, separate from ARM64.
+        run('physical-editor-build',[sys.executable,project/'addons/rust_scripting/rust/build_editor.py','--godot',a.godot,'--activate'])
+        run('physical-editor-import',[godot,'--headless','--editor','--path',project,'--import'])
     try:
         for mode in ['debug','release']:
             apk=root/f'physical-{mode}/validation.apk'

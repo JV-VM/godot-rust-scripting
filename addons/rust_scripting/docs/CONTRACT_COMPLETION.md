@@ -52,4 +52,4 @@ python3 addons/rust_scripting/tools/qualify_android.py \
   --sdk /path/to/android-sdk --godot /path/to/godot --templates /path/to/4.7.2/templates
 ```
 
-When both APKs are ready, repeat the same arguments with `--run-prepared --serial DEVICE_SERIAL` to execute the physical campaign. Preparation checks pinned Godot/Rust and uses the source ZIP's validation lock. It does not install anything on a phone. The default signing key is disposable test-only material, never a store signing key.
+When both APKs are ready, repeat the same arguments with `--run-prepared --serial DEVICE_SERIAL` to execute the physical campaign. Preparation checks pinned Godot/Rust, uses the source ZIP's validation lock and bootstraps the separate host editor library before exporting the ARM64 application. It does not install anything on a phone. The default signing key is disposable test-only material, never a store signing key.
