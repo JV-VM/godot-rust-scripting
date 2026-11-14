@@ -25,6 +25,31 @@ Use `queue_free` or deferred script replacement for the active owner. Direct `fr
 
 ## WorkerThreadPool API
 
+### Batch mutation regression in 0.1.12-dev.5
+
+Batch dispatch temporarily owns the active schedule. A callback may cause another
+participant to run `_ready` again through `request_ready` and reparenting. Registrations
+made during that interval replace the existing entry for the same owner ID when the
+schedule is returned; they are not appended as duplicate participants. A replacement
+script registration likewise supersedes the old entry. New entries run on a later
+manager tick, and the dirty schedule is rebuilt before using its order again.
+
+The `tree_changed` listener marks the separate schedule without borrowing the running
+manager. It is disconnected when the manager exits. `refresh_schedule` also avoids
+borrowing the manager, allowing calls from a synchronous participant signal. Manager
+exit restores ordinary per-node delivery; recreating it installs one new listener.
+`tests/batch_mutation_smoke.py` exercises these paths in real engine processes,
+including disable/detach after re-registration. This bounded mutation fix does not
+establish equivalence with mixed-language ordering, thread groups or arbitrary
+synchronous reentrant behavior calls.
+
+`tests/core_contract_smoke.py` copies the exact checksummed SDK crate into its external
+fixture and adds entry logging only to foreign ABI callbacks. Original and patched
+hashes/diff, logs, semantic checks and positive observations are retained. No trace
+counters or patched bindings ship with the plugin. `tests/native_buffer_guard_smoke.py`
+confirms the 23 mandatory signature refusals and actual opaque integer marshalling
+from native ray queries; it deliberately emits no buffer contract approvals.
+
 Godot's [WorkerThreadPool](https://docs.godotengine.org/en/stable/classes/class_workerthreadpool.html) owns task scheduling. The bridge joins completed jobs through its main-thread reaper and waits for outstanding callbacks before extension shutdown.
 
 | API | Contract |

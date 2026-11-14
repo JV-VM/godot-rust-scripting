@@ -856,7 +856,7 @@
       "id": "AudioEffectInstance._process",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -885,10 +885,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.AudioEffectInstance._process",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -1509,7 +1513,7 @@
       "id": "AudioStreamPlayback._mix",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -1543,10 +1547,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.AudioStreamPlayback._mix",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -1676,7 +1684,7 @@
       "id": "AudioStreamPlaybackResampled._mix_resampled",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -1705,10 +1713,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.AudioStreamPlaybackResampled._mix_resampled",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -14271,7 +14283,7 @@
       "id": "MovieWriter._write_frame",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -14298,10 +14310,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.MovieWriter._write_frame",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22021,7 +22037,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._intersect_ray",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22069,10 +22085,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_ray",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22087,7 +22107,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._intersect_point",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22138,10 +22158,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_point",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22156,7 +22180,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._intersect_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22215,10 +22239,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22233,7 +22261,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._cast_motion",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22290,10 +22318,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._cast_motion",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22308,7 +22340,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._collide_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22370,10 +22402,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._collide_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22388,7 +22424,7 @@
       "id": "PhysicsDirectSpaceState2DExtension._rest_info",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22441,10 +22477,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._rest_info",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22459,7 +22499,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._intersect_ray",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22515,10 +22555,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_ray",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22533,7 +22577,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._intersect_point",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22579,10 +22623,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_point",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22597,7 +22645,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._intersect_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22656,10 +22704,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22674,7 +22726,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._cast_motion",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22735,10 +22787,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._cast_motion",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22753,7 +22809,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._collide_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22815,10 +22871,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._collide_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22833,7 +22893,7 @@
       "id": "PhysicsDirectSpaceState3DExtension._rest_info",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -22886,10 +22946,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._rest_info",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -23438,7 +23502,7 @@
       "id": "PhysicsServer2DExtension._shape_collide",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -23494,10 +23558,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._shape_collide",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -27559,7 +27627,7 @@
       "id": "PhysicsServer2DExtension._body_collide_shape",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -27612,10 +27680,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._body_collide_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -27713,7 +27785,7 @@
       "id": "PhysicsServer2DExtension._body_test_motion",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -27761,10 +27833,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._body_test_motion",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -33535,7 +33611,7 @@
       "id": "PhysicsServer3DExtension._body_test_motion",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -33588,10 +33664,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer3DExtension._body_test_motion",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -52543,7 +52623,7 @@
       "id": "TextServerExtension._shaped_text_get_glyphs",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -52566,10 +52646,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.TextServerExtension._shaped_text_get_glyphs",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -52584,7 +52668,7 @@
       "id": "TextServerExtension._shaped_text_sort_logical",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -52607,10 +52691,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.TextServerExtension._shaped_text_sort_logical",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -52996,7 +53084,7 @@
       "id": "TextServerExtension._shaped_text_get_ellipsis_glyphs",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
       "requirement": "mandatory_protocol",
       "rust_api": null,
       "signature": {
@@ -53019,10 +53107,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.TextServerExtension._shaped_text_get_ellipsis_glyphs",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -59839,11 +59931,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.set_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59870,11 +59964,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59901,11 +59997,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_property_list_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59932,11 +60030,13 @@
       "source": "godot-core =0.5.5 / obj/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.free_property_list_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59966,11 +60066,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/persistence_editor_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_class_category_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/persistence_editor_smoke.py"
         ],
         "phase": "F04",
@@ -59997,11 +60099,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.property_can_revert_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60028,11 +60132,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.property_get_revert_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60059,11 +60165,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/persistence_editor_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_owner_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/persistence_editor_smoke.py"
         ],
         "phase": "F04",
@@ -60090,11 +60198,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_property_state_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60121,11 +60231,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_method_list_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60152,11 +60264,13 @@
       "source": "godot-core =0.5.5 / obj/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.free_method_list_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60183,11 +60297,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_property_type_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60214,11 +60330,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.validate_property_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60245,11 +60363,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.has_method_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60276,11 +60396,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_method_argument_count_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60307,11 +60429,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.call_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60338,11 +60462,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.notification_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60369,11 +60495,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.to_string_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60400,11 +60528,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.refcount_incremented_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60431,11 +60561,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.refcount_decremented_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60462,11 +60594,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_script_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60493,11 +60627,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.is_placeholder_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60524,11 +60660,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.set_fallback_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60555,11 +60693,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_fallback_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60586,11 +60726,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_language_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60617,11 +60759,13 @@
       "source": "godot-core =0.5.5 / obj/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.free_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60949,7 +61093,7 @@
       "id": "feature.resource-operation-edits",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F06",
-      "note": "Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 stages native text/binary dependency rewrites and journals sources, UID sidecars and dependent bytes for moves; deletion, autoloads, chained moves and other dependent loaders remain guarded. Unsaved targets require Save All.",
+      "note": "Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 prepares cancellable ordered moves/permutations, bounded unreferenced deletions, autoload and GDScript/Rust-parent/shader reference edits off-thread, revalidates sources/UIDs/references/settings/buffers before publication, and journals native dependencies/cache identities for exact undo/redo. Live/referenced deletions, arbitrary dynamic references/custom loaders and unsaved affected buffers remain guarded.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",

@@ -125,7 +125,7 @@ def generate():
       ('stable-release-gate','implemented','F10','Source-bound platform, contract and independent human acceptance policy. A gate implementation is not stable release approval; open mandatory gaps block promotion.'),
       ('windows-macos-qualification','implemented','F09','Canonical ZIP consumed by native Windows/macOS VMs; rendered editor, live staging/new process, upgrade/failure/rollback, LLDB dock and guarded exports. A passing source-bound platform report is still mandatory; implementation alone does not approve support.'),
       ('signal-handler-generation','implemented','F03','Native Signals dock generates rust_handlers blocks for typed adapters; a new build supplies direct typed dispatch. Legacy adapters can connect existing reflected methods.'),
-      ('resource-operation-edits','partial','F06','Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 stages native text/binary dependency rewrites and journals sources, UID sidecars and dependent bytes for moves; deletion, autoloads, chained moves and other dependent loaders remain guarded. Unsaved targets require Save All.'),
+      ('resource-operation-edits','partial','F06','Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 prepares cancellable ordered moves/permutations, bounded unreferenced deletions, autoload and GDScript/Rust-parent/shader reference edits off-thread, revalidates sources/UIDs/references/settings/buffers before publication, and journals native dependencies/cache identities for exact undo/redo. Live/referenced deletions, arbitrary dynamic references/custom loaders and unsaved affected buffers remain guarded.'),
       ('uid-resource-moves','implemented','F05','Atomic source/UID sidecar writes, native FileSystem rename/dependency updates, cold loaded-path reconciliation and compiled UID mapping. Pure modules remain Cargo files.'),
       ('typed-authoring','implemented','F03','Typed fields/methods/defaults/signals/constants/constructors and checked owner injection; legacy traits retained. Type errors retain author-source line/script-map correspondence.'),
       ('signal-futures','implemented','F04','Main-thread weak-provider signal future with emission/freed/cancel/owner-shutdown cleanup; no live Gd crosses workers.'),
@@ -157,6 +157,13 @@ def generate():
         feature=row['id'].removeprefix('feature.')
         if feature in probes:
             row['tests']=probes[feature];row['verification_plan']['existing_probes']=row['tests']
+        if row['classification']=='script_instance_abi':
+            row['tests']=sorted(set(row['tests']+['tests/core_contract_smoke.py']))
+            row['verification_plan']['existing_probes']=row['tests']
+        if row['classification']=='native_virtual' and row['status']=='blocked' and row['engine_required']:
+            row['tests']=sorted(set(row['tests']+['tests/native_buffer_guard_smoke.py']))
+            row['verification_plan']['existing_probes']=row['tests']
+            row['note']+=' The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.'
     return {'schema':1,'engine':snapshot['engine'],'snapshot_sha256':hashlib.sha256(SNAPSHOT.read_bytes()).hexdigest(),
             'evidence_policy':'Presence is implemented, never automatically validated. Each release needs source-bound evidence. Platform approval comes only from that candidate source/ZIP-bound readiness reports.',
             'rows':rows}

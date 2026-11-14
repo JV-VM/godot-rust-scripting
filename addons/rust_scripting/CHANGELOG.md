@@ -2,6 +2,12 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.5 — native core proofs and batch mutation fixes (development)
+
+- Merge registrations made during batch iteration by owner identity, so `request_ready` plus reparenting cannot accumulate duplicate callbacks. Use a separate tree-change listener and binding-free schedule refresh to avoid recursively borrowing the running manager; disconnect the listener on exit.
+- Add individual, engine-observed ScriptInstance ABI proofs using a checksummed disposable SDK copy with entry-only tracing. Include typed results/errors, property and signal reflection, notification direction, ownership, scene round trips, detach/replacement, refcounts and contained setter/reentrancy regressions.
+- Reproduce opaque integer pointer delivery through native 2D/3D ray queries and individually test all 23 mandatory native buffer signature guards. These guards do not implement the buffer contracts. Thread-group dispatch, background behavior materialization and unrestricted reentrancy remain pending; batching stays opt-in/experimental.
+
 ## 0.1.12-dev.4 — cancellable workspace transactions (development)
 
 - Prepare file operations in an owned Python worker without writing authored files; cancel from Tools, on shutdown or when the editor dies. Publish only after rechecking saved sources, UIDs, references, buffers and Project Settings under the build lock.

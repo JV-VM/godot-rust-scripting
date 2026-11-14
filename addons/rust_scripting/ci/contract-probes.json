@@ -332,6 +332,344 @@
           "no-prepared-ticket-leak"
         ]
       }
+    },
+    "ScriptInstanceInfo3.set_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "property-roundtrip",
+        "invalid-property-preserves-state"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.get_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "property-roundtrip",
+        "replacement-fresh-state"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.get_property_list_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "property-list-types"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.free_property_list_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "property-list-types"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.property_can_revert_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "revert-value",
+        "revert-missing"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.property_get_revert_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "revert-value"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.get_method_list_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "method-list-types"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.free_method_list_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "method-list-types"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.has_method_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "method-presence",
+        "detach-removes-behavior"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.call_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "typed-call-result",
+        "invalid-call-preserves-state"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.notification_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "notification-reversed",
+        "exit-delivery"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.to_string_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "instance-string"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.refcount_incremented_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "refcounted-copy-alive"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.refcount_decremented_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "refcounted-zero-release"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.get_script_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "default-attachment-once",
+        "detach-removes-behavior"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.free_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "queued-owner-released",
+        "immediate-owner-released",
+        "refcounted-zero-release",
+        "initialized-behavior-free-balance"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.get_method_argument_count_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "method-argument-count"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.get_class_category_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "owned-class-category"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.get_fallback_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "missing-property-fallback"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.set_fallback_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "invalid-property-preserves-state"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.validate_property_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "native-property-validation"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptExtension._instance_create": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "default-attachment-once",
+        "explicit-constructor-once",
+        "refcounted-attachment"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptExtension._has_script_signal": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "signal-reflection",
+        "signal-engine-delivery"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptExtension._get_script_signal_list": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "signal-reflection"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "ScriptInstanceInfo3.get_property_state_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "native_observation": true,
+      "checks": [
+        "inherited-scene-state-preserved"
+      ],
+      "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
     }
   }
 }

@@ -2,6 +2,17 @@
 
 Atualizado em 14/11/2026. Documento de continuidade para outro chat/agente. Ler junto com `~/AGENTS.md`, o perfil global e o `AGENTS.md` deste repositório.
 
+## Retomada 0.1.12-dev.5
+
+A run `run-20261114T044525Z-e6170b2a`, filha da run abaixo, retomou os blocos.
+Há novas provas individuais do núcleo e correções reais para duplicação de
+callbacks e empréstimo reentrante do manager durante mutações de batch. O probe
+de buffers reproduz a entrega nativa de ponteiros opacos e verifica 23 recusas;
+isso não implementa as interfaces. Os três blocos continuam parcialmente pendentes.
+Ver [estado detalhado e causas por família/ID](CORE_NATIVE_BATCH_PROGRESS.md).
+A campanha nova usa `diagnostics/contracts-steps/frozen-core-batch-dev5-01/`;
+o registro final abaixo deve identificar a fonte e os resultados congelados.
+
 ## Objetivo e autorização
 
 Entregar Rust como linguagem integrada à Godot, reutilizável e confiável para qualquer projeto, aproveitando cenas, nós, recursos, editor e paralelismo. O trabalho é no plugin; o jogo The Bloom of Mihserie Patcham é um consumidor. Não implementar gameplay/HFSM neste bloco.
@@ -14,7 +25,7 @@ Entregar Rust como linguagem integrada à Godot, reutilizável e confiável para
 | 2 | Completar as 23 interfaces nativas restantes de física, áudio, MovieWriter e texto com buffers tipados | Implementação segura por interface, invocação nativa real e prova individual |
 | 3 | Consolidar multithreading: thread groups, materialização em background, reentrância e equivalência do batching | Trabalho paralelo real com ownership válido, comportamento preservado, cancelamento e shutdown testados |
 
-O usuário interrompeu a investigação inicial para perguntar se os próximos passos estavam documentados para outro chat assumir. **Os novos blocos 1–3 não foram implementados nem testados nesta retomada.** Até a interrupção houve somente leitura do código e do inventário. A autorização permanece registrada para a próxima execução; esta documentação não conta como entrega dos três blocos.
+O usuário interrompeu a investigação inicial para perguntar se os próximos passos estavam documentados para outro chat assumir. **Na sessão que originou este handoff, os novos blocos 1–3 não foram implementados nem testados.** Até aquela interrupção houve somente leitura do código e do inventário. A autorização foi retomada pela run dev.5 acima; a documentação original não conta como entrega dos três blocos.
 
 Não confundir esta numeração com os quatro passos de transações de arquivos da entrega anterior, já concluídos. Persistência cíclica/editor restante e qualificação geral de distribuição pertencem aos blocos posteriores 4 e 5 do último plano; executar regressões necessárias dos blocos atuais sem declarar esses blocos posteriores concluídos.
 

@@ -6,6 +6,7 @@
 
 use std::any::Any;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::rc::{Rc, Weak};
 use std::sync::{
@@ -295,8 +296,25 @@ impl Drop for DispatchLease {
             }
             if !schedule.entries.is_empty() {
                 schedule.dirty = true;
+                // While tick owns the old schedule, _ready can register an
+                // existing owner again (request_ready + reparent), or attach
+                // a replacement script to it. The latest registration owns
+                // that ID; appending would run it twice on subsequent frames.
+                let mut positions: HashMap<_, _> = self
+                    .entries
+                    .iter()
+                    .enumerate()
+                    .map(|(index, entry)| (entry.id, index))
+                    .collect();
+                for entry in schedule.entries.drain(..) {
+                    if let Some(&index) = positions.get(&entry.id) {
+                        self.entries[index] = entry;
+                    } else {
+                        positions.insert(entry.id, self.entries.len());
+                        self.entries.push(entry);
+                    }
+                }
             }
-            self.entries.append(&mut schedule.entries);
             schedule.entries = std::mem::take(&mut self.entries);
             schedule.physics_order = std::mem::take(&mut self.physics_order);
             schedule.dispatching = false;
@@ -468,19 +486,20 @@ fn tick(delta: f64, physics: bool) {
 pub(crate) struct RustBatchRuntime {
     process_ticks: u64,
     physics_ticks: u64,
+    schedule_listener: Option<Callable>,
     base: Base<Node>,
 }
 
 #[godot_api]
 impl RustBatchRuntime {
-    #[func]
-    fn schedule_changed(&mut self) {
+    #[func(gd_self)]
+    fn schedule_changed(_manager: Gd<Self>) {
         mark_dirty();
     }
 
     /// Call after changing a participant's process priority at runtime.
-    #[func]
-    fn refresh_schedule(&mut self) {
+    #[func(gd_self)]
+    fn refresh_schedule(_manager: Gd<Self>) {
         mark_dirty();
     }
 
@@ -500,8 +519,15 @@ impl RustBatchRuntime {
 impl INode for RustBatchRuntime {
     fn ready(&mut self) {
         let mut tree = self.base().get_tree();
-        let callable = self.to_gd().callable("schedule_changed");
+        // A participant can mutate the tree while process() holds &mut self.
+        // The listener touches only the separate schedule, never binds this
+        // manager recursively through an ordinary instance method.
+        let callable = Callable::from_fn("RustBatchScheduleChanged", |_| {
+            mark_dirty();
+            Variant::nil()
+        });
         tree.connect("tree_changed", &callable);
+        self.schedule_listener = Some(callable);
     }
 
     fn process(&mut self, delta: f64) {
@@ -514,6 +540,9 @@ impl INode for RustBatchRuntime {
     }
 
     fn exit_tree(&mut self) {
+        if let Some(callable) = self.schedule_listener.take() {
+            self.base().get_tree().disconnect("tree_changed", &callable);
+        }
         SCHEDULE.with(|slot| {
             let mut schedule = slot.borrow_mut();
             schedule.manager_id = 0;
