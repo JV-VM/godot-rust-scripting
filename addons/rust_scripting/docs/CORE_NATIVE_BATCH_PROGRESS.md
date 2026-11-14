@@ -14,7 +14,16 @@ SDK. Espaços e áudio exercitam buffers por métodos nativos reais e verificam
 resultados; a recusa genérica continua testada separadamente para todos os 23 IDs.
 Os testes de desenvolvimento não são herdados por outra fonte/ZIP.
 
-O registro congelado de dev.6 será acrescentado após a campanha. O conteúdo
+Fonte funcional congelada: `c4de9e4855a97b2100a6430085e3e1a519bee753`.
+Campanha: `diagnostics/contracts-steps/frozen-native-endpoints-dev6-01/` na
+pasta externa de distribuição. Dezesseis cenários oficiais e um v2 passaram;
+144 testes Python, 43 Rust (quatro ignorados) e oito recusas de compilação
+verificaram também os limites de Send/lifetime e preservação do binário ativo.
+O book oficial tem 48 contratos aprovados, incluindo 28 do núcleo e 15 nativos,
+com zero erros de coleta/verificação. Dos 819 obrigatórios, 756 implementados
+seguem sem prova, 12 estão bloqueados e três workflows são parciais. O book
+v2 registra dois contratos de defaults/estáticas separadamente. Não é qualificação
+integral de plataforma/export/release; consulte o handoff para hashes e pendências. O conteúdo
 abaixo é histórico de dev.5 e continua vinculado exclusivamente à fonte antiga.
 
 ---

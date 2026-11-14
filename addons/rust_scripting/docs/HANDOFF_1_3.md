@@ -15,17 +15,28 @@ Código novo: 12 consultas nativas de espaços 2D/3D, três interfaces de áudio
 endpoints paralelos opt-in e formato explícito `.rustgraph`. Há três observações
 ABI adicionais: owner, tipo de propriedade e linguagem retornada. Os contratos,
 limites e exemplos estão em [NATIVE_ENDPOINTS.md](NATIVE_ENDPOINTS.md).
-As provas de desenvolvimento têm `source_sha: working-tree`; não contam como
-provas congeladas de dev.5 nem qualificam uma release. O próximo registro de
-campanha precisa identificar o novo commit/ZIP e resultados consumidos.
+A campanha congelada abaixo usa o commit/ZIP exatos. Provas preliminares de
+`source_sha: working-tree` permanecem separadas e não qualificam outra fonte.
+
+### Resultado congelado dev.6
+
+- Fonte funcional **`c4de9e4855a97b2100a6430085e3e1a519bee753`**, versão **`0.1.12-dev.6`**. Commits posteriores somente de documentação não herdam automaticamente as provas.
+- Campanha: `/home/vihkctormartim/godot-rust-scripting-distribution/diagnostics/contracts-steps/frozen-native-endpoints-dev6-01/RESULTS.md`. Contém fonte extraída, runner, logs, checks, books e verificações por perfil.
+- **16 cenários oficiais aprovados**, mais **um cenário separado contracts-v2** de defaults/estáticas; **144 testes Python; 43 Rust aprovados e quatro ignorados**. Oito compilações negativas adicionais verificam recusas de Rc/Gd nos backends e escape de lifetime dos buffers, preservando a biblioteca ativa.
+- Book oficial coletado/verificado: **48/819 contratos obrigatórios**, incluindo **28 do núcleo (25 ABI + três ScriptExtension)** e **15 interfaces nativas**. Zero erros; 756 implementados sem prova, 12 bloqueados e três workflows parciais. Book v2 separado: **dois contratos**, defaults e estáticas; não somar os perfis.
+- Candidate local: `/home/vihkctormartim/godot-rust-scripting-distribution/candidates/0.1.12-dev.6-local-c4de9e4/`.
+- Godot ZIP SHA-256: `a112caf2382bf7cd911b042ebf484af15c3cf6ed79dbdad6ee983cc460affb0d`.
+- CLI ZIP SHA-256: `abb7ab20a7b670bacec8e5a793ecad01d65bf508198ecbcaed6a96795d042104`.
+- Campanha direcionada: não qualifica plataforma Linux inteira, exports/templates custom, Android, Windows/macOS ou release estável. Nenhum push/publicação executado.
+
 
 Pendências reais: observação `is_placeholder_func` (os consumidores stock
 localizados são internos de GDScript/Mono); quatro callbacks de PhysicsServer,
 MovieWriter e três retornos de glifos; materialização de behavior em background,
 reentrância síncrona e equivalência geral de batch; UID/duplicação/editor/export
 do formato de grafo e conclusão do fluxo parcial de recursos. Defaults/estáticas
-já têm implementação no perfil opcional v2 e precisam de campanha própria para
-esta fonte. Os blocos 1–4 continuam abertos, sem publicação/push.
+têm implementação e duas provas individuais nesta fonte no perfil opcional v2;
+a engine oficial mantém as limitações e templates custom seguem sem qualificação. Os blocos 1–4 continuam abertos, sem publicação/push.
 
 ## Retomada 0.1.12-dev.5
 
