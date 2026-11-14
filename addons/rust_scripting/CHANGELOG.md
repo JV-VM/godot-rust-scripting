@@ -2,6 +2,14 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.6 — typed native endpoints and explicit graphs (development)
+
+- Implement six 2D and six 3D query interfaces through native physics proxies, with callback-scoped exclusion contexts, bounded initialized buffers, correct real_t motion output and detach/revision/destructor-safe collider validation.
+- Add native audio instances and per-instance runtime Resource factories with independent Send + Sync state, typed stereo frame access, silence on partial/panic and real AudioServer worker validation. Generic Variant pointers remain rejected.
+- Add opt-in synchronized process/physics endpoints for real SceneTree thread groups, bounded scalar commands to main, generation cancellation and individual fallback when batching is enabled. Legacy script creation and unrestricted reentrancy remain main-thread/limited contracts.
+- Add an explicit `.rustgraph` native saver/loader for mixed Rust/GDScript cyclic Resource/container identity with bounded validation, cleanup and atomic publication. Native `.tres`/`.res`, UID/editor/export workflows remain separate.
+- Add native debugger/GDScript observations for owner, property type and returned script language. The placeholder ABI observation, eight native buffer interfaces and the remaining multithreading/editor contracts remain open. See [author APIs and limits](docs/NATIVE_ENDPOINTS.md). This increment does not promote platform or stable release support.
+
 ## 0.1.12-dev.5 — native core proofs and batch mutation fixes (development)
 
 - Merge registrations made during batch iteration by owner identity, so `request_ready` plus reparenting cannot accumulate duplicate callbacks. Use a separate tree-change listener and binding-free schedule refresh to avoid recursively borrowing the running manager; disconnect the listener on exit.

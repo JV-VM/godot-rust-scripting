@@ -93,7 +93,7 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     rows = [r for r in json.loads((ADDON / 'ci/script-contract-matrix.json').read_text())['rows']
-            if r['classification'] == 'native_virtual' and r['status'] == 'blocked' and r['engine_required']]
+            if r['classification'] == 'native_virtual' and r['engine_required'] and any('*' in kind for kind in [a['type'] for a in r['signature'].get('arguments',[])]+[r['signature'].get('return_value',{}).get('type','void')])]
     if len(rows) != 23:
         raise RuntimeError('Review native buffer inventory: expected 23 mandatory interfaces')
     f = Fixture(args.output)
@@ -122,7 +122,7 @@ def main():
         write_json(f.root / 'result.json', {'status': 'pass', 'provenance': f.provenance,
                    'checks': ['23-mandatory-pointer-signatures-rejected', 'native-2d-ray-opaque-int', 'native-3d-ray-opaque-int'],
                    'guarded_interfaces': records, 'contract_assertions': [],
-                   'remaining': 'All 23 typed native buffer implementations and lifetime proofs remain pending. Integer marshalling supplies no safe buffer authority.'})
+                   'remaining': 'Generic Variant declarations remain rejected for all 23 pointer signatures. Dedicated native proxy/factory implementations have separate tests; integer marshalling supplies no buffer authority.'})
         print('23 buffer guards and actual 2D/3D opaque-pointer delivery PASS; no interface approval claimed')
     except Exception as error:
         write_json(f.root / 'result.json', {'status': 'fail', 'provenance': f.provenance, 'error': str(error)})

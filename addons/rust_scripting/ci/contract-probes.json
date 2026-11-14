@@ -670,6 +670,336 @@
         "inherited-scene-state-preserved"
       ],
       "policy_note": "Requires positive entry-only tracing in disposable checksummed SDK/archive source copies plus individual engine semantic checks; no direct trait invocation or shipping counters."
+    },
+    "AudioStreamPlayback._mix": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "independent-playback-state",
+        "native-seek",
+        "native-mix-capacity-1",
+        "native-mix-capacity-7",
+        "native-mix-capacity-1024",
+        "native-partial-frame-count",
+        "native-stop-silent-tail",
+        "native-mix-panic-contained",
+        "native-mix-recovers",
+        "native-config-without-main-script",
+        "real-audio-worker-callbacks",
+        "audio-state-drop-balance"
+      ]
+    },
+    "AudioStreamPlaybackResampled._mix_resampled": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-resampled-buffer",
+        "native-resampled-panic-silence",
+        "native-resampled-recovers",
+        "audio-thread-native-resampled-samples",
+        "native-config-without-main-script",
+        "real-audio-worker-callbacks",
+        "audio-state-drop-balance"
+      ]
+    },
+    "AudioEffectInstance._process": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "audio-thread-native-effect-samples",
+        "native-effect-panic-recovers",
+        "native-config-without-main-script",
+        "real-audio-worker-callbacks",
+        "audio-state-drop-balance"
+      ]
+    },
+    "PhysicsDirectSpaceState2DExtension._intersect_ray": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-ray-native-output",
+        "2d-checked-collider-identity",
+        "2d-freed-collider-not-retained",
+        "2d-detach-drop-before-collider-validation",
+        "2d-native-panic-containment",
+        "2d-native-panic-recovery",
+        "2d-endpoint-revision",
+        "2d-detach-clears-endpoint",
+        "2d-replacement-fresh-endpoint",
+        "2d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState2DExtension._intersect_point": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-point-bounded-1",
+        "2d-point-bounded-2",
+        "2d-point-bounded-7",
+        "2d-shape-collider-identity",
+        "2d-native-panic-containment",
+        "2d-native-panic-recovery",
+        "2d-endpoint-revision",
+        "2d-detach-clears-endpoint",
+        "2d-replacement-fresh-endpoint",
+        "2d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState2DExtension._intersect_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-shape-bounded-1",
+        "2d-shape-bounded-2",
+        "2d-shape-bounded-7",
+        "2d-native-panic-containment",
+        "2d-native-panic-recovery",
+        "2d-endpoint-revision",
+        "2d-detach-clears-endpoint",
+        "2d-replacement-fresh-endpoint",
+        "2d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState2DExtension._cast_motion": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-motion-real-width",
+        "2d-invalid-fractions-rejected",
+        "2d-native-panic-containment",
+        "2d-native-panic-recovery",
+        "2d-endpoint-revision",
+        "2d-detach-clears-endpoint",
+        "2d-replacement-fresh-endpoint",
+        "2d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState2DExtension._collide_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-contact-pairs-bounded-1",
+        "2d-contact-pairs-bounded-2",
+        "2d-contact-pairs-bounded-7",
+        "2d-native-panic-containment",
+        "2d-native-panic-recovery",
+        "2d-endpoint-revision",
+        "2d-detach-clears-endpoint",
+        "2d-replacement-fresh-endpoint",
+        "2d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState2DExtension._rest_info": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-rest-native-output",
+        "2d-native-panic-containment",
+        "2d-native-panic-recovery",
+        "2d-endpoint-revision",
+        "2d-detach-clears-endpoint",
+        "2d-replacement-fresh-endpoint",
+        "2d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState3DExtension._intersect_ray": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-ray-native-output",
+        "3d-checked-collider-identity",
+        "3d-freed-collider-not-retained",
+        "3d-detach-drop-before-collider-validation",
+        "3d-native-panic-containment",
+        "3d-native-panic-recovery",
+        "3d-endpoint-revision",
+        "3d-detach-clears-endpoint",
+        "3d-replacement-fresh-endpoint",
+        "3d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState3DExtension._intersect_point": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-point-bounded-1",
+        "3d-point-bounded-2",
+        "3d-point-bounded-7",
+        "3d-shape-collider-identity",
+        "3d-native-panic-containment",
+        "3d-native-panic-recovery",
+        "3d-endpoint-revision",
+        "3d-detach-clears-endpoint",
+        "3d-replacement-fresh-endpoint",
+        "3d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState3DExtension._intersect_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-shape-bounded-1",
+        "3d-shape-bounded-2",
+        "3d-shape-bounded-7",
+        "3d-native-panic-containment",
+        "3d-native-panic-recovery",
+        "3d-endpoint-revision",
+        "3d-detach-clears-endpoint",
+        "3d-replacement-fresh-endpoint",
+        "3d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState3DExtension._cast_motion": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-motion-real-width",
+        "3d-invalid-fractions-rejected",
+        "3d-native-panic-containment",
+        "3d-native-panic-recovery",
+        "3d-endpoint-revision",
+        "3d-detach-clears-endpoint",
+        "3d-replacement-fresh-endpoint",
+        "3d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState3DExtension._collide_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-contact-pairs-bounded-1",
+        "3d-contact-pairs-bounded-2",
+        "3d-contact-pairs-bounded-7",
+        "3d-native-panic-containment",
+        "3d-native-panic-recovery",
+        "3d-endpoint-revision",
+        "3d-detach-clears-endpoint",
+        "3d-replacement-fresh-endpoint",
+        "3d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "PhysicsDirectSpaceState3DExtension._rest_info": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spaces"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-rest-native-output",
+        "3d-native-panic-containment",
+        "3d-native-panic-recovery",
+        "3d-endpoint-revision",
+        "3d-detach-clears-endpoint",
+        "3d-replacement-fresh-endpoint",
+        "3d-endpoint-drop-balance",
+        "native-non-tool-editor-inert"
+      ]
+    },
+    "ScriptInstanceInfo3.get_owner_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-remaining"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "debugger-native-self-identity"
+      ],
+      "native_observation": true
+    },
+    "ScriptInstanceInfo3.get_property_type_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-remaining"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "debugger-property-type-dispatch",
+        "debugger-queued-string-write"
+      ],
+      "native_observation": true
+    },
+    "ScriptInstanceInfo3.get_language_func": {
+      "probes": {
+        "linux-x86_64": [
+          "core-remaining"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-language-discrimination",
+        "native-rust-language-class"
+      ],
+      "native_observation": true
     }
   }
 }

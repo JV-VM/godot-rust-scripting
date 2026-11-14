@@ -29,11 +29,16 @@ mod editor;
 mod embedded_tests;
 mod format;
 pub mod language_support;
+pub mod native_audio;
 mod native_profile;
+pub mod native_spaces;
+pub mod native_spaces_3d;
 mod native_virtuals;
 pub mod ownership;
+pub mod parallel;
 pub mod profiling;
 mod properties;
+mod resource_graph;
 mod runtime;
 mod script;
 mod script_api;
@@ -342,6 +347,7 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     }
     fn finish(&mut self) {
         let _base = self.base_mut();
+        parallel::shutdown();
         tasks::shutdown();
         language_support::finish();
         profiling::stop();
@@ -940,6 +946,7 @@ unsafe impl ExtensionLibrary for RustScripting {
         if level == InitStage::Scene {
             native_profile::sample();
             tasks::start();
+            parallel::start();
             async_scope::start();
             let language = RustScriptLanguage::new_alloc();
             let result = Engine::singleton()
@@ -953,13 +960,16 @@ unsafe impl ExtensionLibrary for RustScripting {
             godot::classes::ResourceSaver::singleton().add_resource_format_saver(&saver);
             LOADER.with(|slot| *slot.borrow_mut() = Some(loader));
             SAVER.with(|slot| *slot.borrow_mut() = Some(saver));
+            resource_graph::start();
         }
     }
 
     fn on_stage_deinit(level: InitStage) {
         if level == InitStage::Scene {
+            resource_graph::shutdown();
             source_load::shutdown();
             async_scope::shutdown();
+            parallel::shutdown();
             tasks::shutdown();
             debug::clear_error();
             analyzer::stop();

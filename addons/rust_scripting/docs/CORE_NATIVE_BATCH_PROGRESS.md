@@ -1,3 +1,24 @@
+# Retomada dos blocos 1–4 — 0.1.12-dev.6
+
+A run ativa `run-20261114T054504Z-6112bbc2` executa a autorização “1 até 4”.
+A implementação e seus limites estão em [NATIVE_ENDPOINTS.md](NATIVE_ENDPOINTS.md).
+Há 15 interfaces nativas dedicadas implementadas (12 de física, três de áudio),
+três observações ABI extras, thread groups opt-in e persistência explícita de
+grafos. Thread groups e persistência são workflows parciais; não declarar os
+quatro blocos concluídos. O handoff mantém a lista restante por família.
+
+Probes novos: `core_remaining_smoke.py`, `native_space_smoke.py`,
+`native_audio_smoke.py`, `parallel_group_smoke.py`, `resource_graph_smoke.py`.
+As entradas de ABI são observadas somente em cópia checksummed descartável do
+SDK. Espaços e áudio exercitam buffers por métodos nativos reais e verificam
+resultados; a recusa genérica continua testada separadamente para todos os 23 IDs.
+Os testes de desenvolvimento não são herdados por outra fonte/ZIP.
+
+O registro congelado de dev.6 será acrescentado após a campanha. O conteúdo
+abaixo é histórico de dev.5 e continua vinculado exclusivamente à fonte antiga.
+
+---
+
 # Retomada dos blocos 1–3 — 0.1.12-dev.5
 
 Esta entrega avança os três blocos do [handoff](HANDOFF_1_3.md), sem declarar o

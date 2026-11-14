@@ -2,6 +2,31 @@
 
 Atualizado em 14/11/2026. Documento de continuidade para outro chat/agente. Ler junto com `~/AGENTS.md`, o perfil global e o `AGENTS.md` deste repositório.
 
+## Retomada ativa 0.1.12-dev.6 — autorização 1 a 4
+
+A autorização mais recente é **“1 até 4”**, registrada na run
+`run-20261114T054504Z-6112bbc2`, filha do planejamento
+`run-20261114T054007Z-90c0202b`. O usuário reiterou “continue de onde parou”.
+O bloco 4 inclui persistência cíclica, operações/editor restantes e
+metadata de defaults/estáticas nos perfis apropriados. Não trocar essa
+numeração pela seção histórica de arquivos abaixo.
+
+Código novo: 12 consultas nativas de espaços 2D/3D, três interfaces de áudio,
+endpoints paralelos opt-in e formato explícito `.rustgraph`. Há três observações
+ABI adicionais: owner, tipo de propriedade e linguagem retornada. Os contratos,
+limites e exemplos estão em [NATIVE_ENDPOINTS.md](NATIVE_ENDPOINTS.md).
+As provas de desenvolvimento têm `source_sha: working-tree`; não contam como
+provas congeladas de dev.5 nem qualificam uma release. O próximo registro de
+campanha precisa identificar o novo commit/ZIP e resultados consumidos.
+
+Pendências reais: observação `is_placeholder_func` (os consumidores stock
+localizados são internos de GDScript/Mono); quatro callbacks de PhysicsServer,
+MovieWriter e três retornos de glifos; materialização de behavior em background,
+reentrância síncrona e equivalência geral de batch; UID/duplicação/editor/export
+do formato de grafo e conclusão do fluxo parcial de recursos. Defaults/estáticas
+já têm implementação no perfil opcional v2 e precisam de campanha própria para
+esta fonte. Os blocos 1–4 continuam abertos, sem publicação/push.
+
 ## Retomada 0.1.12-dev.5
 
 A run `run-20261114T044525Z-e6170b2a`, filha da run abaixo, retomou os blocos.

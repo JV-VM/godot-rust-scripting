@@ -157,7 +157,7 @@ PROTOCOL_CHECKS = {
 }
 
 
-def instrument_sdk(f: Fixture, sdk: Path) -> dict:
+def instrument_sdk(f: Fixture, sdk: Path, *, observe_language_return=False) -> dict:
     """Copy one exact SDK crate; trace only foreign ABI entries, never trait calls."""
     # Parse normalized Cargo metadata without adding a third-party dependency.
     import tomllib
@@ -190,6 +190,10 @@ def instrument_sdk(f: Fixture, sdk: Path) -> dict:
     patched, count = re.subn(pattern, trace, original)
     if count != 28 or not set(ABI_CHECKS).issubset({FUNCTIONS.get(n,n) for n in functions}):
         raise RuntimeError(f'Pinned SDK ABI instrumentation drift: {count} functions, {functions}')
+    if observe_language_return:
+        needle='if let Ok(language) = language {\n            language.obj_sys().cast()'
+        if patched.count(needle)!=1:raise RuntimeError('Pinned language return instrumentation drift')
+        patched=patched.replace(needle,'if let Ok(language) = language {\n            eprintln!("CORE_LANGUAGE {}", language.get_class());\n            language.obj_sys().cast()')
     path.write_text(patched)
     diff = ''.join(difflib.unified_diff(original.splitlines(True), patched.splitlines(True),
                                        fromfile='godot-core-0.5.5/src/obj/script.rs', tofile='instrumented/src/obj/script.rs'))
@@ -201,7 +205,8 @@ def instrument_sdk(f: Fixture, sdk: Path) -> dict:
               'original_sha256': hashlib.sha256(original.encode()).hexdigest(),
               'instrumented_sha256': hashlib.sha256(patched.encode()).hexdigest(),
               'patch_sha256': hashlib.sha256(diff.encode()).hexdigest(), 'entry_functions': functions,
-              'policy': 'Disposable ABI-entry logging only; no altered dispatch or result; not a shipping binary.'}
+              'policy': 'Disposable ABI observation; no altered dispatch or result; not a shipping binary.',
+              'observe_language_return': observe_language_return}
     write_json(f.root / 'instrumentation.json', result)
     return result
 

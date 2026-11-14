@@ -43,6 +43,18 @@ TYPED = {
     ('CollisionObject2D','_input_event'): ('input_event_2d','tests/runtime_contract_smoke.py'),
     ('CollisionObject3D','_input_event'): ('input_event_3d','tests/runtime_contract_smoke.py'),
 }
+NATIVE_BUFFERS = {}
+for dimension in [2, 3]:
+    for method in ['intersect_ray', 'intersect_point', 'intersect_shape', 'cast_motion', 'collide_shape', 'rest_info']:
+        NATIVE_BUFFERS[(f'PhysicsDirectSpaceState{dimension}DExtension', '_'+method)] = (
+            'rust/src/native_spaces'+('_3d' if dimension == 3 else '')+'.rs', method+'_rawptr',
+            'tests/native_space_smoke.py',
+            f'Dedicated RustPhysicsSpace{dimension}D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.')
+for cls, method, api in [('AudioEffectInstance','_process','process_rawptr'), ('AudioStreamPlayback','_mix','mix_rawptr'), ('AudioStreamPlaybackResampled','_mix_resampled','mix_resampled_rawptr')]:
+    NATIVE_BUFFERS[(cls,method)] = (
+        'rust/src/native_audio.rs',api,'tests/native_audio_smoke.py',
+        'Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.')
+
 ABI_METHODS = {'set_func':'set_property','get_func':'get_property','get_property_list_func':'get_property_list',
  'property_can_revert_func':'on_property_get_revert','property_get_revert_func':'on_property_get_revert',
  'get_owner_func':'get_owner','get_class_category_func':'get_class_category','get_property_state_func':'get_property_state','get_method_list_func':'get_method_list','get_property_type_func':'get_property_type',
@@ -99,6 +111,9 @@ def generate():
                 else:
                     row.update(status='implemented',source='rust/src/native_virtuals.rs',rust_api='#[virtual_method]',note='Generic typed declaration validates the pinned native signature/base and uses existing guarded Variant dispatch. Actual native delivery, threading and instantiability must be qualified per class; this is not blanket callback validation.')
                 if (cls['name'],name) in [('Control','_get_tooltip'),('Resource','_reset_state'),('AnimationNode','_process')]:row['tests']=['tests/native_runtime_smoke.py']
+            if (cls['name'],name) in NATIVE_BUFFERS:
+                source,api,test,note=NATIVE_BUFFERS[(cls['name'],name)]
+                row.update(status='implemented',source=source,rust_api=api,tests=[test],note=note)
             rows.append(row)
     for member in snapshot['script_instance']['members']:
         name=member['name'];method=ABI_METHODS.get(name)
@@ -116,7 +131,7 @@ def generate():
       ('automatic-static-syntax','blocked','F03','ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract.'),
       ('embedded-rust-scripts','implemented','F03','Built-in Rust sources persist in text/binary containers, are discovered in fresh binary-only installations by bounded non-executing readers, and compile into keyed/source factories. Embedded author buffers have original-source LSP mapping, completion/diagnostics/navigation/refactors, undo and native scene saving. Binary decoding is limited to pinned formats 3–6 and 64 MiB; native changes still require a new process.'),
       ('native-debug-locals','implemented','F07','Linux/GDB stacks, scopes, structs/enums/containers and workers use iteration_smoke. Owned LLDB DAP adds Windows/macOS source breakpoints, locals, read-only field reads, worker selection and dock/shutdown probes. Every backend requires source-bound native evidence; snapshots remain fallback.'),
-      ('thread-group-dispatch','blocked','F04','Attached behavior is main-thread-bound; keep rejection until binding/lifetime guarantees permit a safe design.'),
+      ('thread-group-dispatch','partial','F04','Opt-in Arc<ParallelScript: Send + Sync> endpoints run process/physics in actual SceneTree sub-thread groups with owned scalar main-thread commands, exact generation cancellation and individual fallback when batching is enabled. Legacy behavior/methods and owner materialization remain main-thread-bound; arbitrary threaded ScriptInstance parity is not claimed.'),
       ('background-script-materialization','blocked','F05','Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked.'),
       ('arbitrary-reentrancy','blocked','F04','Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation.'),
       ('native-hot-reload','not_implemented','R1','Text reload does not replace machine code; restart workflow remains supported.'),
@@ -131,7 +146,7 @@ def generate():
       ('signal-futures','implemented','F04','Main-thread weak-provider signal future with emission/freed/cancel/owner-shutdown cleanup; no live Gd crosses workers.'),
       ('inert-editor-storage','implemented','F05','Non-tool/placeholder field storage avoids user getters/setters/constructors; metadata/default/conversion providers must be pure.'),
       ('async-source-handoff','implemented','F05','Bounded, cancellable Godot worker I/O returns owned UTF-8. Main materializes cold source or reuses matching cached identity; conflicting source is rejected and native object creation is separate.'),
-      ('cyclic-resource-persistence','blocked','F05','Paired native GDScript/Rust probe confirms dropped back-reference in text and binary Resource saving on Godot 4.7.2. Explicit link reconstruction or qualified engine fix required.'),
+      ('cyclic-resource-persistence','partial','F05','Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Threaded materialization, UID, native editor workflows, duplication and selected-resource export still need qualification before the full workflow closes.'),
       ('safe-workspace-edits','implemented','F02','Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Resource operations add disk snapshots, recoverable source journals, conflict refusal and source-file undo/redo; attached moves/removals remain in native FileSystem.'),
       ('native-export-platform','implemented','F09','Rust (transactional) registers a public EditorExportPlatformExtension in Project > Export and delegates an ordinary native preset through guarded ZIP publication. Unmodified stock presets remain a separate unqualified cancellation path.'),
       ('async-editor-actions','implemented','F02','Ticket/poll/cancel for definition, hover, references, rename and code actions; bounded retry of ContentModified and nonblocking analyzer restart.'),
@@ -151,14 +166,14 @@ def generate():
         if row['id'] in ['feature.safe-workspace-edits','feature.async-editor-actions']:
             row.update(source='rust_editor_actions.gd',tests=['tests/editor_actions_smoke.py'])
             row['verification_plan']['existing_probes']=row['tests']
-    probes={'windows-macos-qualification':['tests/desktop_campaign.py','tests/native_dap_smoke.py','tests/guarded_export_smoke.py'],'native-debug-locals':['tests/iteration_smoke.py','tests/native_dap_smoke.py'],'typed-authoring':['tests/authoring_smoke.py'],'signal-handler-generation':['tests/persistence_editor_smoke.py'],'uid-resource-moves':['tests/persistence_editor_smoke.py'],'inert-editor-storage':['tests/persistence_editor_smoke.py'],'async-source-handoff':['tests/persistence_smoke.py'],'cyclic-resource-persistence':['tests/persistence_smoke.py'],'signal-futures':['tests/native_runtime_smoke.py']}
+    probes={'windows-macos-qualification':['tests/desktop_campaign.py','tests/native_dap_smoke.py','tests/guarded_export_smoke.py'],'native-debug-locals':['tests/iteration_smoke.py','tests/native_dap_smoke.py'],'typed-authoring':['tests/authoring_smoke.py'],'signal-handler-generation':['tests/persistence_editor_smoke.py'],'uid-resource-moves':['tests/persistence_editor_smoke.py'],'inert-editor-storage':['tests/persistence_editor_smoke.py'],'async-source-handoff':['tests/persistence_smoke.py'],'cyclic-resource-persistence':['tests/persistence_smoke.py','tests/resource_graph_smoke.py'],'signal-futures':['tests/native_runtime_smoke.py'],'thread-group-dispatch':['tests/parallel_group_smoke.py']}
     probes.update({'embedded-rust-scripts':['tests/language_contract_smoke.py','tests/embedded_binary_smoke.py','tests/embedded_editor_smoke.py'],'resource-operation-edits':['tests/resource_edits_smoke.py','tests/native_resource_edits_smoke.py','tests/test_native_workspace_transaction.py'],'native-export-platform':['tests/native_export_smoke.py']})
     for row in rows:
         feature=row['id'].removeprefix('feature.')
         if feature in probes:
             row['tests']=probes[feature];row['verification_plan']['existing_probes']=row['tests']
         if row['classification']=='script_instance_abi':
-            row['tests']=sorted(set(row['tests']+['tests/core_contract_smoke.py']))
+            row['tests']=sorted(set(row['tests']+['tests/core_contract_smoke.py']+(['tests/core_remaining_smoke.py'] if row['id'] in ['ScriptInstanceInfo3.get_owner_func','ScriptInstanceInfo3.get_property_type_func','ScriptInstanceInfo3.get_language_func'] else [])))
             row['verification_plan']['existing_probes']=row['tests']
         if row['classification']=='native_virtual' and row['status']=='blocked' and row['engine_required']:
             row['tests']=sorted(set(row['tests']+['tests/native_buffer_guard_smoke.py']))
@@ -186,7 +201,7 @@ def render(value):
       '- Plug-in-owned adaptations must use public, version-matched APIs. Unsafe ABI fabrication is not a remedy for native defaults.',
       '- Any mandatory feature needing an engine/binding correction remains blocked until fixed and tested. A custom-engine profile must be declared separately.',
       '- Keep snapshots/deferred writes/main-thread guards documented rather than claiming unrestricted GDScript semantics.',
-      '- Reconcile older stage guides against current contracts. Runtime safety explicitly rejects scene sub-thread dispatch; older batch prose describing a fallback does not qualify threaded callbacks.',
+      '- Opt-in synchronized parallel endpoints have a separate thread-group contract. Legacy behavior still requires main; experimental batching falls back to native individual callbacks for parallel endpoints.',
       '- The full native virtual inventory is in JSON, including all unimplemented optional hooks, rather than silently excluding class families from the goal.',
       '', 'See the [execution plan](NATIVE_INTEGRATION_PLAN.md), [runtime contracts](SAFETY_WORKERS_CALLBACKS.md), [Inspector/debugger](INSPECTOR_DEBUGGER.md), and [release profile](../ci/release-profile.json).','']
     return '\n'.join(out)

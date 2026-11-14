@@ -4,9 +4,14 @@ A prioridade continua sendo o plugin reutilizável. Jogos são consumidores; bib
 
 ## Retomada ativa — autorização mais recente
 
-O usuário autorizou executar **1 — comprovar o núcleo; 2 — completar interfaces nativas; 3 — consolidar multithreading**, nessa ordem. Essa é a numeração do plano mais recente da conversa. A seção 1 abaixo descreve o bloco anterior de arquivos, já entregue; não a reiniciar como se fosse a nova etapa 1.
+O usuário autorizou **1 — núcleo; 2 — interfaces nativas; 3 — multithreading;
+4 — persistência/recursos/editor/defaults/estáticas**. A run dev.6 está em execução.
+Há 15 interfaces dedicadas, três provas ABI novas e workflows parciais de thread
+groups/grafos; os quatro blocos ainda têm pendências. Leia o
+[handoff](HANDOFF_1_3.md) e o [contrato novo](NATIVE_ENDPOINTS.md).
 
-Leia primeiro o [handoff dos blocos 1–3](HANDOFF_1_3.md), com fonte validada, evidências, contratos restantes, arquivos de entrada e critérios de conclusão. A execução desse novo trio ainda não começou: houve somente leitura inicial antes do pedido de transferência para outro chat.
+As seções numeradas abaixo preservam a organização histórica do documento; não
+são uma redefinição dos quatro blocos autorizados.
 
 ## 1. Operações sobre arquivos com identidade Godot
 
@@ -26,9 +31,11 @@ O inventário permanece parcial para operações gerais sobre recursos. São nec
 
 ## 2. Ownership e chamadas nativas com buffers
 
-Restam 23 interfaces de ponteiros: 12 consultas de espaço de física, quatro callbacks de servidores de física, três de áudio, um de MovieWriter e três de texto. Um endereço inteiro recebido por Variant não prova a origem, o comprimento ou o lifetime de um buffer.
+O inventário tem 23 interfaces obrigatórias de ponteiros: 12 consultas de espaço de física, quatro callbacks de servidores de física, três de áudio, um de MovieWriter e três de texto. Um endereço inteiro recebido por Variant não prova a origem, o comprimento ou o lifetime de um buffer.
 
-Sequência: consultas de física com contextos emprestados tipados e origem nativa comprovada; demais callbacks de física; áudio com estado próprio `Send` e sem referências de editor na thread de mixagem; MovieWriter com limites de amostras; texto com armazenamento de glifos cuja duração cubra o uso pela engine. Cada interface só sai de bloqueada após invocação real, teste de limites, cancelamento/shutdown e prova individual. Os caminhos gerais de scripts não devem aceitar ponteiros como slices seguros.
+A dev.6 implementa as 12 consultas de espaços e as três interfaces de áudio por caminhos nativos dedicados. Restam quatro callbacks de PhysicsServer, MovieWriter e três retornos de glifos. A qualificação de cada nova fonte continua separada.
+
+Sequência e critérios: consultas de física com contextos emprestados tipados e origem nativa comprovada; demais callbacks de física; áudio com estado próprio `Send` e sem referências de editor na thread de mixagem; MovieWriter com limites de amostras; texto com armazenamento de glifos cuja duração cubra o uso pela engine. Cada interface só sai de bloqueada após invocação real, teste de limites, cancelamento/shutdown e prova individual. Os caminhos gerais de scripts não devem aceitar ponteiros como slices seguros.
 
 ## 3. Agendamento e persistência
 

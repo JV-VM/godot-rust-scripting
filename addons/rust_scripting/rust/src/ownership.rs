@@ -137,6 +137,40 @@ pub(crate) fn instance_for_stamp(
     Some(instance)
 }
 
+/// Main-thread application of value-only commands from a parallel callback.
+pub(crate) enum OwnerResolution {
+    Stale,
+    Busy,
+    Ready(Gd<Object>),
+}
+pub(crate) fn owner_for_stamp(stamp: OwnerStamp) -> OwnerResolution {
+    if !godot::init::is_main_thread() {
+        return OwnerResolution::Stale;
+    }
+    let Some(state) =
+        OWNERS.with(|owners| owners.borrow().get(&stamp.owner).and_then(Weak::upgrade))
+    else {
+        return OwnerResolution::Stale;
+    };
+    if state.stamp() != Some(stamp) {
+        return OwnerResolution::Stale;
+    }
+    let Ok(owner) = Gd::<Object>::try_from_instance_id(stamp.owner) else {
+        return OwnerResolution::Stale;
+    };
+    if owner
+        .clone()
+        .try_cast::<Node>()
+        .is_ok_and(|node| node.is_queued_for_deletion())
+    {
+        return OwnerResolution::Stale;
+    }
+    if state.borrow().is_none() {
+        return OwnerResolution::Busy;
+    }
+    OwnerResolution::Ready(owner)
+}
+
 /// Cold editor deletion guard; no counters or path polling on runtime callbacks.
 pub(crate) fn has_script_instances(script_id: InstanceId) -> bool {
     if !godot::init::is_main_thread() {

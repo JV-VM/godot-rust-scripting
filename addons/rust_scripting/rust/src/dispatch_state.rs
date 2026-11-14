@@ -46,11 +46,15 @@ pub(crate) struct State {
     cancellations: RefCell<Vec<Weak<AtomicBool>>>,
     snapshot_enabled: Cell<bool>,
     snapshot: RefCell<HashMap<StringName, Variant>>,
+    native_attachment: Option<crate::native_spaces::Attachment>,
 }
 
 impl State {
     #[allow(deprecated)] // fetch_update is available on the declared Rust 1.94 MSRV.
-    pub(crate) fn new(value: Box<dyn RustObjectScript>) -> Self {
+    pub(crate) fn new(
+        value: Box<dyn RustObjectScript>,
+        native_attachment: Option<crate::native_spaces::Attachment>,
+    ) -> Self {
         let enabled = value.reentrant_property_snapshot();
         Self {
             value: RefCell::new(Some(value)),
@@ -68,6 +72,7 @@ impl State {
             cancellations: RefCell::new(Vec::new()),
             snapshot_enabled: Cell::new(enabled),
             snapshot: RefCell::new(HashMap::new()),
+            native_attachment,
         }
     }
     pub(crate) fn mark_metadata(&self) {
@@ -134,7 +139,17 @@ impl State {
             flag.store(true, Ordering::Release);
         }
     }
-    pub(crate) fn replace(&self, value: Box<dyn RustObjectScript>) {
+    pub(crate) fn replace(&self, value: Box<dyn RustObjectScript>, activate_native: bool) -> bool {
+        if let Some(slot) = &self.native_attachment {
+            if !slot.replace(value.as_ref(), activate_native) {
+                return false;
+            }
+        } else if activate_native
+            && (value.native_space_2d().is_some() || value.native_space_3d().is_some())
+        {
+            godot_error!("Native space endpoints require a matching proxy base");
+            return false;
+        }
         self.cancel_jobs();
         self.generation.set(
             self.generation
@@ -147,6 +162,7 @@ impl State {
             .set(value.reentrant_property_snapshot());
         self.snapshot.borrow_mut().clear();
         *self.value.borrow_mut() = Some(value);
+        true
     }
     pub(crate) fn capture(&self, value: &dyn RustObjectScript) {
         if !self.snapshot_enabled.get() {
@@ -183,9 +199,14 @@ impl State {
         !self.events.borrow().is_empty()
     }
     pub(crate) fn detach(&self) {
-        self.detached.set(true);
+        if self.detached.replace(true) {
+            return;
+        }
         self.native_instance.set(None);
         self.cancel_jobs();
+        if let Some(slot) = &self.native_attachment {
+            slot.clear();
+        }
         if let Some(owner) = self.owner.get() {
             crate::ownership::unbind(owner, self);
         }

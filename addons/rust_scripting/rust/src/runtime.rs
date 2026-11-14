@@ -346,7 +346,9 @@ fn refresh_entry(entry: &mut Entry, shared: &Behavior) {
         if !candidate.restore_state(&snapshot) {
             return;
         }
-        shared.replace(candidate);
+        if !shared.replace(candidate, true) {
+            return;
+        }
         applied.set(target);
     }
     let callbacks = script.callback_methods();

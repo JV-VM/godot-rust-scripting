@@ -854,11 +854,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "AudioEffectInstance._process",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_audio.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "process_rawptr",
       "signature": {
         "arguments": [
           {
@@ -883,15 +883,15 @@
         "is_virtual": true,
         "name": "_process"
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_audio.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_audio_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.AudioEffectInstance._process",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_audio_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -1511,11 +1511,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "AudioStreamPlayback._mix",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_audio.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "mix_rawptr",
       "signature": {
         "arguments": [
           {
@@ -1545,15 +1545,15 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_audio.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_audio_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.AudioStreamPlayback._mix",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_audio_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -1682,11 +1682,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "AudioStreamPlaybackResampled._mix_resampled",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_audio.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "mix_resampled_rawptr",
       "signature": {
         "arguments": [
           {
@@ -1711,15 +1711,15 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_audio.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_audio_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.AudioStreamPlaybackResampled._mix_resampled",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_audio_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22035,11 +22035,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._intersect_ray",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_ray_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22083,15 +22083,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_ray",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22105,11 +22105,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._intersect_point",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_point_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22156,15 +22156,15 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_point",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22178,11 +22178,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._intersect_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_shape_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22237,15 +22237,15 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_shape",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22259,11 +22259,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._cast_motion",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "cast_motion_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22316,15 +22316,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._cast_motion",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22338,11 +22338,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._collide_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "collide_shape_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22400,15 +22400,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._collide_shape",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22422,11 +22422,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._rest_info",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "rest_info_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22475,15 +22475,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._rest_info",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22497,11 +22497,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._intersect_ray",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_ray_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22553,15 +22553,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_ray",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22575,11 +22575,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._intersect_point",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_point_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22621,15 +22621,15 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_point",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22643,11 +22643,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._intersect_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_shape_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22702,15 +22702,15 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_shape",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22724,11 +22724,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._cast_motion",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "cast_motion_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22785,15 +22785,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._cast_motion",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22807,11 +22807,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._collide_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "collide_shape_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22869,15 +22869,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._collide_shape",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -22891,11 +22891,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._rest_info",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "rest_info_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22944,15 +22944,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_space_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._rest_info",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_space_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -60166,12 +60166,14 @@
       "status": "implemented",
       "tests": [
         "tests/core_contract_smoke.py",
+        "tests/core_remaining_smoke.py",
         "tests/persistence_editor_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_owner_func",
         "existing_probes": [
           "tests/core_contract_smoke.py",
+          "tests/core_remaining_smoke.py",
           "tests/persistence_editor_smoke.py"
         ],
         "phase": "F04",
@@ -60298,12 +60300,14 @@
       "status": "implemented",
       "tests": [
         "tests/core_contract_smoke.py",
+        "tests/core_remaining_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_property_type_func",
         "existing_probes": [
           "tests/core_contract_smoke.py",
+          "tests/core_remaining_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60727,12 +60731,14 @@
       "status": "implemented",
       "tests": [
         "tests/core_contract_smoke.py",
+        "tests/core_remaining_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_language_func",
         "existing_probes": [
           "tests/core_contract_smoke.py",
+          "tests/core_remaining_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60883,15 +60889,19 @@
       "id": "feature.thread-group-dispatch",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F04",
-      "note": "Attached behavior is main-thread-bound; keep rejection until binding/lifetime guarantees permit a safe design.",
+      "note": "Opt-in Arc<ParallelScript: Send + Sync> endpoints run process/physics in actual SceneTree sub-thread groups with owned scalar main-thread commands, exact generation cancellation and individual fallback when batching is enabled. Legacy behavior/methods and owner materialization remain main-thread-bound; arbitrary threaded ScriptInstance parity is not claimed.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "blocked",
-      "tests": [],
+      "status": "partial",
+      "tests": [
+        "tests/parallel_group_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.feature.thread-group-dispatch",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/parallel_group_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -61253,18 +61263,20 @@
       "id": "feature.cyclic-resource-persistence",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F05",
-      "note": "Paired native GDScript/Rust probe confirms dropped back-reference in text and binary Resource saving on Godot 4.7.2. Explicit link reconstruction or qualified engine fix required.",
+      "note": "Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Threaded materialization, UID, native editor workflows, duplication and selected-resource export still need qualification before the full workflow closes.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "blocked",
+      "status": "partial",
       "tests": [
-        "tests/persistence_smoke.py"
+        "tests/persistence_smoke.py",
+        "tests/resource_graph_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.feature.cyclic-resource-persistence",
         "existing_probes": [
-          "tests/persistence_smoke.py"
+          "tests/persistence_smoke.py",
+          "tests/resource_graph_smoke.py"
         ],
         "phase": "F05",
         "steps": [
