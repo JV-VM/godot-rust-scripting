@@ -2,6 +2,12 @@
 
 A prioridade continua sendo o plugin reutilizável. Jogos são consumidores; bibliotecas Cargo do usuário e fontes próprias devem ser preservadas. iOS permanece fora do escopo. A baseline qualificada e seus pacotes não são substituídos por resultados de outra revisão.
 
+## Retomada ativa — autorização mais recente
+
+O usuário autorizou executar **1 — comprovar o núcleo; 2 — completar interfaces nativas; 3 — consolidar multithreading**, nessa ordem. Essa é a numeração do plano mais recente da conversa. A seção 1 abaixo descreve o bloco anterior de arquivos, já entregue; não a reiniciar como se fosse a nova etapa 1.
+
+Leia primeiro o [handoff dos blocos 1–3](HANDOFF_1_3.md), com fonte validada, evidências, contratos restantes, arquivos de entrada e critérios de conclusão. A execução desse novo trio ainda não começou: houve somente leitura inicial antes do pedido de transferência para outro chat.
+
 ## 1. Operações sobre arquivos com identidade Godot
 
 O perfil opcional `contracts-v2` expõe o atualizador nativo de dependências. O plugin prepara cópias em um projeto temporário contendo somente código de controle do fornecedor. A engine atualiza os formatos nativos; o plugin verifica dependências e publica fontes, UIDs e dependentes usando snapshots de bytes, journal e o mesmo lock do build. Undo restaura bytes originais, inclusive arquivos comprimidos; conflitos retêm o journal e os arquivos externos.

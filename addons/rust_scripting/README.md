@@ -120,3 +120,5 @@ Current delivery focuses on [remaining script contracts and individual proofs](d
 An optional, separately identified [modified-engine development profile](docs/CUSTOM_ENGINE_PROFILE.md) enables native defaults and static syntax. It is not a qualified replacement for the official profile; custom-profile exports are blocked pending matching templates.
 
 The [next integration blocks](docs/NEXT_CONTRACT_STEPS.md) describe native resource moves, buffer/thread ownership, scheduling/persistence and individual proof coverage. The additional contracts-v2 engine remains optional and experimental.
+
+For the current authorized execution order and exact resumption point, start with the [blocks 1–3 handoff](docs/HANDOFF_1_3.md). It distinguishes completed file transactions from the new core/API/threading work.
