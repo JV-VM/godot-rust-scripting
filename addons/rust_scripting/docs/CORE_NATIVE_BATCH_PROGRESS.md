@@ -7,6 +7,14 @@ imutáveis. A campanha desta retomada fica em
 `campaign.json` identifica o commit, ZIP e SHA-256 realmente consumidos. Resultados
 de desenvolvimento em outros diretórios não qualificam esse commit.
 
+Fonte congelada: **`55a206527bb0cac5e822ecd6f16d97152c581621`**. A campanha passou
+em oito cenários de engine, 144 testes Python e 43 Rust (quatro ignorados). O book
+oficial foi coletado e verificado com **30 contratos individuais**, incluindo
+**25 do núcleo: 22 ABI e três ScriptExtension**. Ele continua parcial: 789 IDs
+obrigatórios sem prova nessa fonte, incluindo 29 bloqueados e um parcial. Os ZIPs
+e hashes estão no [registro de retomada](HANDOFF_1_3.md). O diretório externo
+contém `RESULTS.md`, comandos/logs, patches de observação, relatórios e o book.
+
 ## 1. Provas do núcleo
 
 `tests/core_contract_smoke.py` usa projetos externos, o lock de validação e uma
@@ -57,6 +65,15 @@ tem ptrcall tipado; o de ScriptInstance usa Variants. A próxima implementação
 precisa integrar uma factory/ponte nativa específica ao sistema de scripts, com
 contextos que só possam ser construídos dentro desse ptrcall. Acrescentar
 `from_raw_parts` ao dispatcher genérico não resolve a origem do buffer.
+
+Há ainda uma divergência de largura a resolver: os headers fixados da engine
+declaram saídas de `_cast_motion` como `GDExtensionPtr<real_t>`; as traits geradas
+do SDK 0.5.5 expõem `RawPtr<*mut f64>`. O executável oficial informa
+`OS.has_feature("single") == true` e `double == false`. O arquivo externo
+`native-pointer-width-audit.json` preserva paths, hashes e trechos das duas
+assinaturas, além de `precision.gd`/`precision.log`. Não transformar esse ponteiro
+em `&mut f64` na engine single precision. A ponte precisa resolver a largura e
+comprová-la no contexto nativo, mesmo depois de autenticar origem e lifetime.
 
 Pendências por família, sem redução da contagem:
 

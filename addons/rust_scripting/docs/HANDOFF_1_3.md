@@ -11,7 +11,37 @@ de buffers reproduz a entrega nativa de ponteiros opacos e verifica 23 recusas;
 isso não implementa as interfaces. Os três blocos continuam parcialmente pendentes.
 Ver [estado detalhado e causas por família/ID](CORE_NATIVE_BATCH_PROGRESS.md).
 A campanha nova usa `diagnostics/contracts-steps/frozen-core-batch-dev5-01/`;
-o registro final abaixo deve identificar a fonte e os resultados congelados.
+o registro final abaixo identifica a fonte e os resultados congelados.
+
+### Resultado congelado da retomada
+
+- Fonte funcional testada: **`55a206527bb0cac5e822ecd6f16d97152c581621`**, versão **`0.1.12-dev.5`**. Qualquer commit posterior só de documentação não herda automaticamente estas provas.
+- Campanha/relatório: `/home/vihkctormartim/godot-rust-scripting-distribution/diagnostics/contracts-steps/frozen-core-batch-dev5-01/RESULTS.md`.
+- Oito cenários de engine aprovados: `core-native`, `native-buffer-guards`, `batch-mutation`, `runtime-campaign`, `native-runtime`, `authoring`, `debug-instance`, `language-services`. A campanha de runtime executou 256 iterações nos modos individual/batch, com cancelamento/join em cada shutdown.
+- **144 testes Python; 43 Rust aprovados e quatro ignorados.** Matrix/format/diff verificados. Não é qualificação integral Linux/Android/export ou contracts-v2.
+- Book oficial coletado e verificado: **30 contratos individuais**, dos quais **25 do núcleo (22 ABI + três ScriptExtension)**; zero erros de coleta. Dos 819 obrigatórios, 789 ainda não têm prova individual nessa fonte: 759 implementados sem prova, 29 bloqueados e um parcial. Não somar os seis contratos oficiais da fonte c90e090 a esta contagem.
+- Candidate local: `/home/vihkctormartim/godot-rust-scripting-distribution/candidates/0.1.12-dev.5-local-55a2065/`.
+- Godot ZIP SHA-256: `244fd5a0819317d9b8479f104d1a3adc1369308f6dd90a607e80ac990a032693`.
+- CLI ZIP SHA-256: `f82bbea1b9ce9b03dc37464ba953200a83f1d843318b98ef73f4d36021fadf19`.
+
+Correções entregues: mescla por owner ID das inscrições durante dispatch de batch;
+listener de `tree_changed` independente do empréstimo do manager, com disconnect
+na saída; invalidação explícita do schedule sem empréstimo do manager. O caso
+anterior que falhava está em `batch-reregistration-before-01/`.
+
+**Continuidade obrigatória:** o bloco 1 ainda precisa observar e comprovar
+`ScriptInstanceInfo3.get_owner_func`, `get_property_type_func`,
+`is_placeholder_func` e `get_language_func`, além dos demais protocolos sem prova.
+O bloco 2 ainda precisa implementar todas as 23 interfaces, não apenas recusá-las.
+O bloco 3 ainda precisa implementar thread groups, materialização de behavior em
+background e reentrância compatível, e ampliar a prova de equivalência do batch.
+Nenhum desses três IDs de feature foi desbloqueado.
+
+Achado adicional para o bloco 2: `native-pointer-width-audit.json` registra que os
+headers fixados da engine usam `real_t*` nas saídas de `_cast_motion`, o SDK gera
+`RawPtr<*mut f64>` e o binário oficial informa single precision. Resolver/testar
+essa largura antes de criar referências aos buffers. A auditoria não executou
+dereference nem contornou guards.
 
 ## Objetivo e autorização
 
@@ -33,13 +63,13 @@ Não confundir esta numeração com os quatro passos de transações de arquivos
 
 - Repositório autoritativo: `/home/vihkctormartim/godot-rust-scripting`.
 - Branch observada: `codex/contracts-export-mobile`.
-- Último commit funcional testado: `c90e090b3fa5e7b8b21e87fe508e277b5df73310`, versão `0.1.12-dev.4`. Pode haver um commit posterior apenas desta documentação; ele não recebe automaticamente as provas da fonte funcional anterior.
+- Último commit funcional testado: `55a206527bb0cac5e822ecd6f16d97152c581621`, versão `0.1.12-dev.5`. A fonte anterior `c90e090b3fa5e7b8b21e87fe508e277b5df73310`, versão `0.1.12-dev.4`, mantém seus artefatos históricos abaixo. Commits posteriores apenas de documentação não recebem automaticamente provas de outra fonte.
 - Ao iniciar esta documentação a working tree estava limpa. Nenhuma alteração de implementação dos blocos 1–3 ficou pendente.
 - Antes da primeira edição de arquivo autoral existente, copiar com metadados para `.codex/backups/files/<caminho-relativo>`, sem sobrescrever backup existente.
 - Nunca editar bridges geradas, mapas de source ou Cargo mirrors manualmente.
 - Manter módulos Rust puros sem marcador e adapters anexáveis com `// godot-rust-script`.
 - Testes, builds descartáveis e distribuições ficam fora do projeto do jogo. Não modificar a instalação Steam nem publicar/push no GitHub sem instrução correspondente.
-- Registrar runs locais e espelho global pelo CLI agentic. A run de handoff atual é `run-20261114T044216Z-82da4aaa`; usar `--parent-run` ao iniciar a execução.
+- Registrar runs locais e espelho global pelo CLI agentic. A run da retomada atual é `run-20261114T044525Z-e6170b2a`, filha do handoff original `run-20261114T044216Z-82da4aaa`; usar a run atual como `--parent-run` na próxima execução.
 
 Bootstrap:
 
@@ -52,7 +82,7 @@ git log -3 --oneline
   --title "Executar núcleo, interfaces nativas e multithreading Rust Godot" \
   --intent "implementation-plan.execute" \
   --goal "Implementar e comprovar os blocos autorizados 1 a 3" \
-  --scope project --parent-run run-20261114T044216Z-82da4aaa \
+  --scope project --parent-run run-20261114T044525Z-e6170b2a \
   --history-ref retomada-handoff-1-3
 ```
 
