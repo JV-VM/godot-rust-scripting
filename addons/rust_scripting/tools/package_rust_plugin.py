@@ -79,6 +79,8 @@ def write_zip(source: Path, destination: Path, *, include_root_installer: bool) 
 
 def validate_package(addon: Path) -> None:
     required = (
+        "tests/workspace_async_smoke.py", "tests/workspace_operations_smoke.py", "tests/test_workspace_async.py", "tests/test_workspace_control.py", "tests/test_workspace_references.py", "docs/WORKSPACE_TRANSACTIONS.md",
+        "rust/workspace_async.py", "rust/workspace_control.py", "rust/workspace_references.py", "rust_workspace_job.gd",
         "rust/native_workspace_transaction.py", "tests/path_state_smoke.py", "tests/native_resource_edits_smoke.py", "docs/NEXT_CONTRACT_STEPS.md", "tests/test_native_workspace_transaction.py",
         "engine/4.7.2-contracts-v2/manifest.json", "engine/4.7.2-contracts-v2/script-contracts.patch",
         "tools/engine_profiles.py", "tools/custom_engine.py", "rust/src/native_profile.rs",

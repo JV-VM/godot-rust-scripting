@@ -133,6 +133,7 @@ var _workspace_recovery_error := ""
 var _filesystem_scan_requested := false
 var _filesystem_scan_scheduled := false
 var _filesystem_update_paths := {}
+var _filesystem_uid_bindings := {}
 var _godot_rust_icon: Texture2D
 var _rust_icon_cache: Dictionary = {}
 var _script_dialog_hooks: Array[Dictionary] = []
@@ -208,9 +209,10 @@ func _recover_workspace_transactions() -> void:
 		_request_filesystem_scan(PackedStringArray(result.get("updated_paths",[])))
 
 
-func _request_filesystem_scan(paths: PackedStringArray = PackedStringArray()) -> void:
+func _request_filesystem_scan(paths: PackedStringArray = PackedStringArray(), uid_bindings: Dictionary = {}) -> void:
 	if _exiting or not is_inside_tree():
 		return
+	for uid in uid_bindings:_filesystem_uid_bindings[uid]=uid_bindings[uid]
 	for path in paths:
 		_filesystem_update_paths[path]=true
 	_filesystem_scan_requested = true
@@ -236,19 +238,27 @@ func _flush_filesystem_scan() -> void:
 	# documentation loader can still traverse that tree after is_scanning clears.
 	# Incremental source scanning keeps the root alive and coalesces native work.
 	var paths := _filesystem_update_paths.keys()
-	_filesystem_update_paths.clear()
+	var bindings := _filesystem_uid_bindings.duplicate()
+	_filesystem_update_paths.clear();_filesystem_uid_bindings.clear()
 	# Remove stale identities before adding their renamed destinations. Source
 	# scanning alone does not discover every newly created file in Godot 4.7.2.
 	for exists in [false,true]:
 		for path in paths:
 			if FileAccess.file_exists(path)==exists:filesystem.update_file(path)
+	for uid in bindings:
+		var destination=bindings[uid]
+		if destination==null:
+			if ResourceUID.has_id(uid):ResourceUID.remove_id(uid)
+		elif FileAccess.file_exists(destination):
+			if ResourceUID.has_id(uid):ResourceUID.set_id(uid,destination)
+			else:ResourceUID.add_id(uid,destination)
 	filesystem.scan_sources()
 
 
 func _exit_tree() -> void:
 	_exiting = true
 	_filesystem_scan_requested = false
-	_filesystem_update_paths.clear()
+	_filesystem_update_paths.clear();_filesystem_uid_bindings.clear()
 	if _filesystem_scan_scheduled and get_tree().process_frame.is_connected(_flush_filesystem_scan):
 		get_tree().process_frame.disconnect(_flush_filesystem_scan)
 	_filesystem_scan_scheduled = false
@@ -401,6 +411,7 @@ func _create_dock() -> void:
 	tools_menu.add_item("Find References", TOOL_REFERENCES)
 	tools_menu.add_item("Rename Symbol", TOOL_RENAME)
 	tools_menu.add_item("Quick Fix", TOOL_QUICK_FIX)
+	tools_menu.add_item("Cancel File Operation", 1001)
 	tools_menu.add_separator()
 	tools_menu.add_item("Rollback Rust", TOOL_ROLLBACK)
 	tools_menu.add_item("Export Rust bundle…", TOOL_EXPORT_BUNDLE)
@@ -569,6 +580,8 @@ func _create_library_manager() -> void:
 
 func _on_rust_tool_selected(id: int) -> void:
 	match id:
+		1001:
+			if _editor_actions!=null:_editor_actions.cancel_file_operation()
 		TOOL_NEW_RESOURCE:
 			_show_new_object_script("Resource")
 		TOOL_EXPORT_BUNDLE:
@@ -1047,7 +1060,7 @@ func _start_editor_build() -> void:
 		push_error("Could not start the Rust editor build thread: %s" % error_string(error))
 
 
-func _run_editor_builder(script_path: String, extra_arguments: PackedStringArray = PackedStringArray()) -> Dictionary:
+func _editor_builder_command(script_path: String, extra_arguments: PackedStringArray = PackedStringArray()) -> Dictionary:
 	if not FileAccess.file_exists(script_path):
 		return {"status": 1, "output": "Missing Rust editor build helper: " + script_path}
 	var executable := "py" if OS.get_name() == "Windows" else "python3"
@@ -1071,9 +1084,15 @@ func _run_editor_builder(script_path: String, extra_arguments: PackedStringArray
 	if script_path.get_file() == "build_editor.py":
 		arguments.append_array(PackedStringArray(["--godot", OS.get_executable_path(), "--activate"]))
 	arguments.append_array(extra_arguments)
+	return {"executable":executable,"arguments":arguments}
+
+
+func _run_editor_builder(script_path: String, extra_arguments: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var command := _editor_builder_command(script_path,extra_arguments)
+	if not command.has("executable"):return command
 	var output: Array = []
-	var status := OS.execute(executable, arguments, output, true)
-	return {"status": status, "output": "\n".join(output)}
+	var status := OS.execute(command.executable,command.arguments,output,true)
+	return {"status":status,"output":"\n".join(output)}
 
 
 func _apply_editor_build_result(result: Dictionary) -> bool:

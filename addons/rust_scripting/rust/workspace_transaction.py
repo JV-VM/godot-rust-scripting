@@ -88,6 +88,8 @@ def restore(project,record,side):
         if read(path)!=source:publish_file(path,source,record['modes'].get(name,0o644))
 
 def recover(project):
+    from workspace_async import cleanup_prepared
+    cleanup_prepared(project)
     from native_workspace_transaction import recover as native_recover
     rows=['native:'+identity for identity in native_recover(project)]
     for path in sorted(storage(project).glob('*.json')):

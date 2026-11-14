@@ -8,15 +8,15 @@ O perfil opcional `contracts-v2` expõe o atualizador nativo de dependências. O
 
 O formato de journal é separado e sua recuperação também é chamada pelo início normal do build/editor. Um marcador compatível com a pasta antiga faz builders anteriores recusarem uma transação pendente em um downgrade, em vez de ignorarem uma publicação incompleta. O perfil oficial mantém as recusas anteriores para arquivos anexados/UIDs. O perfil v1 continua separado e reproduzível.
 
-Limites deste incremento:
+O incremento `0.1.12-dev.4` executa os quatro passos do bloco de arquivos: preparação assíncrona cancelável, commit curto revalidado, operações ampliadas e testes de falhas/distribuição. O [contrato detalhado](WORKSPACE_TRANSACTIONS.md) registra o fluxo, os limites e os comandos de reprodução.
 
-- Moves um a um, sem substituir destinos existentes; fontes precisam estar salvas.
-- Dependentes `.tscn`/`.tres` formato 3 e `.scn`/`.res` formato 6, incluindo compressão; nenhuma conversão antiga por load/resave.
-- Snapshots totais limitados a 8 MiB; 256 dependentes, catálogo de 8192 arquivos, retenção de 64 journals / 32 MiB.
-- Exclusão nativa de adapters/UIDs, moves encadeados/cíclicos, autoloads e outros loaders dependentes continuam recusados.
-- Operações sobre arquivos permanecem **parciais** no inventário até esses fluxos restantes estarem implementados e comprovados. O teste positivo de um move não aprova os outros casos.
+- Renomeações encadeadas e permutações preservam a identidade original dos scripts/UIDs.
+- Exclusões de arquivos fechados são permitidas sem referências retidas nem instâncias Rust anexadas. Autoloads têm atualização transacional restrita aos valores declarados.
+- Além dos quatro formatos nativos fixados, há adaptadores lexicais para referências GDScript, diretivas de pai Rust e includes de shader. Outros loaders e caminhos dinâmicos não são prometidos.
+- Preparação não publica arquivos autorais e libera o lock de build durante staging. Cancelamento/shutdown e morte do editor retiram processos próprios; o commit revalida buffers, catálogo, UIDs, arquivos e Project Settings.
+- Testes cobrem alterações concorrentes, escrita/rollback com falha, encerramentos abruptos sem finally, recuperação por novo processo, undo/redo, caches e identidades após rescan.
 
-Antes de ampliar esse suporte: separar preparação assíncrona/cancelável do commit curto (a preparação atual desta ação explícita é síncrona e limitada); completar atualização transacional de Project Settings/autoloads, excluir somente com análise explícita de referências e atualizar cada loader dependente com seu próprio contrato. Cobrir cancelamento, falha de staging/publicação, restart no meio da operação, undo/redo e edição externa.
+O inventário permanece parcial para operações gerais sobre recursos. São necessários testes próprios de escala/latência dos catálogos, fluxos de loaders adicionais quando solicitados e qualificação completa dos perfis antes de ampliar suporte de distribuição. Provas de uma revisão anterior não são atribuídas ao ZIP novo.
 
 ## 2. Ownership e chamadas nativas com buffers
 

@@ -136,3 +136,24 @@ pub(crate) fn instance_for_stamp(
     }
     Some(instance)
 }
+
+/// Cold editor deletion guard; no counters or path polling on runtime callbacks.
+pub(crate) fn has_script_instances(script_id: InstanceId) -> bool {
+    if !godot::init::is_main_thread() {
+        return true;
+    }
+    let ids = OWNERS.with(|owners| {
+        owners
+            .borrow()
+            .iter()
+            .filter(|(_, state)| state.strong_count() > 0)
+            .map(|(id, _)| *id)
+            .collect::<Vec<_>>()
+    });
+    ids.into_iter().any(|id| {
+        Gd::<Object>::try_from_instance_id(id)
+            .ok()
+            .and_then(|owner| owner.get_script())
+            .is_some_and(|script| script.instance_id() == script_id)
+    })
+}

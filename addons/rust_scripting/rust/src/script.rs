@@ -299,6 +299,10 @@ impl RustScript {
 #[godot_api]
 impl RustScript {
     #[func]
+    fn _rust_has_live_instances(&self) -> bool {
+        crate::ownership::has_script_instances(self.to_gd().instance_id())
+    }
+    #[func]
     fn _script_call_static(
         &self,
         method: StringName,

@@ -7,6 +7,7 @@ var _pending := {}
 var _tracked: CodeEdit
 var _last_transaction: RefCounted
 var _applying := false
+var _resource_transaction: RefCounted
 var _format_thread: Thread
 var _format_context := {}
 var _hover: PopupPanel
@@ -43,6 +44,18 @@ func documents() -> Dictionary:
 			var edit: CodeEdit = editors[index].get_base_editor() as CodeEdit
 			if edit != null:
 				result[String(scripts[index].resource_path)] = {"source":edit.text,"editor":edit}
+	return result
+
+func all_documents() -> Dictionary:
+	var script_editor := host().get_editor_interface().get_script_editor()
+	var scripts := script_editor.get_open_scripts()
+	var editors := script_editor.get_open_script_editors().filter(func(editor):return editor.is_class("ScriptTextEditor"))
+	var result := {}
+	documents_available=scripts.size()==editors.size()
+	if not documents_available:return result
+	for index in range(scripts.size()):
+		var edit: CodeEdit=editors[index].get_base_editor() as CodeEdit
+		if edit!=null:result[String(scripts[index].resource_path)]={"source":edit.text,"editor":edit}
 	return result
 
 func buffers() -> Dictionary:
@@ -211,10 +224,13 @@ func apply_edits(edits: Array, expected: Dictionary, title: String, expected_dis
 	_applying = true
 	if edits.any(func(edit): return edit.get("kind","text") != "text"):
 		var transaction = preload("res://addons/rust_scripting/rust_resource_edit.gd").new()
-		if not transaction.setup(host(),edits,expected,expected_disk) or not transaction.initial_apply():
-			host()._set_status("Rust file edit rejected: "+transaction.last_error)
+		_resource_transaction=transaction
+		if not await transaction.setup(host(),edits,expected,expected_disk) or not await transaction.initial_apply():
+			if host()!=null:host()._set_status("Rust file edit rejected: "+transaction.last_error)
+			_resource_transaction=null
 			_applying = false
 			return
+		_resource_transaction=null
 		transaction.label = "Rust files: %s #%d" % [title,Time.get_ticks_usec()]
 		var manager := host().get_undo_redo()
 		manager.create_action(transaction.label,UndoRedo.MERGE_DISABLE,null,false,false)
@@ -413,7 +429,11 @@ static func _format_source(source: String, path: String, executable: String, arg
 	DirAccess.remove_absolute(path)
 	return result
 
+func cancel_file_operation() -> void:
+	if _resource_transaction!=null:_resource_transaction.cancel()
+
 func shutdown() -> void:
+	if _resource_transaction!=null:_resource_transaction.shutdown()
 	cancel()
 	_untrack()
 	if _format_thread != null:

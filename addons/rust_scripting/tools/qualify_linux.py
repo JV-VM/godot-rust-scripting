@@ -116,7 +116,7 @@ def main():
                ('portable','portable_smoke.py','RUST_PORTABLE_TEST_DIR'),
                ('contracts','contracts_smoke.py','RUST_CONTRACT_TEST_DIR'),
                ('batch','batch_semantics_smoke.py',None),('clean-install','clean_install_smoke.py',None)]
-        cases += [('native-workspace-transactions','test_native_workspace_transaction.py',None),('custom-engine-builder','test_custom_engine.py',None),('engine-profile-evidence','test_engine_profiles.py',None),('custom-export-guard','test_custom_export_guard.py',None),('binary-source-reader','test_binary_sources.py',None),('workspace-transactions','test_workspace_transaction.py',None),('contract-evidence','test_contract_evidence.py',None)]
+        cases += [('workspace-async','test_workspace_async.py',None),('workspace-control','test_workspace_control.py',None),('workspace-references','test_workspace_references.py',None),('native-workspace-transactions','test_native_workspace_transaction.py',None),('custom-engine-builder','test_custom_engine.py',None),('engine-profile-evidence','test_engine_profiles.py',None),('custom-export-guard','test_custom_export_guard.py',None),('binary-source-reader','test_binary_sources.py',None),('workspace-transactions','test_workspace_transaction.py',None),('contract-evidence','test_contract_evidence.py',None)]
         for name,script,key in cases:
             env={**fixture.env,'CARGO_NET_OFFLINE':'true'}
             if key:env[key]=str(root/('regression-'+name))

@@ -1,5 +1,5 @@
 """Native publication boundaries: opaque bytes, UIDs, faults and conflict recovery."""
-import copy,json,sys,tempfile,unittest,struct,stat
+import copy,json,sys,tempfile,unittest,struct,stat,subprocess
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'rust'))
@@ -79,7 +79,7 @@ class NativeTransactions(unittest.TestCase):
    with self.assertRaises(ValueError):native.resource_path(self.root,value,'catalog')
   (self.root/'alias.rs.uid').symlink_to(self.root/'a.rs.uid')
   with self.assertRaises(ValueError):native.resource_path(self.root,'res://alias.rs.uid','uid')
-  bad=copy.deepcopy(self.plan);bad['dependencies']={'res://shader.gd':'a'*64}
+  bad=copy.deepcopy(self.plan);bad['dependencies']={'res://shader.custom':'a'*64}
   with self.assertRaises(ValueError):native.source_plan(self.root,bad)
   bad=copy.deepcopy(self.plan);bad['moves']={'res://a.rs':'res://a.rs'}
   with self.assertRaises(ValueError):native.source_plan(self.root,bad)
@@ -110,6 +110,42 @@ class NativeTransactions(unittest.TestCase):
   foreign=native.dependency_identity('uid://foreign::::res://longer.rs','res://level.tscn',moves,uids,False)
   self.assertNotEqual(old,foreign)
   with self.assertRaises(ValueError):native.dependency_identity('uid://cabc123','res://level.tscn',moves,uids,False)
+ def test_uid_adapter_deletion_and_autoload_removal_are_atomic(self):
+  config=b'; keep\nconfig_version=5\n[autoload]\nRoot="*res://a.rs"\n'
+  (self.root/'project.godot').write_bytes(config)
+  self.plan.update(moves={},deletes=['res://a.rs'],settings={'Root':{'before':'*res://a.rs','after':None}},referrers={})
+  self.plan['after']['res://longer.rs']=None;self.plan['dependencies']={};self.plan['uid_snapshots']={'res://a.rs.uid':UID}
+  with patch.object(native,'native_stage',return_value={}):identity=native.apply(self.root,self.plan,'/engine')
+  self.assertFalse((self.root/'a.rs').exists());self.assertFalse((self.root/'a.rs.uid').exists());self.assertNotIn(b'Root=',(self.root/'project.godot').read_bytes())
+  native.change(self.root,identity,'before');self.assertEqual((self.root/'project.godot').read_bytes(),config);self.assertEqual((self.root/'a.rs.uid').read_text(),UID)
+ def test_referenced_deletion_is_rejected(self):
+  self.plan.update(deletes=['res://a.rs'],moves={},referrers={'res://level.tscn':['res://a.rs']});self.plan['uid_snapshots']={'res://a.rs.uid':UID}
+  with self.assertRaisesRegex(ValueError,'reference'):native.source_plan(self.root,self.plan)
+ def test_swap_preserves_uid_and_both_file_modes_through_undo(self):
+  (self.root/'longer.rs').write_text('other');(self.root/'longer.rs').chmod(0o600);(self.root/'longer.rs.uid').write_text('uid://other\n')
+  self.plan['before']['res://longer.rs']='other';self.plan['after']={'res://a.rs':'other','res://longer.rs':SOURCE};self.plan['moves']['res://longer.rs']='res://a.rs';self.plan['uid_snapshots']['res://longer.rs.uid']='uid://other\n';self.plan['dependencies']={}
+  with patch.object(native,'native_stage',return_value={}):identity=native.apply(self.root,self.plan,'/engine')
+  self.assertEqual((self.root/'a.rs.uid').read_text(),'uid://other\n');self.assertEqual((self.root/'longer.rs.uid').read_text(),UID)
+  self.assertEqual(stat.S_IMODE((self.root/'a.rs').stat().st_mode),0o600)
+  native.change(self.root,identity,'before');self.assertEqual((self.root/'a.rs').read_text(),SOURCE);self.assertEqual(stat.S_IMODE((self.root/'a.rs').stat().st_mode),0o640)
+ def test_abrupt_process_exit_at_each_publication_is_recovered(self):
+  # No exception/finally runs in the child: exercise the persisted journal.
+  module=str(Path(native.__file__).parent)
+  for position in range(1,6):
+   record=native.build_record
+   with patch.object(native,'native_stage',return_value={'res://level.tscn':AFTER}):record=record(self.root,self.plan,'/engine')
+   request=self.root/'fault-record.json';request.write_text(json.dumps(record));identity=('%032x'%position)
+   code="""import json,os,sys;from pathlib import Path
+sys.path.insert(0,sys.argv[1]);import native_workspace_transaction as n
+root=Path(sys.argv[2]);record=json.loads((root/'fault-record.json').read_text());original=n.publish;count=0
+def publish(*args):
+ global count
+ original(*args);count+=1
+ if count==int(sys.argv[4]):os._exit(73)
+n.publish=publish;n.transition(root,n.storage(root)/(sys.argv[3]+'.json'),record,'after')
+"""
+   result=subprocess.run([sys.executable,'-c',code,module,str(self.root),identity,str(position)],capture_output=True,text=True)
+   self.assertEqual(result.returncode,73,result.stderr);legacy.recover(self.root);self.original()
  def test_journal_tampering_cannot_write_an_arbitrary_project_file(self):
   identity=self.apply();path,record=native.load(self.root,identity)
   record['files']['res://project.godot']=record['files'].pop('res://longer.rs')

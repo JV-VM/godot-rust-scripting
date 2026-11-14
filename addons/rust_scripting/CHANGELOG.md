@@ -2,6 +2,12 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.4 — cancellable workspace transactions (development)
+
+- Prepare file operations in an owned Python worker without writing authored files; cancel from Tools, on shutdown or when the editor dies. Publish only after rechecking saved sources, UIDs, references, buffers and Project Settings under the build lock.
+- Extend optional contracts-v2 operations to chained moves/permutations, safe closed-file deletions, autoload values and bounded GDScript/Rust-parent/shader reference adapters. Preserve UID/cache identities, exact-byte undo/redo and rollback. Stock-engine restrictions remain.
+- Add real-editor cancellation/conflict/shutdown probes, abrupt process-exit recovery at each write boundary, dependency/buffer synchronization and source/archive/engine-bound evidence. This development increment does not qualify a stable release or expand platform/export support.
+
 ## 0.1.11-rc.2 — native desktop qualification candidate
 
 - Make source archives reproducible across Windows/macOS/Linux checkouts: canonical POSIX receipt keys, LF vendor text including UID/ignore files, fixed ZIP host metadata and entry order. Preserve user Cargo files exactly.

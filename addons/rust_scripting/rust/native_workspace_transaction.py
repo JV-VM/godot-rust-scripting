@@ -10,6 +10,7 @@ from library_transaction import atomic_bytes,sync_directory
 MAX_BYTES=8*1024*1024
 MAX_FILES=256
 FORMATS={'.tscn','.tres','.scn','.res'}
+TEXT_ADAPTERS={'.gd','.gdshader','.gdshaderinc','.rs'}
 UID=re.compile(r'uid://[a-z0-9]+\n?\Z')
 STAGE_PLUGIN='''@tool
 extends EditorPlugin
@@ -59,8 +60,9 @@ def resource_path(project,name,kind):
   raise ValueError('Generated/hidden source or dependency rejected')
  if kind=='source' and not name.endswith('.rs'):raise ValueError('Expected Rust source')
  if kind=='uid' and not name.endswith('.rs.uid'):raise ValueError('Expected Rust UID sidecar')
- if kind=='dependency' and Path(name).suffix not in FORMATS:raise ValueError('Unsupported dependency format; use Godot FileSystem')
- if kind not in {'source','uid','dependency','catalog'}:raise ValueError('Unknown native transaction kind')
+ if kind=='dependency' and Path(name).suffix not in FORMATS|TEXT_ADAPTERS:raise ValueError('Unsupported dependency format; use Godot FileSystem')
+ if kind=='settings' and name!='res://project.godot':raise ValueError('Only project.godot is a settings target')
+ if kind not in {'source','uid','dependency','catalog','settings'}:raise ValueError('Unknown native transaction kind')
  path=project
  for part in parts:
   path/=part
@@ -75,31 +77,37 @@ def unpack(data):
  if not isinstance(data,str) or len(data)>MAX_BYTES*4//3+8:raise ValueError('Oversized native snapshot')
  return base64.b64decode(data,validate=True)
 def source_plan(project,plan):
- if set(plan)!={'before','after','moves','dependencies','uids','uid_snapshots'}:raise ValueError('Invalid native plan fields')
+ if not {'before','after','moves','dependencies','uids','uid_snapshots'}.issubset(plan) or set(plan)-{'before','after','moves','dependencies','uids','uid_snapshots','deletes','settings','catalog','referrers','project_sha256'}:raise ValueError('Invalid native plan fields')
  before,after=plan['before'],plan['after'];moves=plan['moves']
- if not all(isinstance(plan[key],dict) for key in plan):raise ValueError('Native plan fields must be dictionaries')
+ if not all(isinstance(plan[key],dict) for key in ['before','after','moves','dependencies','uids','uid_snapshots']):raise ValueError('Native plan fields must be dictionaries')
  if not all(isinstance(old,str) and isinstance(new,str) for old,new in moves.items()):raise ValueError('Invalid move paths')
- if not before or before.keys()!=after.keys() or len(before)>MAX_FILES or not moves:raise ValueError('Native move transaction needs exact source snapshots')
- if len(set(moves.values()))!=len(moves) or set(moves)&set(moves.values()):raise ValueError('Ambiguous/native chained rename; request one final move per file')
+ if not before or before.keys()!=after.keys() or len(before)>MAX_FILES or not (moves or plan.get('deletes')):raise ValueError('Native transaction needs exact source snapshots')
+ if len(set(moves.values()))!=len(moves):raise ValueError('Ambiguous native final move destinations')
+ deletes=set(plan.get('deletes',[]))
+ if deletes&set(moves):raise ValueError('Source cannot be moved and deleted')
  for name in before:
   resource_path(project,name,'source')
   for text in [before[name],after[name]]:
    if text is not None and not isinstance(text,str):raise ValueError('Expected UTF-8 source or absent file')
   marked=before[name] is not None and before[name].split('\n',1)[0].strip()=='// godot-rust-script'
-  if marked and after[name] is not None and after[name].split('\n',1)[0].strip()!='// godot-rust-script':raise ValueError('Edit cannot remove the adapter marker')
-  if before[name] is not None and after[name] is None and name not in moves and (marked or Path(str(resource_path(project,name,'source'))+'.uid').exists()):raise ValueError('Native adapter/UID deletion remains guarded; use Godot FileSystem')
+  if marked and name not in moves and after[name] is not None and after[name].split('\n',1)[0].strip()!='// godot-rust-script':raise ValueError('Edit cannot remove the adapter marker')
+  if before[name] is not None and after[name] is None and name not in moves and name not in deletes and (marked or Path(str(resource_path(project,name,'source'))+'.uid').exists()):raise ValueError('Native adapter/UID deletion remains guarded; use Godot FileSystem')
   if read(resource_path(project,name,'source'))!=(before[name].encode() if before[name] is not None else None):raise RuntimeError('Source changed after preview: '+name)
  for old,new in moves.items():
-  if old not in before or new not in before or before[old] is None or before[new] is not None or after[old] is not None or after[new] is None:raise ValueError('Move endpoints do not match source snapshots')
+  if old not in before or new not in before or before[old] is None or (before[new] is not None and new not in moves and new not in deletes) or (after[old] is not None and old not in moves.values()) or after[new] is None:raise ValueError('Move endpoints do not match source snapshots')
   if before[old].split('\n',1)[0].strip()=='// godot-rust-script' and after[new].split('\n',1)[0].strip()!='// godot-rust-script':raise ValueError('Move cannot remove the adapter marker')
- expected={name+'.uid' for name in set(moves)|set(moves.values())}
+ for name in deletes:
+  if name not in before or before[name] is None or (after[name] is not None and name not in moves.values()):raise ValueError('Invalid deletion snapshot')
+ for path,targets in plan.get('referrers',{}).items():
+  if set(targets)&deletes and path not in deletes:raise ValueError('Deletion still has a reference: '+path)
+ expected={name+'.uid' for name in set(moves)|set(moves.values())|deletes}
  if set(plan['uid_snapshots'])!=expected:raise ValueError('Missing UID preview snapshots')
  for name,value in plan['uid_snapshots'].items():
   path=resource_path(project,name,'uid');data=read(path)
   if value is not None and (not isinstance(value,str) or not UID.fullmatch(value)):raise ValueError('Malformed Rust UID')
   if data!=(value.encode() if value is not None else None):raise RuntimeError('UID changed after preview: '+name)
  for old,new in moves.items():
-  if plan['uid_snapshots'][new+'.uid'] is not None:raise ValueError('Destination UID exists; refusing overwrite')
+  if plan['uid_snapshots'][new+'.uid'] is not None and new not in moves and new not in deletes:raise ValueError('Destination UID exists; refusing overwrite')
  if len(plan['dependencies'])>MAX_FILES or len(plan['uids'])>8192:raise ValueError('Native dependency catalog exceeds budget')
  for name,expected_hash in plan['dependencies'].items():
   path=resource_path(project,name,'dependency')
@@ -135,35 +143,48 @@ def guard_format(data,name,godot):
 
 def native_stage(project,plan,godot):
  result={}
+ from workspace_references import rewrite_script,rust_parent,script_references
+ native_files={name for name in plan['dependencies'] if Path(name).suffix in FORMATS}
+ for name in set(plan['dependencies'])-native_files:
+  data=(project/name[6:]).read_bytes();rewrite=rust_parent if name.endswith('.rs') else rewrite_script
+  candidate=rewrite(data,name,plan['moves'])
+  old=script_references(data,name);new=script_references(candidate,name)
+  expected={plan['moves'].get(path,path) for path in old}
+  if new!=expected:raise ValueError('Unsupported script reference requires explicit editor text edits: '+name)
+  result[name]=candidate
  with tempfile.TemporaryDirectory(prefix='rust-native-dependency-stage-') as temporary:
   root=Path(temporary);plugin=root/'addons/native_dependency_stage';plugin.mkdir(parents=True)
   plugin.joinpath('plugin.gd').write_text(STAGE_PLUGIN);plugin.joinpath('plugin.cfg').write_text('[plugin]\nname="Native dependency stage"\nscript="plugin.gd"\n')
   root.joinpath('project.godot').write_text('config_version=5\n[editor_plugins]\nenabled=PackedStringArray("res://addons/native_dependency_stage/plugin.cfg")\n')
   expanded=0
-  for name in plan['dependencies']:
+  for name in sorted(native_files):
    data=(project/name[6:]).read_bytes();expanded+=guard_format(data,name,godot)
    if expanded*2>MAX_BYTES:raise ValueError('Expanded dependencies exceed staging budget')
    target=root/name[6:];target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(data)
   uids=plan['uids'].copy()
+  for old in plan['moves']:uids.pop(old,None)
   for old,new in plan['moves'].items():
    uid=plan['uid_snapshots'][old+'.uid']
    if uid is not None:uids[new]=uid.strip()
-   uids.pop(old,None)
-  root.joinpath('request.json').write_text(json.dumps({'files':list(plan['dependencies']),'moves':plan['moves'],'uids':uids}))
-  output=subprocess.run([godot,'--headless','--editor','--path',str(root)],capture_output=True,text=True,timeout=45)
+  root.joinpath('request.json').write_text(json.dumps({'files':sorted(native_files),'moves':plan['moves'],'uids':uids}))
+  from workspace_control import run as controlled_run
+  output=controlled_run([godot,'--headless','--editor','--path',str(root)],capture_output=True,text=True,timeout=45)
   combined=output.stdout+output.stderr
   if output.returncode or '\nERROR:' in combined or 'SCRIPT ERROR:' in combined or not root.joinpath('result.json').is_file():raise RuntimeError('Isolated native rewrite failed before publication: '+(output.stdout+output.stderr)[-3000:])
   observed=json.loads(root.joinpath('result.json').read_text())
-  if observed.get('author_loads')!=0 or set(observed.get('files',{}))!=set(plan['dependencies']):raise RuntimeError('Incomplete/native unsafe staging result')
+  if observed.get('author_loads')!=0 or set(observed.get('files',{}))!=native_files:raise RuntimeError('Incomplete/native unsafe staging result')
   for name,observations in observed['files'].items():
    # Native metadata includes UID::type::fallback. Compare the full dependency
    # multiset, preserving identity/type and changing only declared file paths.
-   identity_uids=plan['uids'].copy()
+   # A permutation has different path->identity maps on each side.
+   # Reusing the final map for old path-only references would swap identities.
+   before_uids=plan['uids'];after_uids=before_uids.copy()
+   for old in plan['moves']:after_uids.pop(old,None)
    for old,new in plan['moves'].items():
     uid=plan['uid_snapshots'][old+'.uid']
-    if uid is not None:identity_uids[new]=uid.strip()
+    if uid is not None:after_uids[new]=uid.strip()
    def normalized(item,forward):
-    return dependency_identity(item,name,plan['moves'],identity_uids,forward)
+    return dependency_identity(item,name,plan['moves'],before_uids if forward else after_uids,forward)
    from collections import Counter
    old_explicit=Counter(x.split('::')[0] for x in observations['before'] if x.startswith('uid://'))
    new_explicit=Counter(x.split('::')[0] for x in observations['after'] if x.startswith('uid://'))
@@ -199,15 +220,19 @@ def validate_record(project,record):
  size=0
  for name,row in record['files'].items():
   resource_path(project,name,row['kind'])
-  if row['kind'] not in {'source','uid','dependency'} or set(row)!={'kind','before','after','mode'} or type(row['mode']) is not int or not 0<=row['mode']<=0o777:raise ValueError('Invalid native file mode/snapshot')
+  if row['kind'] not in {'source','uid','dependency','settings'} or set(row) not in [{'kind','before','after','mode'},{'kind','before','after','mode','after_mode'}] or type(row['mode']) is not int or not 0<=row['mode']<=0o777:raise ValueError('Invalid native file mode/snapshot')
+  if 'after_mode' in row and (type(row['after_mode']) is not int or not 0<=row['after_mode']<=0o777):raise ValueError('Invalid target file mode')
   for side in ['before','after']:
    data=unpack(row[side]);size+=len(data) if data else 0
  if size>MAX_BYTES:raise ValueError('Native journal exceeds snapshot budget')
+ if 'res://project.godot' in record['files']:
+  from workspace_references import validate_settings_delta
+  row=record['files']['res://project.godot'];validate_settings_delta(unpack(row['before']),unpack(row['after']),record.get('settings',{}))
 def actual(project,name,row):return read(resource_path(project,name,row['kind']))
 def publish(project,name,row,side):
  path=resource_path(project,name,row['kind']);data=unpack(row[side])
  if data is None:path.unlink(missing_ok=True);sync_directory(path.parent)
- else:atomic_bytes(path,data);path.chmod(row['mode'])
+ else:atomic_bytes(path,data);path.chmod(row.get('after_mode',row['mode']) if side=='after' else row['mode'])
 def matches(project,files,side):return all(actual(project,name,row)==unpack(row[side]) for name,row in files.items())
 def restore(project,record,side):
  for name,row in record['files'].items():
@@ -235,6 +260,7 @@ def transition(project,path,record,side):
  record.update(state='applying',rollback_to=previous);save(path,record);legacy_guard(project,path.stem,True)
  try:
   for name,row in record['files'].items():
+   if actual(project,name,row)!=unpack(row[previous]):raise RuntimeError('File changed during publication: '+name)
    if actual(project,name,row)!=unpack(row[side]):publish(project,name,row,side)
   record['state']='undone' if side=='before' else 'applied';save(path,record);legacy_guard(project,path.stem)
  except BaseException:
@@ -242,26 +268,38 @@ def transition(project,path,record,side):
   except BaseException:record['state']='recovery-conflict';save(path,record)
   raise
 
-def apply(project,plan,godot):
+def build_record(project,plan,godot):
  project=project.resolve();source_plan(project,plan)
  files={}
  def add(name,kind,before,after):
   path=resource_path(project,name,kind);files[name]={'kind':kind,'before':pack(before),'after':pack(after),'mode':stat.S_IMODE(path.stat().st_mode) if path.exists() else 0o644}
  for name in plan['before']:add(name,'source',plan['before'][name].encode() if plan['before'][name] is not None else None,plan['after'][name].encode() if plan['after'][name] is not None else None)
+ uid_after=plan['uid_snapshots'].copy()
+ for old in set(plan['moves'])|set(plan.get('deletes',[])):uid_after[old+'.uid']=None
+ for old,new in plan['moves'].items():uid_after[new+'.uid']=plan['uid_snapshots'][old+'.uid']
+ for name,before in plan['uid_snapshots'].items():add(name,'uid',before.encode() if before is not None else None,uid_after[name].encode() if uid_after[name] is not None else None)
  for old,new in plan['moves'].items():
-  uid=plan['uid_snapshots'][old+'.uid'];data=uid.encode() if uid is not None else None
-  add(old+'.uid','uid',data,None);add(new+'.uid','uid',None,data)
-  files[new]['mode']=files[old]['mode']
-  files[new+'.uid']['mode']=files[old+'.uid']['mode']
+  files[new]['after_mode']=files[old]['mode'];files[new+'.uid']['after_mode']=files[old+'.uid']['mode']
  for name,after in native_stage(project,plan,godot).items():
   before=(project/name[6:]).read_bytes()
   if digest(before)!=plan['dependencies'][name]:raise RuntimeError('Dependency changed during native staging: '+name)
-  add(name,'dependency',before,after)
+  destination=plan['moves'].get(name,name)
+  if name in files:
+   from workspace_references import rust_parent
+   merged=rust_parent(unpack(files[destination]['after']),destination,plan['moves'])
+   files[destination]['after']=pack(merged)
+  else:add(name,'dependency',before,after)
+ if plan.get('settings'):
+  from workspace_references import rewrite_autoloads
+  before=(project/'project.godot').read_bytes();add('res://project.godot','settings',before,rewrite_autoloads(before,plan['settings']))
  # Repeat every preview guard after the isolated process, before journal/disk writes.
  source_plan(project,plan)
- root=storage(project);identity=uuid.uuid4().hex;path=root/(identity+'.json')
- record={'schema':2,'kind':'native-workspace','state':'prepared','files':files,'moves':plan['moves'],'sha256':digest(json.dumps(files,sort_keys=True).encode())}
+ record={'schema':2,'kind':'native-workspace','state':'prepared','files':files,'moves':plan['moves'],'settings':plan.get('settings',{}),'sha256':digest(json.dumps(files,sort_keys=True).encode())}
  validate_record(project,record)
+ return record
+
+def apply(project,plan,godot):
+ record=build_record(project,plan,godot);root=storage(project);identity=uuid.uuid4().hex;path=root/(identity+'.json')
  if len(list(root.glob('*.json')))>=64 or sum(p.stat().st_size for p in root.glob('*.json'))+len(json.dumps(record).encode())>32*1024*1024:raise RuntimeError('Native workspace journal retention limit reached')
  transition(project,path,record,'after');return identity
 

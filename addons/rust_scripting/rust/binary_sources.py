@@ -107,7 +107,8 @@ def decompress(data:bytes,godot:str|None=None)->bytes:
     with tempfile.TemporaryDirectory(prefix='rust-binary-codec-') as directory:
         root=Path(directory);(root/'project.godot').write_text('config_version=5\n')
         (root/'decode.gd').write_text(DECOMPRESS);(root/'request.json').write_text(json.dumps(blocks))
-        result=subprocess.run([executable,'--headless','--path',str(root),'--script','res://decode.gd','--',str(root/'request.json'),str(root/'result.json')],capture_output=True,text=True,timeout=30)
+        from workspace_control import run as controlled_run
+        result=controlled_run([executable,'--headless','--path',str(root),'--script','res://decode.gd','--',str(root/'request.json'),str(root/'result.json')],capture_output=True,text=True,timeout=30)
         if result.returncode or not (root/'result.json').is_file():raise ValueError('Isolated Godot binary codec failed: '+(result.stdout+result.stderr)[-1500:])
         output=json.loads((root/'result.json').read_text())
         if not isinstance(output,list) or len(output)!=len(blocks):raise ValueError('Invalid binary codec result')

@@ -51,7 +51,7 @@ To call a custom project library from a marked script, press **Sync Libraries** 
 
 After the editor plugin activates the staged library and restarts Godot, the `.gdextension` file loads the Rust language before the GDScript editor plugin starts. Both install paths leave the descriptor absent for the initial project scan. Godot's [plugin installation guide](https://docs.godotengine.org/en/4.7/tutorials/plugins/editor/installing_plugins.html) covers the editor's plugin switch.
 
-See [asynchronous editor actions](docs/EDITOR_ACTIONS.md) for guarded multi-file edits, preview, undo/redo, cancellation, formatter and the real UI qualification scenarios. The [complete script contract matrix](docs/SCRIPT_CONTRACT_MATRIX.md) records remaining gaps rather than inferring parity from method presence.
+See [asynchronous editor actions](docs/EDITOR_ACTIONS.md) for guarded multi-file edits, preview, undo/redo, cancellation, formatter and the real UI qualification scenarios. See [file transactions](docs/WORKSPACE_TRANSACTIONS.md) for cancellable preparation, guarded commit, native-profile operations and recovery. The [complete script contract matrix](docs/SCRIPT_CONTRACT_MATRIX.md) records remaining gaps rather than inferring parity from method presence.
 
 ## What is included
 

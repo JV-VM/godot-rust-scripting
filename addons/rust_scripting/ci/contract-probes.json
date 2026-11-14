@@ -239,7 +239,9 @@
     "feature.resource-operation-edits": {
       "probes": {
         "linux-x86_64-contracts-v2": [
-          "native-resource-edits"
+          "native-resource-edits",
+          "workspace-operations",
+          "workspace-async"
         ]
       },
       "delivery": "workflow",
@@ -257,9 +259,79 @@
         "external-edit-preservation",
         "isolated-native-no-author-load",
         "fresh-moved-runtime",
-        "live-behavior-state-preserved"
+        "live-behavior-state-preserved",
+        "async-heartbeat",
+        "chained-moves",
+        "autoload-disk-and-live-setting",
+        "unreferenced-uid-deletion",
+        "gdscript-reference-adapter",
+        "live-instance-deletion-refusal",
+        "referenced-deletion-refusal",
+        "dependent-buffer-sync",
+        "extended-byte-undo",
+        "extended-redo",
+        "source-permutation",
+        "swap-uid-cache",
+        "swap-native-dependencies",
+        "swap-undo-redo",
+        "responsive-preparation",
+        "cancel",
+        "unsaved-buffer-conflict",
+        "external-source-conflict",
+        "added-reference-conflict",
+        "external-settings-conflict",
+        "external-uid-conflict",
+        "shutdown-joins-worker",
+        "no-undo-on-rejection",
+        "no-prepared-ticket-leak"
       ],
-      "policy_note": "The matrix stays partial: a passing bounded native-move probe cannot approve deletion/autoload/other-loader workflows."
+      "policy_note": "Partial contract: all reviewed bounded native-move, async failure and extended-operation probes are required; arbitrary dynamic references/custom loaders remain outside this workflow.",
+      "probe_checks": {
+        "native-resource-edits": [
+          "native-source-move",
+          "uid-sidecar-preserved",
+          "native-uid-cache",
+          "native-script-cache",
+          "native-text-dependencies",
+          "native-binary-dependencies",
+          "native-compressed-dependencies",
+          "unrelated-resource-identity",
+          "native-editor-undo-redo",
+          "dependency-byte-undo",
+          "external-edit-preservation",
+          "isolated-native-no-author-load",
+          "fresh-moved-runtime",
+          "live-behavior-state-preserved"
+        ],
+        "workspace-operations": [
+          "async-heartbeat",
+          "chained-moves",
+          "autoload-disk-and-live-setting",
+          "unreferenced-uid-deletion",
+          "gdscript-reference-adapter",
+          "live-instance-deletion-refusal",
+          "referenced-deletion-refusal",
+          "dependent-buffer-sync",
+          "extended-byte-undo",
+          "extended-redo",
+          "source-permutation",
+          "swap-uid-cache",
+          "swap-native-dependencies",
+          "swap-undo-redo"
+        ],
+        "workspace-async": [
+          "responsive-preparation",
+          "cancel",
+          "unsaved-buffer-conflict",
+          "external-source-conflict",
+          "added-reference-conflict",
+          "external-settings-conflict",
+          "external-uid-conflict",
+          "shutdown-joins-worker",
+          "no-undo-on-rejection",
+          "no-prepared-ticket-leak"
+        ]
+      }
     }
   }
 }
