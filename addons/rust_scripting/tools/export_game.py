@@ -20,7 +20,7 @@ def digest(path):
     with path.open('rb') as file:return hashlib.file_digest(file,'sha256').hexdigest()
 
 
-def target_presets(project, preset, os_name, arch):
+def resolve_preset(project, preset, os_name, arch):
     presets=configparser.ConfigParser(interpolation=None)
     presets.read(project/'export_presets.cfg',encoding='utf-8')
     section=next((name for name in presets.sections() if name.startswith('preset.') and not name.endswith('.options') and json.loads(presets[name].get('name','""'))==preset),None)
@@ -35,7 +35,11 @@ def target_presets(project, preset, os_name, arch):
         configured=json.loads(options.get('binary_format/architecture',json.dumps(arch)))
         if configured=='universal' and os_name=='macos':architectures=['x86_64','arm64']
         elif configured!=arch:raise ValueError('The preset architecture does not match --arch')
-    return architectures
+    return architectures, options
+
+
+def target_presets(project, preset, os_name, arch):
+    return resolve_preset(project, preset, os_name, arch)[0]
 
 
 def bundle_tree(root, output):
@@ -64,8 +68,20 @@ def main():
         with file_lock(project/'.godot/rust_scripting/.export-wrapper.lock', wait=False):
             output.parent.mkdir(parents=True,exist_ok=True)
             recover(output)
-            architectures=target_presets(project,a.preset,a.os,a.arch)
+            architectures,options=resolve_preset(project,a.preset,a.os,a.arch)
             export_env={**os.environ,'GODOT_BIN':a.godot}
+            # Derive the path from the actual chosen preset. An inherited shell
+            # variable must never authorize a different template for this export.
+            export_env.pop('RUST_CONTRACTS_EXPORT_TEMPLATE', None)
+            mode = 'debug' if a.debug else 'release'
+            template = json.loads(options.get('custom_template/'+mode, '""'))
+            if template:
+                if template.startswith('res://'):
+                    template = project/template.removeprefix('res://')
+                template = Path(template)
+                export_env['RUST_CONTRACTS_EXPORT_TEMPLATE'] = str(
+                    template if template.is_absolute() else project/template
+                )
             helper=project/'addons/rust_scripting/rust/build_export.py'
             for arch in architectures:
                 command=[sys.executable,str(helper),'--os',a.os,'--arch',arch]

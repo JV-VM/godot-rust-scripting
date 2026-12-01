@@ -23,6 +23,7 @@ import inspector_contract_sources as inspector
 
 SOURCE = r'''// godot-rust-script
 // godot-rust-base: Node
+// godot-rust-class: RustCoreProbe
 use godot::prelude::*;
 use godot::classes::Object;
 #[derive(Default,crate::RustScriptProperties)]
@@ -55,6 +56,30 @@ func _initialize():run.call_deferred()
 func run():
  var script=load("res://core.rs")
  var node=Node.new();node.set_script(script)
+ print("BEGIN_REFLECTION get_instance_base_type")
+ check(script.get_instance_base_type()==&"Node" and load("res://reference.rs").get_instance_base_type()==&"RefCounted","reflected-native-base")
+ print("END_REFLECTION get_instance_base_type")
+ print("BEGIN_REFLECTION get_base_script")
+ check(script.get_base_script()==null,"no-script-parent")
+ print("END_REFLECTION get_base_script")
+ print("BEGIN_REFLECTION get_source_code")
+ check(script.source_code==FileAccess.get_file_as_string("res://core.rs"),"loaded-source-bytes")
+ print("END_REFLECTION get_source_code")
+ print("BEGIN_REFLECTION get_global_name")
+ check(script.get_global_name()==&"RustCoreProbe","named-script-class")
+ print("END_REFLECTION get_global_name")
+ print("BEGIN_REFLECTION is_tool")
+ check(not script.is_tool(),"runtime-script-tool-flag")
+ print("END_REFLECTION is_tool")
+ print("BEGIN_REFLECTION can_instantiate")
+ check(script.can_instantiate(),"instantiable-compiled-script")
+ print("END_REFLECTION can_instantiate")
+ print("BEGIN_REFLECTION get_script_method_list")
+ check(script.get_script_method_list().any(func(m):return m.name==&"add" and m.args.size()==1 and m.args[0].type==TYPE_INT and m.return.type==TYPE_INT),"reflected-typed-method")
+ print("END_REFLECTION get_script_method_list")
+ print("BEGIN_REFLECTION get_script_property_list")
+ check(script.get_script_property_list().any(func(p):return p.name==&"value" and p.type==TYPE_INT),"reflected-script-property")
+ print("END_REFLECTION get_script_property_list")
  check(node.get_script()==script and node.get("value")==7 and node.get("initialized")==1,"default-attachment-once")
  check(node.call("identity")==node.get_instance_id(),"owner-identity")
  root.add_child(node)
@@ -74,7 +99,7 @@ func run():
  check(node.get("value")==29,"invalid-property-preserves-state")
  var props=node.get_property_list().filter(func(p):return p.name=="value")
  check(props.size()==1 and props[0].type==TYPE_INT,"property-list-types")
- check(node.get_property_list().any(func(p):return p.name=="RustScript_core" and p.usage & PROPERTY_USAGE_CATEGORY),"owned-class-category")
+ check(node.get_property_list().any(func(p):return p.name=="RustCoreProbe" and p.usage & PROPERTY_USAGE_CATEGORY),"owned-class-category")
  check(node.get("missing")==null,"missing-property-fallback")
  check(node.property_can_revert("value") and node.property_get_revert("value")==0,"revert-value")
  check(not node.property_can_revert("missing"),"revert-missing")
@@ -150,7 +175,18 @@ ABI_CHECKS = {
     'validate_property_func': ['native-property-validation'],
 }
 FUNCTIONS = {'set_property_func': 'set_func', 'get_property_func': 'get_func'}
+REFLECTION_CHECKS = {
+    'ScriptExtension._get_instance_base_type': ['reflected-native-base'],
+    'ScriptExtension._get_base_script': ['no-script-parent'],
+    'ScriptExtension._get_source_code': ['loaded-source-bytes'],
+    'ScriptExtension._get_global_name': ['named-script-class'],
+    'ScriptExtension._is_tool': ['runtime-script-tool-flag'],
+    'ScriptExtension._can_instantiate': ['instantiable-compiled-script'],
+    'ScriptExtension._get_script_method_list': ['reflected-typed-method'],
+    'ScriptExtension._get_script_property_list': ['reflected-script-property'],
+}
 PROTOCOL_CHECKS = {
+    **REFLECTION_CHECKS,
     'ScriptExtension._instance_create': ['default-attachment-once', 'explicit-constructor-once', 'refcounted-attachment'],
     'ScriptExtension._has_script_signal': ['signal-reflection', 'signal-engine-delivery'],
     'ScriptExtension._get_script_signal_list': ['signal-reflection'],
@@ -212,7 +248,7 @@ def instrument_sdk(f: Fixture, sdk: Path, *, observe_language_return=False) -> d
 
 
 def instrument_protocol(f: Fixture) -> dict:
-    """These three extension virtuals have no plugin-internal trait callers.
+    """Trace extension virtuals in the disposable copy.
 
     Godot's set_script/has_signal/get_signal_list paths are the callers exercised
     by the probe; trace only their entry in the disposable authored source copy.
@@ -223,6 +259,7 @@ def instrument_protocol(f: Fixture) -> dict:
     functions = {'instance_create_rawptr': 'ScriptExtension._instance_create',
                  'has_script_signal': 'ScriptExtension._has_script_signal',
                  'get_script_signal_list': 'ScriptExtension._get_script_signal_list'}
+    functions.update({key.split('._')[1]: key for key in REFLECTION_CHECKS})
     for name, identity in functions.items():
         pattern = r'(    (?:unsafe )?fn ' + name + r'\([^\n]+\{)'
         patched, count = re.subn(pattern, lambda m: m[1] + '\n        eprintln!("CORE_PROTOCOL ' + identity + '");', patched)
@@ -253,7 +290,7 @@ def main():
         f.write('inherited.tscn', '[gd_scene load_steps=3 format=3]\n[ext_resource type="PackedScene" path="res://base.tscn" id="1"]\n[ext_resource type="Script" path="res://core.rs" id="2"]\n[node name="Inherited" instance=ExtResource("1")]\nscript=ExtResource("2")\nvalue=43\n')
         # RefCounted has no Node callbacks; its fixture shares only typed methods/fields.
         reference = SOURCE[:SOURCE.index(' #[callback]')] + '}\n'
-        f.write('reference.rs', reference.replace('godot-rust-base: Node', 'godot-rust-base: RefCounted'))
+        f.write('reference.rs', reference.replace('godot-rust-base: Node', 'godot-rust-base: RefCounted').replace('RustCoreProbe','RustRefProbe'))
         f.write('metadata.rs', inspector.SOURCES['dynamic_node.rs'])
         for name, source in lifetime.SOURCES.items():
             f.write(name, source)
@@ -285,6 +322,10 @@ def main():
                                    'checks': necessary, 'observed_calls': observed[name]})
         protocol_observed = Counter(re.findall(r'^CORE_PROTOCOL (\S+)$', output, re.M))
         for identity, necessary in PROTOCOL_CHECKS.items():
+            method = identity.split('._')[1]
+            if identity in REFLECTION_CHECKS:
+                section = output.split(f'BEGIN_REFLECTION {method}\n', 1)[1].split(f'END_REFLECTION {method}\n', 1)[0]
+                protocol_observed[identity] = section.splitlines().count('CORE_PROTOCOL ' + identity)
             if not protocol_observed[identity] or not set(necessary).issubset(checks):
                 raise RuntimeError('Missing native protocol observation: ' + identity)
             assertions.append({'id': identity, 'status': 'pass', 'delivery': 'engine',

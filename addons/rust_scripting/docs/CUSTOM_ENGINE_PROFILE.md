@@ -46,7 +46,12 @@ Two focused passing contracts do not approve a platform. Bootstrap, rendered edi
 
 ## Current boundaries
 
-Exporting with this custom editor is refused **before discovery, Cargo or staging** because matching patched export templates have not been qualified. Stock export templates do not implement this ABI; changing the editor alone cannot make static calls work in an exported game. Use the official engine profile and its explicit APIs for the currently supported export workflow.
+For contracts-v2 on Linux x86_64, use the guarded CLI export with a matching
+build record and explicit template paths in the native Linux export preset.
+The wrapper supplies the selected template to the Rust preflight, which checks
+the actual executable and template digests and version against the patched
+engine build record. The original v1 profile still requires its own template
+integration.
 
 Raw-pointer audio/physics/movie/text contracts, arbitrary thread-group/background ownership, unrestricted synchronous reentrancy, cyclic Resource persistence and attached/UID-aware LSP file operations are not completed by this patch. Batching remains experimental. Other operating systems, Android custom templates and iOS are not qualified by this editor build; iOS is outside project scope.
 
@@ -65,4 +70,19 @@ Renaming a Script resource no longer resets an attached Rust behavior merely bec
 
 Use `tests/native_resource_edits_smoke.py --output /external/new-fixture --engine-record /external/v2/build-record.json` with `GODOT_BIN` set to that record's editor path. The probe exercises the real editor, UIDs, cached/live scripts, text/uncompressed/compressed dependencies, exact byte undo, redo, external-edit refusal and a fresh build/process. `tests/native_profile_smoke.py --profile contracts-v2` checks the default/static ABI and capability negotiation separately.
 
-The focused acceptance sequence and remaining integration work are in [next contract steps](NEXT_CONTRACT_STEPS.md). V2 is experimental, has no qualified export templates and cannot borrow v1/official proofs. Its inventory stays 791 implemented / 27 blocked / one partial; a passing bounded-move probe does not approve the complete file-operation contract.
+The focused acceptance sequence and remaining integration work are in [next contract steps](NEXT_CONTRACT_STEPS.md). V2 is experimental and uses engine-specific evidence. Its inventory stays 791 implemented / 27 blocked / one partial; a passing bounded-move probe does not approve the complete file-operation contract.
+
+
+## Matching contracts-v2 templates
+
+```sh
+python3 addons/rust_scripting/tools/custom_engine.py --profile contracts-v2 --build --build-templates --jobs 4
+GODOT_BIN=/path/to/v2/editor python3 addons/rust_scripting/tests/native_profile_smoke.py \
+  --profile contracts-v2 --engine-record /path/to/build-record.json \
+  --output /external/new-fixture --export
+```
+
+Use `RUST_CONTRACTS_ENGINE_RECORD=/path/to/build-record.json` with the guarded
+export CLI. Set the debug/release custom templates in its native Linux export
+preset using the corresponding binary paths in the record. The smoke test
+exports and executes both modes and retains receipts and template hashes.

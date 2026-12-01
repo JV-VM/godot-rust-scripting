@@ -27,5 +27,9 @@ class WorkerControl(unittest.TestCase):
    thread.join();ids=json.loads(pids.read_text())
    for pid in ids:
     stat=Path(f'/proc/{pid}/stat')
-    self.assertTrue(not stat.exists() or stat.read_text().split(') ',1)[1][0]=='Z')
+    try:
+     state=stat.read_text().split(') ',1)[1][0]
+    except FileNotFoundError:
+     continue
+    self.assertEqual(state,'Z')
 if __name__=='__main__':unittest.main()

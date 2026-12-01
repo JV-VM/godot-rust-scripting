@@ -116,6 +116,11 @@ pub struct ScriptSignal {
 
 /// Implement this trait in each attached `.rs` file.
 pub trait RustObjectScript {
+    /// Recording-only factory for the script selected in project settings.
+    fn movie_writer(&self) -> Option<(&'static str, Box<dyn crate::native_movie::Writer>)> {
+        None
+    }
+
     /// Opt-in processing endpoint with independent Send + Sync state. Declare
     /// process/physics_process hooks to select engine scheduling; their bodies
     /// are replaced by this endpoint, including on the main thread.

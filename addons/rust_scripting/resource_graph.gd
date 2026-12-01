@@ -299,7 +299,10 @@ static func dependencies(bytes: PackedByteArray, add_types: bool) -> PackedStrin
 	var document = _document(bytes)
 	if document == null:
 		return PackedStringArray()
-	var paths = {"res://addons/rust_scripting/resource_graph.gd": "Script"}
+	# Selected-resource exports need the loader's native library as well as
+	# the codec. Neither dependency is an authored property of the graph.
+	var paths = {"res://addons/rust_scripting/resource_graph.gd": "Script",
+		"res://addons/rust_scripting/rust_scripting.gdextension": "GDExtension"}
 	for node in document.nodes:
 		if node.kind == "resource" and not node.script.is_empty():
 			paths[node.script] = "Script"

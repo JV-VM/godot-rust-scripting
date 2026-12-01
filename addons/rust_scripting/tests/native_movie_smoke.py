@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Capture real rendered frames with the engine's native MovieWriter ptrcall."""
+import argparse
+import sys
+from pathlib import Path
+
+from qualification_common import ADDON, Fixture, write_json
+sys.path.insert(0, str(ADDON/'tools'))
+from qualification_display import virtual_display
+
+SOURCE = '''// godot-rust-script
+use godot::prelude::*;
+use godot::global::Error;
+use godot::classes::Image;
+use std::{fs::File, io::Write};
+#[derive(Default)] pub struct Script;
+impl crate::bridge::RustObjectScript for Script {
+ fn movie_writer(&self)->Option<(&'static str,Box<dyn crate::native_movie::Writer>)>{
+  Some(("rgbtest",Box::new(Capture::default())))
+ }
+}
+#[derive(Default)] struct Capture { output:Option<File>, fail:bool }
+impl crate::native_movie::Writer for Capture {
+ fn begin(&mut self,size:Vector2i,fps:u32,path:&str)->Error {
+  self.fail=path.contains("failed-frame");
+  let mut file=File::create(path).unwrap();
+  writeln!(file,"begin {} {} {}",size.x,size.y,fps).unwrap();
+  self.output=Some(file); Error::OK
+ }
+ fn frame(&mut self,image:Gd<Image>,audio:&[i32])->Error {
+  let pixel=image.get_pixel(12,12);
+  writeln!(self.output.as_mut().unwrap(),"frame {} {} {} {}",image.get_width(),image.get_height(),audio.len(),pixel.r>0.8 && pixel.g<0.2).unwrap();
+  if self.fail { return Error::FAILED; }
+  Error::OK
+ }
+ fn end(&mut self) { writeln!(self.output.take().unwrap(),"end").unwrap(); }
+}
+'''
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--xvfb')
+    args = parser.parse_args()
+    f = Fixture(args.output)
+    f.write('capture.rs', SOURCE)
+    f.write('scene.tscn', '[gd_scene format=3]\n[node name="Red" type="ColorRect"]\noffset_right=96.0\noffset_bottom=64.0\ncolor=Color(1,0,0,1)\n')
+    f.write('project.godot', f.config + '''run/main_scene="res://scene.tscn"
+[display]
+window/size/viewport_width=96
+window/size/viewport_height=64
+[rendering]
+renderer/rendering_method="gl_compatibility"
+[rust_scripting]
+movie_writer/script="res://capture.rs"
+''')
+    try:
+        f.build()
+        checks = ['rendered-image', 'bounded-stereo-pcm', 'failed-frame-stops-delivery', 'finalization']
+        with virtual_display(f.root, args.xvfb) as display:
+            env = {**f.env, 'DISPLAY':display, 'LIBGL_ALWAYS_SOFTWARE':'1'}
+            for case in ['normal', 'failed-frame']:
+                path = f.root/(case+'.rgbtest')
+                f.run(case,[f.godot,'--display-driver','x11','--rendering-method','gl_compatibility',
+                            '--path',str(f.project),'--fixed-fps','59','--quit-after','6',
+                            '--write-movie',str(path)],env=env,timeout=90)
+                lines = path.read_text().splitlines()
+                frames = lines[1:-1]
+                if lines[0] != 'begin 96 64 59' or lines[-1] != 'end':
+                    raise RuntimeError(f'{case}: invalid movie lifecycle: {lines}')
+                if not frames or any(line != 'frame 96 64 1626 true' for line in frames):
+                    raise RuntimeError(f'{case}: unexpected frame data: {frames}')
+                if case == 'normal' and len(frames) < 2 or case == 'failed-frame' and len(frames) != 1:
+                    raise RuntimeError(f'{case}: unexpected delivery count {len(frames)}')
+        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,
+                   'contract_assertions':[{'id':'MovieWriter._write_frame','delivery':'engine','status':'pass',
+                                           'observed_calls':len((f.root/'normal.rgbtest').read_text().splitlines())-2,
+                                           'checks':checks}]})
+    except Exception as error:
+        write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'error':str(error)})
+        raise
+
+
+if __name__ == '__main__':
+    main()

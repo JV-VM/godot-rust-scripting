@@ -137,8 +137,25 @@ pre-publication failure. Read-only files and file symlinks are refused. Explicit
 break reference cycles when releasing a graph; saving does not add cycle GC.
 
 The loader reports external scripts/resources and its vendor helper as export
-dependencies. It implements declared dependency rewriting. Helper rewriting has
-a direct regression test; actual editor FileSystem rename, duplicate/local-to-scene,
-UID, Inspector/undo and selected-resource export workflows still need qualification.
+dependencies. It implements declared dependency rewriting. The graph header stores its UID in the same atomic write as the payload. Files
+from dev.6 can still load and acquire a UID when saved into a project. The
+runtime probe resolves the UID after editor import and executes a selected-graph
+export. FileSystem rename, duplicate/local-to-scene and Inspector/undo still
+need dedicated editor coverage.
 Native `.tres`/`.res` cycle semantics are unchanged. This is a partial workflow
 implementation and does not close the entire cyclic persistence contract.
+
+
+## Movie Maker recording
+
+Set `rust_scripting/movie_writer/script` in `project.godot` to the path of a
+compiled marked Rust adapter. Implement `RustObjectScript::movie_writer` to return
+an extension and an owned `native_movie::Writer`. Start a fresh game process
+with `--write-movie` and a path with that extension. The factory runs before
+the engine selects its writer.
+
+The backend receives the rendered `Image` and a borrowed interleaved stereo
+PCM block at 48 kHz. Each callback exposes the initialized prefix of
+`2 * floor(48000 / fps)` signed samples. Return `Error::OK` to continue. Failure
+or panic stops delivery to the author callback. Normal engine shutdown calls
+`end` so the backend can finish its output.

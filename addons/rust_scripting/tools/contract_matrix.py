@@ -55,6 +55,11 @@ for cls, method, api in [('AudioEffectInstance','_process','process_rawptr'), ('
         'rust/src/native_audio.rs',api,'tests/native_audio_smoke.py',
         'Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.')
 
+NATIVE_BUFFERS[('MovieWriter', '_write_frame')] = (
+    'rust/src/native_movie.rs', 'write_frame_rawptr', 'tests/native_movie_smoke.py',
+    'Startup-registered MovieWriter with scoped initialized stereo PCM and native rendered Image. '
+    'A failed author callback stops frame delivery and finalizes the capture at engine shutdown.')
+
 ABI_METHODS = {'set_func':'set_property','get_func':'get_property','get_property_list_func':'get_property_list',
  'property_can_revert_func':'on_property_get_revert','property_get_revert_func':'on_property_get_revert',
  'get_owner_func':'get_owner','get_class_category_func':'get_class_category','get_property_state_func':'get_property_state','get_method_list_func':'get_method_list','get_property_type_func':'get_property_type',
@@ -146,7 +151,7 @@ def generate():
       ('signal-futures','implemented','F04','Main-thread weak-provider signal future with emission/freed/cancel/owner-shutdown cleanup; no live Gd crosses workers.'),
       ('inert-editor-storage','implemented','F05','Non-tool/placeholder field storage avoids user getters/setters/constructors; metadata/default/conversion providers must be pure.'),
       ('async-source-handoff','implemented','F05','Bounded, cancellable Godot worker I/O returns owned UTF-8. Main materializes cold source or reuses matching cached identity; conflicting source is rejected and native object creation is separate.'),
-      ('cyclic-resource-persistence','partial','F05','Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Threaded materialization, UID, native editor workflows, duplication and selected-resource export still need qualification before the full workflow closes.'),
+      ('cyclic-resource-persistence','partial','F05','Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Native editor workflows, duplication and threaded materialization are still open.'),
       ('safe-workspace-edits','implemented','F02','Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Resource operations add disk snapshots, recoverable source journals, conflict refusal and source-file undo/redo; attached moves/removals remain in native FileSystem.'),
       ('native-export-platform','implemented','F09','Rust (transactional) registers a public EditorExportPlatformExtension in Project > Export and delegates an ordinary native preset through guarded ZIP publication. Unmodified stock presets remain a separate unqualified cancellation path.'),
       ('async-editor-actions','implemented','F02','Ticket/poll/cancel for definition, hover, references, rename and code actions; bounded retry of ContentModified and nonblocking analyzer restart.'),

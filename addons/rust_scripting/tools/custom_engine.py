@@ -79,7 +79,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--profile",choices=["contracts-v1","contracts-v2"],default="contracts-v1")
     p.add_argument('--cache',type=Path)
+    p.add_argument('--build-templates', action='store_true',
+                   help='Build matching Linux debug/release templates alongside the v2 editor')
     p.add_argument('--build',action='store_true');p.add_argument('--jobs',type=int,default=2);a=p.parse_args()
+    if a.build_templates and (not a.build or a.profile != 'contracts-v2'):
+        p.error('--build-templates requires --build --profile contracts-v2')
     if sys.platform!='linux':p.error('This optional build recipe is currently Linux-only; other hosts are unqualified')
     if a.build and platform.machine().lower() not in ['x86_64','amd64']:p.error('The optional build recipe currently requires a native Linux x86_64 host')
     if not 1<=a.jobs<=4:p.error('Use 1–4 jobs to bound compiler memory')
@@ -114,6 +118,28 @@ def main():
             if not published.exists():shutil.copy2(binary,published)
             (published.parent/'_sc_').touch(exist_ok=True)
             record.update(status='built-not-qualified',binary=str(published),binary_sha256=key,version=subprocess.check_output([str(published),'--version'],text=True).strip())
+            if a.build_templates:
+                templates = {}
+                for mode in ('debug', 'release'):
+                    target = 'template_' + mode
+                    args = [arg if arg != 'target=editor' else 'target='+target for arg in command]
+                    with (cache/(target+'.log')).open('w') as log:
+                        subprocess.run(args, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
+                    candidate = source/'bin'/('godot.linuxbsd.'+target+'.x86_64')
+                    checksum = digest(candidate)
+                    version = subprocess.check_output([str(candidate), '--version'], text=True).strip()
+                    if version != record['version']:
+                        raise RuntimeError(f'{target} version differs from the editor')
+                    output = cache/'templates'/checksum/candidate.name
+                    output.parent.mkdir(parents=True, exist_ok=True)
+                    if not output.exists():
+                        shutil.copy2(candidate, output)
+                    if digest(output) != checksum:
+                        raise RuntimeError(f'Retained template digest differs for {mode}')
+                    templates[mode] = {'binary': str(output), 'sha256': checksum,
+                                       'version': version, 'command': args}
+                audit_source(source,cache/'godot-source.tar.gz',spec)
+                record['templates'] = templates
         (cache/('build-record.json' if a.build else 'prepare-record.json')).write_text(json.dumps(record,indent=2)+'\n')
         print(json.dumps(record,indent=2))
     return 0

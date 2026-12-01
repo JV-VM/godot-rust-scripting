@@ -2,6 +2,14 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.7 — reproducible native contract campaign
+
+- Run the native contract probes from a single source archive. Collect Linux proofs according to the frozen probe policy.
+- Observe eight additional ScriptExtension reflection entry points, including typed method and property metadata.
+- Record rendered frames and callback-scoped stereo PCM through a dedicated MovieWriter factory.
+- Persist graph UIDs atomically, preserve legacy graph readability and include the native graph loader in selected-resource exports.
+- Build v2 Linux debug and release templates from the pinned engine sources and validate the chosen template before guarded export.
+
 ## 0.1.12-dev.6 — typed native endpoints and explicit graphs (development)
 
 - Implement six 2D and six 3D query interfaces through native physics proxies, with callback-scoped exclusion contexts, bounded initialized buffers, correct real_t motion output and detach/revision/destructor-safe collider validation.

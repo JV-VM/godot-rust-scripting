@@ -22,7 +22,7 @@ var output_path:String
 func check(value:bool,message:String):
  if value:checks.append(message)
  else:failed=true;push_error(message)
-func release_graph(root):
+static func release_graph(root):
  var child=root.get("optional")
  var nested=root.get("nested")
  if nested.has("shared"):
@@ -71,6 +71,20 @@ func run():
  var wa=weakref(restored);var wb=weakref(restored.get("optional"))
  release_graph(restored);restored=null
  check(wa.get_ref()==null and wb.get_ref()==null,"explicit-cycle-release")
+ var graph_path="res://identified.rustgraph"
+ check(ResourceSaver.save(root,graph_path)==OK,"identified-graph-save")
+ # Runtime UID lookup uses the imported project cache. Verify persisted IDs
+ # after an actual editor rescan in a separate process.
+ var before_save=FileAccess.get_file_as_bytes(graph_path)
+ check(ResourceSaver.save(root,graph_path)==OK and FileAccess.get_file_as_bytes(graph_path)==before_save,"stable-graph-uid-on-resave")
+ var duplicate_path="res://duplicate.rustgraph"
+ check(ResourceSaver.save(root,duplicate_path)==OK and FileAccess.get_file_as_bytes(duplicate_path)!=before_save,"independent-save-as-uid")
+ var reassigned=ResourceUID.create_id()
+ check(ResourceSaver.set_uid(duplicate_path,reassigned)==OK,"native-saver-uid-reassignment")
+ save_bytes("res://expected.uid.bin",var_to_bytes(reassigned))
+ var copy=ResourceLoader.load(duplicate_path,"",ResourceLoader.CACHE_MODE_IGNORE)
+ verify_graph(copy,"identified-copy")
+ release_graph(copy);copy=null
  var before=FileAccess.get_file_as_bytes(output_path)
  var old=root.get("nested")
  root.set("nested",{"unsupported":Callable(self,"run")})
@@ -98,9 +112,25 @@ func run():
  quit(1 if failed else 0)
 '''
 
+UID_PROBE=r'''extends SceneTree
+func _initialize():
+ var original=ResourceLoader.get_resource_uid("res://identified.rustgraph")
+ var copy=ResourceLoader.get_resource_uid("res://duplicate.rustgraph")
+ var expected=bytes_to_var(FileAccess.get_file_as_bytes("res://expected.uid.bin"))
+ if original<0 or copy!=expected or original==copy:
+  push_error("Imported graph IDs are missing, duplicated or changed");quit(1);return
+ var graph=ResourceLoader.load(ResourceUID.id_to_text(original))
+ if graph==null or graph.get("optional").optional!=graph:
+  push_error("Imported UID failed to resolve the cyclic graph");quit(1);return
+ load("res://probe.gd").release_graph(graph)
+ print("GRAPH_UID_IMPORT_PASS");quit()
+'''
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True)
-    f=Fixture(p.parse_args().output)
+    p.add_argument('--export',action='store_true')
+    args=p.parse_args()
+    f=Fixture(args.output)
     try:
         target=f.root/'protected-target';target.write_bytes(bytes([7,8,9]))
         readonly=f.root/'mixed.rustgraph-readonly.rustgraph';readonly.write_bytes(bytes([7,8,9]));readonly.chmod(0o444)
@@ -113,7 +143,34 @@ def main():
         if 'RESOURCE_GRAPH_PASS' not in output or any(not allowed(line) for line in errors):raise RuntimeError(output[-11000:])
         if list(f.root.glob('.*.rustgraph-*')):raise RuntimeError('Failed save left temporary graph files')
         checks=json.loads(next(line.removeprefix('RESOURCE_GRAPH_CHECKS ') for line in output.splitlines() if line.startswith('RESOURCE_GRAPH_CHECKS ')))
-        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,'format':'explicit .rustgraph; native .tres/.res cycle behavior unchanged'})
+        f.write('uid_probe.gd',UID_PROBE)
+        f.run('uid-rescan',[f.godot,'--headless','--editor','--path',str(f.project),'--import'])
+        uid_output=f.run('uid-runtime',[f.godot,'--headless','--path',str(f.project),'--script','res://uid_probe.gd'])
+        if 'GRAPH_UID_IMPORT_PASS' not in uid_output or 'ERROR:' in uid_output:
+            raise RuntimeError(uid_output[-6000:])
+        checks.append('uid-load-after-editor-import')
+        if args.export:
+            runner = """extends Node
+func _ready():
+ var graph=ResourceLoader.load("res://identified.rustgraph")
+ if graph==null or graph.get("optional").optional!=graph or graph.call("increment")!=42:
+  push_error("Selected-resource export lost the cyclic graph or Rust behavior");get_tree().quit(1);return
+ if FileAccess.file_exists("res://duplicate.rustgraph"):
+  push_error("Unselected graph was bundled");get_tree().quit(1);return
+ release_graph(graph)
+ graph=null
+ print("GRAPH_SELECTED_EXPORT_PASS")
+ get_tree().quit()
+"""
+            runner += PROBE[PROBE.index('static func release_graph'):PROBE.index('func make_graph')]
+            binary=f.export(runner,selected_resources=('res://identified.rustgraph',))
+            output=f.run('selected-runtime',[str(binary),'--headless'],timeout=60)
+            if 'GRAPH_SELECTED_EXPORT_PASS' not in output or 'ERROR:' in output:
+                raise RuntimeError(output[-6000:])
+            checks.append('selected-graph-export-runtime')
+        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,'contract_assertions':[{
+            'id':'feature.cyclic-resource-persistence','status':'pass','delivery':'workflow',
+            'checks':checks}],'format':'explicit .rustgraph; native .tres/.res cycle behavior unchanged'})
         print('Mixed cyclic Resource graphs through native .rustgraph saver/loader PASS')
     except Exception as e:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'error':str(e)});raise

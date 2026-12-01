@@ -30,6 +30,7 @@ mod embedded_tests;
 mod format;
 pub mod language_support;
 pub mod native_audio;
+pub mod native_movie;
 mod native_profile;
 pub mod native_spaces;
 pub mod native_spaces_3d;
@@ -961,11 +962,13 @@ unsafe impl ExtensionLibrary for RustScripting {
             LOADER.with(|slot| *slot.borrow_mut() = Some(loader));
             SAVER.with(|slot| *slot.borrow_mut() = Some(saver));
             resource_graph::start();
+            native_movie::start();
         }
     }
 
     fn on_stage_deinit(level: InitStage) {
         if level == InitStage::Scene {
+            native_movie::shutdown();
             resource_graph::shutdown();
             source_load::shutdown();
             async_scope::shutdown();

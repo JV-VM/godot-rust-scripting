@@ -1000,6 +1000,132 @@
         "native-rust-language-class"
       ],
       "native_observation": true
+    },
+    "ScriptExtension._get_instance_base_type": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "reflected-native-base"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_base_script": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "no-script-parent"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_source_code": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "loaded-source-bytes"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_global_name": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "named-script-class"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._is_tool": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "runtime-script-tool-flag"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._can_instantiate": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "instantiable-compiled-script"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_script_method_list": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "reflected-typed-method"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_script_property_list": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "reflected-script-property"
+      ],
+      "native_observation": true
+    },
+    "feature.cyclic-resource-persistence": {
+      "probes": {
+        "linux-x86_64": [
+          "resource-graph"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "roundtrip-root-back-reference",
+        "roundtrip-container-identity-cycles",
+        "explicit-cycle-release",
+        "stable-graph-uid-on-resave",
+        "uid-load-after-editor-import"
+      ]
+    },
+    "MovieWriter._write_frame": {
+      "probes": {
+        "linux-x86_64": [
+          "native-movie"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "rendered-image",
+        "bounded-stereo-pcm",
+        "failed-frame-stops-delivery",
+        "finalization"
+      ],
+      "native_observation": true
     }
   }
 }

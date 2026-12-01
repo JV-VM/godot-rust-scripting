@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -33,15 +34,79 @@ def retire_native_copies(case: Path) -> None:
     manifest['state']='retired';write_json(case/'native-retention.json',manifest)
 
 
+def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=False):
+    sdk_packages = json.loads(fixture.run(
+        'locked-sdk', ['cargo', 'metadata', '--offline', '--locked', '--format-version', '1',
+                       '--manifest-path', str(fixture.addon/'rust/Cargo.toml')]
+    ))['packages']
+    sdk = next(Path(pkg['manifest_path']).parent for pkg in sdk_packages
+               if pkg['name'] == 'godot-core' and pkg['version'] == '0.5.5')
+    canonical_env = {**fixture.env, 'RUST_QUALIFICATION_ARCHIVE': str(fixture.archive),
+                     'RUST_QUALIFICATION_ARCHIVE_SHA256': fixture.provenance['archive_sha256']}
+    for name, script, extra in [
+        ('core-native', 'core_contract_smoke.py', ['--sdk', sdk]),
+        ('core-remaining', 'core_remaining_smoke.py', ['--sdk', sdk]),
+        ('native-spaces', 'native_space_smoke.py', []),
+        ('native-movie', 'native_movie_smoke.py', ['--xvfb', xvfb] if xvfb else []),
+        ('native-audio', 'native_audio_smoke.py', []),
+        ('parallel-group', 'parallel_group_smoke.py', []),
+        ('resource-graph', 'resource_graph_smoke.py', ['--export'] if graph_export else []),
+        ('batch-mutation', 'batch_mutation_smoke.py', []),
+        ('language-services', 'language_contract_smoke.py', []),
+        ('debug-instance', 'debug_instance_smoke.py', []),
+        ('native-buffer-guards', 'native_buffer_guard_smoke.py', []),
+    ]:
+        print('QUALIFICATION', name, flush=True)
+        fixture.run(name, [sys.executable, str(source/'tests'/script), '--output', str(root/name),
+                           *map(str, extra)], env=canonical_env, timeout=1200)
+        reports[name] = json.loads((root/name/'result.json').read_text())
+        if reports[name]['status'] != 'pass':
+            raise RuntimeError(f'{name} reported {reports[name]["status"]}')
+        retire_native_copies(root/name)
+
+def collect_contracts(root, fixture, source, names):
+    from contract_evidence import collect, verify
+    def load(name):
+        return json.loads((source/'ci'/name).read_text())
+    source_sha = fixture.provenance['source_sha']
+    archive_sha = fixture.provenance['archive_sha256']
+    inputs = {name: root/name/'result.json' for name in sorted(names)}
+    book = root/'contract-evidence.json'
+    matrix = load('script-contract-matrix.json')
+    probes = load('contract-probes.json')
+    policy = load('release-policy.json')
+    collect(book, source_sha, archive_sha, 'linux-x86_64', inputs,
+            matrix, probes, policy)
+    return verify(book, source_sha, archive_sha, 'linux-x86_64',
+                  matrix, probes, policy)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',required=True,type=Path)
-    parser.add_argument('--previous-install-zip',required=True,type=Path)
+    parser.add_argument('--previous-install-zip',type=Path)
+    parser.add_argument('--contracts-only', action='store_true',
+                        help='Replay core/native contracts from the pinned RUST_QUALIFICATION_ARCHIVE')
     parser.add_argument('--xvfb',help='Optional Xvfb binary; an isolated display is always created')
     args=parser.parse_args()
     if args.output.resolve().is_relative_to(ADDON.parents[1]):parser.error('evidence must be outside the source project')
+    if args.contracts_only:
+        if not os.environ.get('RUST_QUALIFICATION_ARCHIVE') or not re.fullmatch(
+                '[0-9a-f]{40}', os.environ.get('GITHUB_SHA', '')):
+            parser.error('contract replay requires the canonical archive, digest and immutable GITHUB_SHA')
+        root = args.output.resolve()
+        root.mkdir(parents=True, exist_ok=False)
+        fixture = Fixture(root/'runner')
+        source = fixture.root/'canonical-source/addons/rust_scripting'
+        reports = {}
+        run_contract_cases(root, fixture, source, reports, xvfb=args.xvfb,
+                           graph_export=bool(os.environ.get('GODOT_EXPORT_RELEASE_TEMPLATE')))
+        names = reports.keys()
+        proven = collect_contracts(root, fixture, source, names)
+        print(f'{len(proven)} mandatory contracts verified; targeted campaign')
+        return
     if not os.environ.get('GODOT_EXPORT_RELEASE_TEMPLATE'):parser.error('release template is required')
-    if not args.previous_install_zip.is_file():parser.error('previous release ZIP missing')
+    if not args.previous_install_zip or not args.previous_install_zip.is_file():parser.error('previous release ZIP missing')
     root=args.output.resolve();root.mkdir(parents=True,exist_ok=False)
     fixture=None;reports={};audits=[]
     try:
@@ -62,8 +127,9 @@ def main():
         def execute(name, script, extra=(), env=None, timeout=1200):
             print('QUALIFICATION',name,flush=True)
             return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
+        run_contract_cases(root, fixture, source, reports, xvfb=args.xvfb, graph_export=True)
         # New authoring/runtime/persistence must qualify their own source, including export.
-        for name,script,extra in [('path-state','path_state_smoke.py',[]),('native-profile-official','native_profile_smoke.py',['--profile','official']),('language-services','language_contract_smoke.py',[]),('embedded-binary','embedded_binary_smoke.py',[]),('embedded-editor','embedded_editor_smoke.py',[]),('embedded-editor-binary','embedded_editor_smoke.py',['--binary']),('debug-instance','debug_instance_smoke.py',[]),('resource-edits-headless','resource_edits_smoke.py',[]),('native-export-headless','native_export_smoke.py',[]),('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
+        for name,script,extra in [('path-state','path_state_smoke.py',[]),('native-profile-official','native_profile_smoke.py',['--profile','official']),('embedded-binary','embedded_binary_smoke.py',[]),('embedded-editor','embedded_editor_smoke.py',[]),('embedded-editor-binary','embedded_editor_smoke.py',['--binary']),('resource-edits-headless','resource_edits_smoke.py',[]),('native-export-headless','native_export_smoke.py',[]),('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
             execute(name,script,['--output',root/name,*extra])
             reports[name]=json.loads((root/name/'result.json').read_text())
             if reports[name]['status']=='pass':retire_native_copies(root/name)
@@ -141,13 +207,12 @@ def main():
                  'checks':{name:result['status']=='qualified' for name in ['bootstrap','rendered-editor','upgrade','rollback','native-debugger','export-debug','export-release','gui-export-failure','cli-export-failure']},
                  'artifacts':[{'name':row['archive'],'sha256':row['sha256'],'bytes':next((fixture.root/'dist').glob(row['archive'])).stat().st_size} for row in audits],
                  'qualification_sha256':hashlib.sha256((root/'qualification.json').read_bytes()).hexdigest()}
-        from contract_evidence import collect,verify
         matrix=json.loads((source/'ci/script-contract-matrix.json').read_text())
         probe_policy=json.loads((source/'ci/contract-probes.json').read_text())
         release_policy=json.loads((source/'ci/release-policy.json').read_text())
-        contract_reports={name:root/name/'result.json' for name in ['language-services','embedded-binary','embedded-editor','embedded-editor-binary','debug-instance','native-export-headless','native-export-x11']}
-        collect(root/'contract-evidence.json',result['source_sha'],package_sha,'linux-x86_64',contract_reports,matrix,probe_policy,release_policy)
-        profile['validated_contracts']=verify(root/'contract-evidence.json',result['source_sha'],package_sha,'linux-x86_64',matrix,probe_policy,release_policy)
+        required_probes = {name for contract in probe_policy['contracts'].values()
+                           for name in contract['probes'].get('linux-x86_64', [])}
+        profile['validated_contracts'] = collect_contracts(root, fixture, source, required_probes)
         profile['contract_evidence_verified']=True
         profile['contract_evidence_file']='contract-evidence.json'
         write_json(root/'platform-result.json',profile)

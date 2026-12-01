@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import configparser
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -27,6 +28,36 @@ TARGETS = {
 }
 
 
+def validate_custom_export(root, editor, version, os_name, arch, debug):
+    record_path = os.environ.get('RUST_CONTRACTS_ENGINE_RECORD')
+    template_path = os.environ.get('RUST_CONTRACTS_EXPORT_TEMPLATE')
+    if (os_name, arch) != ('linux', 'x86_64') or 'rust_contracts_v2' not in version or not record_path or not template_path:
+        raise RuntimeError('The optional editor requires matching export templates and a guarded Linux x86_64 export.')
+
+    def digest(path):
+        with Path(path).open('rb') as stream:
+            return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+    try:
+        record = json.loads(Path(record_path).read_text())
+        manifest = json.loads((root.parent/'engine/4.7.2-contracts-v2/manifest.json').read_text())
+        mode = 'debug' if debug else 'release'
+        template = record['templates'][mode]
+        if not (
+            record['profile'] == manifest['profile']
+            and record['source_commit'] == manifest['upstream_commit']
+            and record['source_sha256'] == manifest['source_sha256']
+            and record['patch_sha256'] == manifest['patch_sha256']
+            and record['version'] == template['version'] == version
+            and digest(editor) == record['binary_sha256']
+            and digest(template_path) == template['sha256']
+            and subprocess.check_output([template_path, '--version'], text=True, timeout=15).strip() == version
+        ):
+            raise ValueError('editor/template record or executable mismatch')
+    except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError) as error:
+        raise RuntimeError(f'Could not verify matching export templates: {error}') from error
+
+
 def stage_file(source: Path, destination: Path) -> None:
     copy_checked(source, destination)
 
@@ -34,11 +65,10 @@ def stage_file(source: Path, destination: Path) -> None:
 def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False) -> Path:
     if os_name == 'ios' and sys.platform != 'darwin':
         raise RuntimeError('iOS builds require macOS and Xcode')
-    # This optional editor ABI has no qualified matching export templates yet.
-    # Refuse before discovery/Cargo/staging, preserving the last good payload.
-    editor_version = subprocess.check_output([godot_executable(), '--version'], text=True, timeout=15).strip()
+    editor = godot_executable()
+    editor_version = subprocess.check_output([editor, '--version'], text=True, timeout=15).strip()
     if 'rust_contracts_' in editor_version:
-        raise RuntimeError('The optional contracts-v1 editor has no qualified matching export templates. Use the official Godot profile for exports; custom static/default contracts are not portable to stock templates.')
+        validate_custom_export(root, editor, editor_version, os_name, arch, debug)
     triple = TARGETS[(os_name, arch)]
     profile = 'debug' if debug else 'release'
     extension = 'dll' if os_name == 'windows' else 'dylib' if os_name in ('macos', 'ios') else 'so'

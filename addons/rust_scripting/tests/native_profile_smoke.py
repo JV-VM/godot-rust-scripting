@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual native defaults/static syntax, qualified independently per engine."""
-import argparse,json,hashlib,shutil
+import argparse,json,hashlib,shutil,sys
 from pathlib import Path
 from qualification_common import Fixture,write_json
 SOURCE='''// godot-rust-script
@@ -58,7 +58,8 @@ STATIC_CHECKS='''var fresh=Math.new()
  if not reflected:fail("Static method reflection mismatch");return'''
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--engine-record',type=Path);p.add_argument('--profile',choices=['official','contracts-v1','contracts-v2'],required=True);a=p.parse_args();f=Fixture(a.output)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--engine-record',type=Path);p.add_argument('--export',action='store_true');p.add_argument('--profile',choices=['official','contracts-v1','contracts-v2'],required=True);a=p.parse_args();f=Fixture(a.output)
+ if a.export and a.profile!='contracts-v2':p.error('--export requires contracts-v2')
  record=None
  if a.profile!='official':
   if not a.engine_record:p.error('--engine-record is required for the optional engine')
@@ -78,7 +79,46 @@ def main():
  if a.profile!='official':
   checks+=['native-default-metadata','native-static-preload','native-static-global-class','static-script-identity','native-script-constructor','static-reflection','multiple-native-defaults','native-constructor-arguments','native-static-nil-result']
   assertions=[{'id':identity,'status':'pass','delivery':'workflow','checks':checks} for identity in ['feature.native-default-arguments','feature.automatic-static-syntax']]
+ export_artifacts={}
+ if a.export:
+  f.env['RUST_CONTRACTS_ENGINE_RECORD']=str(a.engine_record.resolve())
+  runner=source.replace('extends SceneTree','extends Node',1).replace('func _initialize():','func _ready():',1).replace('quit(', 'get_tree().quit(')
+  f.write('probe.gd','extends SceneTree\n')
+  for mode in ('debug','release'):
+   template=record['templates'][mode]
+   f.env['GODOT_EXPORT_'+mode.upper()+'_TEMPLATE']=template['binary']
+   binary=f.export(runner,debug=mode=='debug')
+   version=f.run(mode+'-version',[str(binary),'--version']).strip()
+   if version!=record['version']:raise RuntimeError(mode+' export used a different engine: '+version)
+   runtime=f.run(mode+'-runtime',[str(binary),'--headless'],timeout=60)
+   if 'NATIVE_PROFILE_PASS:' not in runtime or 'ERROR:' in runtime:
+    raise RuntimeError(runtime[-8000:])
+   receipt=binary.with_name(binary.name+'.rust-export.json')
+   shutil.copy2(receipt,f.root/(mode+'-export-receipt.json'))
+   (f.root/'export.log').rename(f.root/(mode+'-export.log'))
+   export_artifacts[mode]={'template_sha256':template['sha256'],
+    'sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),
+    'receipt_sha256':hashlib.sha256(receipt.read_bytes()).hexdigest()}
+   preset=f.project/'export_presets.cfg'
+   original=preset.read_text()
+   alternate=record['templates']['release' if mode=='debug' else 'debug']['binary']
+   preset.write_text(original.replace(json.dumps(template['binary']),json.dumps(alternate),1))
+   try:
+    f.run(mode+'-wrong-template',[sys.executable,str(f.addon/'tools/export_game.py'),
+             '--godot',f.godot,'--project',str(f.project),'--os','linux','--arch','x86_64',
+             '--preset','Linux','--output',str(binary),*(['--debug'] if mode=='debug' else [])])
+   except RuntimeError as error:
+    if 'Could not verify matching export templates' not in str(error):raise
+   else:
+    raise RuntimeError(mode+' unexpectedly accepted the wrong template')
+   finally:
+    preset.write_text(original)
+   if hashlib.sha256(binary.read_bytes()).hexdigest()!=export_artifacts[mode]['sha256']:
+    raise RuntimeError(mode+' rejected export modified an existing binary')
+   checks.append('wrong-template-preserves-existing-'+mode)
+   checks.append('native-defaults-and-statics-export-'+mode)
  result={'status':'pass','provenance':f.provenance,'engine_profile':a.profile,'checks':checks,'contract_assertions':assertions}
+ if export_artifacts:result['export_artifacts']=export_artifacts
  if record is not None:result['engine_evidence']={'file':'engine-build.json','sha256':hashlib.sha256((f.root/'engine-build.json').read_bytes()).hexdigest()}
  write_json(f.root/'result.json',result)
  print('Engine-specific default/static contracts: PASS ('+a.profile+')')

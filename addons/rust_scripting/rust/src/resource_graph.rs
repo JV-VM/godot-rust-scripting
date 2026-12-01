@@ -3,7 +3,7 @@
 //! only after shape validation, on the main thread.
 use godot::classes::{
     FileAccess, IResourceFormatLoader, IResourceFormatSaver, Resource, ResourceFormatLoader,
-    ResourceFormatSaver, ResourceLoader,
+    ResourceFormatSaver, ResourceLoader, ResourceUid,
 };
 use godot::global::Error;
 use godot::prelude::*;
@@ -12,6 +12,10 @@ use std::io::Write;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 const HELPER: &str = "res://addons/rust_scripting/resource_graph.gd";
+// The envelope puts identity and content in the same atomic write. Legacy
+// files remain readable and acquire an embedded identity on a project save.
+const UID_MAGIC: &[u8] = b"RUSTGRAPH2\n";
+const UID_HEADER: usize = UID_MAGIC.len() + 8;
 const LIMIT: usize = 64 * 1024 * 1024;
 thread_local! {
     static LOADER:RefCell<Option<Gd<RustGraphLoader>>>=const {RefCell::new(None)};
@@ -68,6 +72,13 @@ impl IResourceFormatLoader for RustGraphLoader {
             GString::new()
         }
     }
+    fn get_resource_uid(&self, path: GString) -> i64 {
+        if path.to_string().ends_with(".rustgraph") {
+            graph_uid(&path).unwrap_or(-1)
+        } else {
+            -1
+        }
+    }
     fn get_dependencies(&self, path: GString, add_types: bool) -> PackedStringArray {
         let Some(bytes) = read(&path) else {
             return PackedStringArray::new();
@@ -93,7 +104,7 @@ impl IResourceFormatLoader for RustGraphLoader {
         if updated.is_empty() {
             return Error::ERR_FILE_CORRUPT;
         }
-        publish(&path, updated.as_slice())
+        publish_graph(&path, updated.as_slice(), graph_uid(&path))
     }
     fn load(
         &self,
@@ -134,6 +145,25 @@ impl IResourceFormatSaver for RustGraphSaver {
     fn recognize_path(&self, resource: Option<Gd<Resource>>, path: GString) -> bool {
         path.to_string().ends_with(".rustgraph") && self.recognize(resource)
     }
+    fn set_uid(&mut self, path: GString, uid: i64) -> Error {
+        if !path.to_string().ends_with(".rustgraph") {
+            return Error::ERR_UNAVAILABLE;
+        }
+        if uid < 0 {
+            return Error::ERR_INVALID_PARAMETER;
+        }
+        let ids = ResourceUid::singleton();
+        if ids.has_id(uid) {
+            let original = ids.get_id_path(uid);
+            if original != path && FileAccess::file_exists(&original) {
+                return Error::ERR_ALREADY_EXISTS;
+            }
+        }
+        let Some(bytes) = read(&path) else {
+            return Error::ERR_FILE_CORRUPT;
+        };
+        publish_graph(&path, bytes.as_slice(), Some(uid))
+    }
     fn save(&mut self, resource: Option<Gd<Resource>>, path: GString, _flags: u32) -> Error {
         if !godot::init::is_main_thread() {
             return Error::ERR_UNAVAILABLE;
@@ -149,17 +179,60 @@ impl IResourceFormatSaver for RustGraphSaver {
         if bytes.is_empty() || bytes.len() > LIMIT {
             return Error::ERR_INVALID_DATA;
         }
-        publish(&path, bytes.as_slice())
+        let uid = graph_uid(&path).or_else(|| {
+            path.to_string()
+                .starts_with("res://")
+                .then(|| ResourceUid::singleton().create_id())
+        });
+        publish_graph(&path, bytes.as_slice(), uid)
     }
 }
 
-fn read(path: &GString) -> Option<PackedByteArray> {
-    let file = FileAccess::open(path, godot::classes::file_access::ModeFlags::READ)?;
-    if file.get_length() as usize > LIMIT {
+fn embedded_uid(header: &[u8]) -> Option<i64> {
+    let raw = header.strip_prefix(UID_MAGIC)?.get(..8)?;
+    let uid = i64::from_le_bytes(raw.try_into().ok()?);
+    (uid >= 0).then_some(uid)
+}
+
+fn graph_uid(path: &GString) -> Option<i64> {
+    if !FileAccess::file_exists(path) {
         return None;
     }
-    drop(file);
-    Some(FileAccess::get_file_as_bytes(path))
+    let mut file = FileAccess::open(path, godot::classes::file_access::ModeFlags::READ)?;
+    if let Some(uid) = embedded_uid(file.get_buffer(UID_HEADER as i64).as_slice()) {
+        return Some(uid);
+    }
+    let old = crate::source_identity::uid(path);
+    (old >= 0).then_some(old)
+}
+
+fn read(path: &GString) -> Option<PackedByteArray> {
+    let mut file = FileAccess::open(path, godot::classes::file_access::ModeFlags::READ)?;
+    let length = usize::try_from(file.get_length()).ok()?;
+    if length > LIMIT + UID_HEADER {
+        return None;
+    }
+    let bytes = file.get_buffer(length as i64);
+    let raw = bytes.as_slice();
+    let payload = if raw.starts_with(UID_MAGIC) {
+        embedded_uid(raw)?;
+        &raw[UID_HEADER..]
+    } else {
+        raw
+    };
+    (payload.len() <= LIMIT && payload.starts_with(b"RUSTGRAPH1\n"))
+        .then(|| PackedByteArray::from(payload))
+}
+
+fn publish_graph(path: &GString, payload: &[u8], uid: Option<i64>) -> Error {
+    let Some(uid) = uid else {
+        return publish(path, payload);
+    };
+    let mut bytes = Vec::with_capacity(UID_HEADER + payload.len());
+    bytes.extend_from_slice(UID_MAGIC);
+    bytes.extend_from_slice(&uid.to_le_bytes());
+    bytes.extend_from_slice(payload);
+    publish(path, &bytes)
 }
 fn publish(path: &GString, bytes: &[u8]) -> Error {
     let absolute = godot::classes::ProjectSettings::singleton()

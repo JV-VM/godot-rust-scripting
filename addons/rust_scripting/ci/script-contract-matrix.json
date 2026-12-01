@@ -14281,11 +14281,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "MovieWriter._write_frame",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_movie.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Startup-registered MovieWriter with scoped initialized stereo PCM and native rendered Image. A failed author callback stops frame delivery and finalizes the capture at engine shutdown.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "write_frame_rawptr",
       "signature": {
         "arguments": [
           {
@@ -14308,15 +14308,15 @@
           "type": "enum::Error"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_movie.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_movie_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.MovieWriter._write_frame",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_movie_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -61263,7 +61263,7 @@
       "id": "feature.cyclic-resource-persistence",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F05",
-      "note": "Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Threaded materialization, UID, native editor workflows, duplication and selected-resource export still need qualification before the full workflow closes.",
+      "note": "Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Native editor workflows, duplication and threaded materialization are still open.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
