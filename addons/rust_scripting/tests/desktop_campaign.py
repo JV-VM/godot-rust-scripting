@@ -16,10 +16,35 @@ from desktop_lifecycle import editor_staging,installation_upgrade
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--previous-install-zip',required=True,type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--previous-install-zip',required=True,type=Path)
+    p.add_argument('--engine-record',type=Path,help='Run the contracts-v2 Linux profile with its matching native templates')
+    a=p.parse_args()
     f=Fixture(a.output);os_name={'win32':'windows','darwin':'macos'}.get(sys.platform,'linux');arch='arm64' if platform.machine().lower() in ['arm64','aarch64'] else 'x86_64'
     checks={};artifacts=[]
     try:
+        policy=json.loads((f.addon/'ci/release-policy.json').read_text())
+        profile=os_name+'-'+arch
+        if a.engine_record:
+            if profile!='linux-x86_64':
+                raise RuntimeError('The contracts-v2 desktop runner requires native Linux x86_64')
+            sys.path.insert(0,str(f.addon/'tools'))
+            from engine_profiles import engine_spec, check_build_record
+            a.engine_record=a.engine_record.resolve()
+            record=json.loads(a.engine_record.read_text())
+            profile+='-contracts-v2'
+            f.provenance.update(
+                engine_profile=record.get('profile'),engine_source_commit=record.get('source_commit'),
+                engine_patch_sha256=record.get('patch_sha256'),
+                engine_sha256=hashlib.sha256(Path(f.godot).read_bytes()).hexdigest(),
+            )
+            if not check_build_record(engine_spec(policy,profile),f.provenance,record):
+                raise RuntimeError('The optional Godot editor and pinned build record differ')
+            if f.provenance['godot']!=record['version']:
+                raise RuntimeError('Unexpected optional Godot version')
+            for mode in ('debug','release'):
+                f.env['GODOT_EXPORT_'+mode.upper()+'_TEMPLATE']=record['templates'][mode]['binary']
+            f.env['RUST_CONTRACTS_ENGINE_RECORD']=str(a.engine_record)
+            shutil.copyfile(a.engine_record,f.root/'engine-build.json')
         f.write('reference.rs',SOURCE.replace('BASE','RefCounted'));f.write('data.rs',SOURCE.replace('BASE','Resource'));f.write('invalid.rs',SOURCE.replace('BASE','MissingRustBase'))
         f.write('node.rs',SOURCE.replace('BASE','Node').replace('impl RustObjectScript for Script {','impl RustObjectScript for Script {\nfn process(&mut self,_owner:&mut Gd<Object>,_delta:f64){self.value+=1;}'))
         f.write('probe.gd',PROBE);f.write('main.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript=ExtResource("1")\n')
@@ -49,13 +74,27 @@ func run():
         f.write('project.godot',f.config+'\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
         # Child fixtures consume the same canonical source ZIP, never a separate
         # checkout-derived snapshot. Each child keeps its own raw evidence.
-        for name,script in [('native-debugger','native_dap_smoke.py'),('guarded-export','guarded_export_smoke.py')]:
+        canonical_env={**f.env,'RUST_QUALIFICATION_ARCHIVE':str(f.archive),
+                       'RUST_QUALIFICATION_ARCHIVE_SHA256':f.provenance['archive_sha256']}
+        debugger = ('iteration_smoke.py', []) if a.engine_record else ('native_dap_smoke.py', ['--gui'])
+        for name,script,extra in [('native-debugger',*debugger),('guarded-export','guarded_export_smoke.py',['--gui'])]:
             print('DESKTOP',name,flush=True)
-            f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),'--gui'],timeout=1200,env={**f.env,'RUST_QUALIFICATION_ARCHIVE':str(f.archive),'RUST_QUALIFICATION_ARCHIVE_SHA256':f.provenance['archive_sha256']})
+            f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),*extra],
+                  timeout=1200,env=canonical_env)
             report=json.loads((f.root/name/'result.json').read_text())
             if report.get('status')!='pass' or report.get('provenance',{}).get('archive_sha256')!=f.provenance['archive_sha256']:raise RuntimeError(name+': source-bound checks did not pass')
             if name=='native-debugger':checks[name]=True
             else:checks.update(report['checks'])
+        if a.engine_record:
+            for name,script,extra in [
+                ('native-profile','native_profile_smoke.py',['--profile','contracts-v2','--export']),
+                ('native-resource-edits','native_resource_edits_smoke.py',[]),
+                ('workspace-operations','workspace_operations_smoke.py',[]),
+                ('workspace-async','workspace_async_smoke.py',[]),
+            ]:
+                print('DESKTOP',name,flush=True)
+                f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),
+                            '--engine-record',str(a.engine_record),*extra],timeout=1200,env=canonical_env)
         for mode in ['debug','release']:
             print('DESKTOP export-'+mode,flush=True)
             bundle=f.root/(mode+'.zip')
@@ -78,11 +117,15 @@ func run():
         lifecycle=editor_staging(f,(f.project/'node.rs').read_text())
         upgrade=installation_upgrade(f,a.previous_install_zip)
         checks['upgrade']=True;checks['rollback']=True
-        policy=json.loads((f.addon/'ci/release-policy.json').read_text())
-        required=policy['profiles'][os_name+'-'+arch]['required']
+        required=policy['profiles'][profile]['required']
         missing=[name for name in required if checks.get(name) is not True]
         if missing:raise RuntimeError('Incomplete native profile: '+str(missing))
         result={'schema':1,'status':'pass','source_sha':os.environ.get('GITHUB_SHA','working-tree'),'archive_sha256':f.provenance['archive_sha256'],'godot':f.provenance['godot'],'rust':f.provenance['rust'],'target':{'os':os_name,'arch':arch},'execution':{'native':True,'os':os_name,'arch':arch,'platform':platform.platform(),'runner_image':os.environ.get('ImageVersion','local')},'checks':checks,'artifacts':artifacts,'lifecycle':lifecycle,'upgrade':upgrade,'missing':missing,'export_entrypoint':'Rust Tools guarded export; stock Project > Export cancellation remains unqualified'}
+        if a.engine_record:
+            build_record=f.root/'engine-build.json'
+            result['engine_evidence']={'file':build_record.name,
+                                       'sha256':hashlib.sha256(build_record.read_bytes()).hexdigest()}
+            result['provenance']=f.provenance
         write_json(f.root/'result.json',result)
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'checks':checks,'error':str(error)});raise

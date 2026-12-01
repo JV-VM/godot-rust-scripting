@@ -2,6 +2,13 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.8 — editor graph and desktop profile probes
+
+- Record additional script protocol and native audio factory/lifecycle proofs.
+- Record the tested subset of SceneTree thread-group dispatch while keeping the full workflow partial.
+- Exercise graph dependency rename, UID-preserving moves and native FileSystem duplication. Accept editor defaults for an empty container with one incoming reference when its type and content match.
+- Run the native desktop qualification campaign against the pinned v2 editor and its matching templates, with separate evidence for v2 language and editor behavior.
+
 ## 0.1.12-dev.7 — reproducible native contract campaign
 
 - Run the native contract probes from a single source archive. Collect Linux proofs according to the frozen probe policy.

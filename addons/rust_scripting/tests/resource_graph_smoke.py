@@ -112,6 +112,98 @@ func run():
  quit(1 if failed else 0)
 '''
 
+EDITOR_RENAME=r'''@tool
+extends EditorPlugin
+
+func _enter_tree():
+ run.call_deferred()
+
+func frames(count):
+ for i in range(count):
+  await get_tree().process_frame
+
+func file_operation(old_name,new_name,duplicate=false):
+ var dock=EditorInterface.get_file_system_dock()
+ var path="res://"+old_name
+ dock.navigate_to_path(path)
+ await frames(12)
+ var focused=false
+ for list in dock.find_children("*","ItemList",true,false):
+  for i in list.item_count:
+   if list.get_item_metadata(i) is String and list.get_item_metadata(i)==path:
+    list.select(i)
+    list.grab_focus()
+    focused=true
+ for tree in dock.find_children("*","Tree",true,false):
+  if tree.get_selected()!=null and tree.get_selected().get_metadata(0) is String and tree.get_selected().get_metadata(0)==path:
+   tree.grab_focus()
+   focused=true
+ if not focused:
+  return false
+ var key=InputEventKey.new()
+ key.keycode=KEY_D if duplicate else KEY_F2
+ key.ctrl_pressed=duplicate
+ key.pressed=true
+ get_viewport().push_input(key)
+ await frames(6)
+ for edit in get_tree().root.find_children("*","LineEdit",true,false):
+  if edit.is_visible_in_tree() and edit.text==old_name:
+   edit.text=new_name
+   if duplicate:
+    edit.text_changed.emit(new_name)
+    var dialog=edit.get_parent()
+    while dialog!=null and not dialog is AcceptDialog:
+     dialog=dialog.get_parent()
+    if dialog==null:
+     return false
+    dialog.get_ok_button().pressed.emit()
+   else:
+    edit.text_submitted.emit(new_name)
+   await frames(30)
+   return FileAccess.file_exists("res://"+new_name) and FileAccess.file_exists(path)==duplicate
+ return false
+
+func run():
+ await frames(12)
+ while EditorInterface.get_resource_filesystem().is_scanning():
+  await frames(1)
+ var uid=ResourceLoader.get_resource_uid("res://identified.rustgraph")
+ if uid<0 or not await file_operation("data.gd","moved_data.gd"):
+  push_error("FileSystem could not rename the graph dependency")
+  get_tree().quit(1)
+  return
+ var dependencies=ResourceLoader.get_dependencies("res://identified.rustgraph")
+ if not dependencies.has("res://moved_data.gd") or dependencies.has("res://data.gd"):
+  push_error("FileSystem did not rewrite graph dependencies")
+  get_tree().quit(1)
+  return
+ if not await file_operation("identified.rustgraph","moved_graph.rustgraph") or ResourceLoader.get_resource_uid("res://moved_graph.rustgraph")!=uid:
+  push_error("FileSystem graph rename did not preserve the UID")
+  get_tree().quit(1)
+  return
+ var original=ResourceLoader.load("res://moved_graph.rustgraph")
+ if original==null:
+  get_tree().quit(1)
+  return
+ var duplicate="res://copied_graph.rustgraph"
+ var copied=await file_operation("moved_graph.rustgraph","copied_graph.rustgraph",true)
+ release_graph(original)
+ original=null
+ if not copied:
+  push_error("FileSystem could not duplicate the graph")
+  get_tree().quit(1)
+  return
+ var duplicate_uid=ResourceLoader.get_resource_uid(duplicate)
+ if duplicate_uid<0 or duplicate_uid==uid or ResourceUID.get_id_path(uid)!="res://moved_graph.rustgraph" or ResourceUID.get_id_path(duplicate_uid)!=duplicate:
+  push_error("FileSystem did not reassign the copied graph UID")
+  get_tree().quit(1)
+  return
+ print("GRAPH_EDITOR_RENAME_PASS")
+ get_tree().quit()
+'''
+
+EDITOR_RENAME += PROBE[PROBE.index('static func release_graph'):PROBE.index('func make_graph')]
+
 UID_PROBE=r'''extends SceneTree
 func _initialize():
  var original=ResourceLoader.get_resource_uid("res://identified.rustgraph")
@@ -125,6 +217,16 @@ func _initialize():
  load("res://probe.gd").release_graph(graph)
  print("GRAPH_UID_IMPORT_PASS");quit()
 '''
+
+MOVE_PROBE=UID_PROBE.replace('identified.rustgraph','moved_graph.rustgraph').replace(
+    ' load("res://probe.gd").release_graph(graph)',
+    ''' var copied=ResourceLoader.load("res://copied_graph.rustgraph")
+ if copied==null or copied==graph or copied.get("optional").optional!=copied or copied.call("increment")!=42:
+  push_error("Native FileSystem duplicate lost graph identity or Rust behavior");quit(1);return
+ var probe=load("res://probe.gd")
+ probe.release_graph(copied)
+ probe.release_graph(graph)'''
+)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True)
@@ -149,10 +251,22 @@ def main():
         if 'GRAPH_UID_IMPORT_PASS' not in uid_output or 'ERROR:' in uid_output:
             raise RuntimeError(uid_output[-6000:])
         checks.append('uid-load-after-editor-import')
+        f.editor_probe(EDITOR_RENAME)
+        editor_output=f.run('editor-rename',[f.godot,'--headless','--editor','--path',str(f.project)],timeout=60)
+        if 'GRAPH_EDITOR_RENAME_PASS' not in editor_output or 'ERROR:' in editor_output:
+            raise RuntimeError(editor_output[-6000:])
+        f.write('project.godot',f.config)
+        f.write('uid_probe.gd',MOVE_PROBE)
+        moved=f.run('uid-after-rename',[f.godot,'--headless','--path',str(f.project),'--script','res://uid_probe.gd'])
+        if 'GRAPH_UID_IMPORT_PASS' not in moved or 'ERROR:' in moved:
+            raise RuntimeError(moved[-6000:])
+        if 'ObjectDB instances were leaked' in editor_output:
+            raise RuntimeError(editor_output[-6000:])
+        checks.extend(['editor-rename-preserves-uid-and-dependencies','editor-duplicate-reassigns-uid'])
         if args.export:
             runner = """extends Node
 func _ready():
- var graph=ResourceLoader.load("res://identified.rustgraph")
+ var graph=ResourceLoader.load("res://moved_graph.rustgraph")
  if graph==null or graph.get("optional").optional!=graph or graph.call("increment")!=42:
   push_error("Selected-resource export lost the cyclic graph or Rust behavior");get_tree().quit(1);return
  if FileAccess.file_exists("res://duplicate.rustgraph"):
@@ -163,7 +277,7 @@ func _ready():
  get_tree().quit()
 """
             runner += PROBE[PROBE.index('static func release_graph'):PROBE.index('func make_graph')]
-            binary=f.export(runner,selected_resources=('res://identified.rustgraph',))
+            binary=f.export(runner,selected_resources=('res://moved_graph.rustgraph',))
             output=f.run('selected-runtime',[str(binary),'--headless'],timeout=60)
             if 'GRAPH_SELECTED_EXPORT_PASS' not in output or 'ERROR:' in output:
                 raise RuntimeError(output[-6000:])

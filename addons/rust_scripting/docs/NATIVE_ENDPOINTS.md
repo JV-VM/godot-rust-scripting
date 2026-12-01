@@ -140,8 +140,10 @@ The loader reports external scripts/resources and its vendor helper as export
 dependencies. It implements declared dependency rewriting. The graph header stores its UID in the same atomic write as the payload. Files
 from dev.6 can still load and acquire a UID when saved into a project. The
 runtime probe resolves the UID after editor import and executes a selected-graph
-export. FileSystem rename, duplicate/local-to-scene and Inspector/undo still
-need dedicated editor coverage.
+export. The native FileSystem probe renames the graph and a declared script dependency,
+then duplicates the graph with a new UID and checks the copy in a fresh runtime.
+The editor probe explicitly clears cycles before exit. Scene-local duplication
+and Inspector undo still need independent coverage.
 Native `.tres`/`.res` cycle semantics are unchanged. This is a partial workflow
 implementation and does not close the entire cyclic persistence contract.
 

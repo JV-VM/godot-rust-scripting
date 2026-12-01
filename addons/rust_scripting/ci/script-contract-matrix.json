@@ -61263,7 +61263,7 @@
       "id": "feature.cyclic-resource-persistence",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F05",
-      "note": "Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Native editor workflows, duplication and threaded materialization are still open.",
+      "note": "Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Editor FileSystem renames update dependencies and preserve the UID. The duplicate operation assigns a fresh UID, with explicit cycle release in the fixture. Inspector/undo, scene-local duplication and threaded materialization remain open.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",

@@ -80,6 +80,29 @@ func run():
  print("BEGIN_REFLECTION get_script_property_list")
  check(script.get_script_property_list().any(func(p):return p.name==&"value" and p.type==TYPE_INT),"reflected-script-property")
  print("END_REFLECTION get_script_property_list")
+ var editable=RustScript.new()
+ var valid_source=FileAccess.get_file_as_string("res://core.rs")
+ print("BEGIN_REFLECTION set_source_code")
+ editable.source_code=valid_source
+ check(editable.source_code==valid_source,"editable-source-roundtrip")
+ print("END_REFLECTION set_source_code")
+ print("BEGIN_REFLECTION has_source_code")
+ check(editable.has_source_code(),"native-has-source")
+ print("END_REFLECTION has_source_code")
+ print("BEGIN_REFLECTION reload")
+ check(editable.reload()==OK,"native-valid-reload")
+ editable.source_code="// godot-rust-script\npub fn {"
+ check(editable.reload()==ERR_PARSE_ERROR,"native-invalid-reload")
+ print("END_REFLECTION reload")
+ print("BEGIN_REFLECTION has_method")
+ check(script.has_script_method("add") and not script.has_script_method("missing"),"script-method-presence")
+ print("END_REFLECTION has_method")
+ print("BEGIN_REFLECTION has_property_default_value")
+ check(script.get_property_default_value("value")==0 and script.get_property_default_value("missing")==null,"script-default-query")
+ print("END_REFLECTION has_property_default_value")
+ print("BEGIN_REFLECTION get_property_default_value")
+ check(script.get_property_default_value("value")==0,"script-default-value")
+ print("END_REFLECTION get_property_default_value")
  check(node.get_script()==script and node.get("value")==7 and node.get("initialized")==1,"default-attachment-once")
  check(node.call("identity")==node.get_instance_id(),"owner-identity")
  root.add_child(node)
@@ -176,6 +199,12 @@ ABI_CHECKS = {
 }
 FUNCTIONS = {'set_property_func': 'set_func', 'get_property_func': 'get_func'}
 REFLECTION_CHECKS = {
+    'ScriptExtension._set_source_code': ['editable-source-roundtrip'],
+    'ScriptExtension._has_source_code': ['native-has-source'],
+    'ScriptExtension._reload': ['native-valid-reload', 'native-invalid-reload'],
+    'ScriptExtension._has_method': ['script-method-presence'],
+    'ScriptExtension._has_property_default_value': ['script-default-query'],
+    'ScriptExtension._get_property_default_value': ['script-default-value'],
     'ScriptExtension._get_instance_base_type': ['reflected-native-base'],
     'ScriptExtension._get_base_script': ['no-script-parent'],
     'ScriptExtension._get_source_code': ['loaded-source-bytes'],
@@ -255,7 +284,9 @@ def instrument_protocol(f: Fixture) -> dict:
     """
     path = f.addon / 'rust/src/script.rs'
     original = path.read_text()
-    patched = original
+    start = original.index('impl IScriptExtension for RustScript {')
+    end = original.index('\nstruct MetadataNotification', start)
+    patched = original[start:end]
     functions = {'instance_create_rawptr': 'ScriptExtension._instance_create',
                  'has_script_signal': 'ScriptExtension._has_script_signal',
                  'get_script_signal_list': 'ScriptExtension._get_script_signal_list'}
@@ -265,6 +296,7 @@ def instrument_protocol(f: Fixture) -> dict:
         patched, count = re.subn(pattern, lambda m: m[1] + '\n        eprintln!("CORE_PROTOCOL ' + identity + '");', patched)
         if count != 1:
             raise RuntimeError('Pinned extension virtual instrumentation drift: ' + name)
+    patched = original[:start] + patched + original[end:]
     path.write_text(patched)
     diff = ''.join(difflib.unified_diff(original.splitlines(True), patched.splitlines(True),
                                        fromfile='archive/rust/src/script.rs', tofile='fixture/rust/src/script.rs'))

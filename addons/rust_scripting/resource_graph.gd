@@ -222,6 +222,16 @@ static func _same_stored(actual, expected) -> bool:
 	# Preserve non-finite scalar/packed values, whose ordinary equality fails.
 	return var_to_bytes(actual) == var_to_bytes(expected)
 
+static func _identical_empty_default(actual, expected, reference: Dictionary, incoming: Array[int]) -> bool:
+	# The editor's GDScript placeholder may keep its own empty default instead
+	# of storing a value-equal container. Only a leaf with a single incoming
+	# edge can accept this replacement without dropping an alias or cycle.
+	if incoming.is_empty() or not reference.has("ref") or incoming[reference.ref] != 1:
+		return false
+	if typeof(actual) != typeof(expected) or typeof(expected) not in [TYPE_ARRAY, TYPE_DICTIONARY]:
+		return false
+	return actual.is_empty() and expected.is_empty() and var_to_bytes(actual) == var_to_bytes(expected)
+
 static func decode(bytes: PackedByteArray):
 	var document = _document(bytes)
 	if document == null:
@@ -229,6 +239,13 @@ static func decode(bytes: PackedByteArray):
 		return null
 	var values = []
 	var owned = []
+	var incoming: Array[int] = []
+	if Engine.is_editor_hint():
+		incoming.resize(document.nodes.size())
+		for record in document.nodes:
+			for edge in _references(record):
+				if edge.has("ref"):
+					incoming[edge.ref] += 1
 	values.resize(document.nodes.size())
 	# Allocate Resources first. No graph edge is linked during this phase.
 	for i in range(values.size()):
@@ -291,7 +308,8 @@ static func decode(bytes: PackedByteArray):
 			if not _accept({"type": info.type, "class": String(info.class_name), "script": ""}, value):
 				return _failed(values, owned, "stored property type mismatch: " + pair[0])
 			values[i].set(pair[0], value)
-			if not _same_stored(values[i].get(pair[0]), value):
+			var stored = values[i].get(pair[0])
+			if not _same_stored(stored, value) and not _identical_empty_default(stored, value, pair[1], incoming):
 				return _failed(values, owned, "stored property rejected or changed identity: " + pair[0])
 	return values[document.root.ref]
 

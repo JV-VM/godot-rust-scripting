@@ -86,6 +86,7 @@ func run():
  var playback=stream.instantiate_playback()
  var second=stream.instantiate_playback()
  playback.start(1.25)
+ check(playback is AudioStreamPlayback and second is AudioStreamPlayback and playback!=second,"native-stream-instantiation")
  check(playback.is_playing() and not second.is_playing() and playback.get_playback_position()==1.25,"independent-playback-state")
  playback.seek(2.5);check(playback.get_playback_position()==2.5,"native-seek")
  for size in [1,7,1024]:
@@ -110,6 +111,7 @@ func run():
  AudioServer.add_bus();var bus=AudioServer.bus_count-1;AudioServer.set_bus_name(bus,"RustProof")
  var capture=AudioEffectCapture.new();capture.buffer_length=1.0
  AudioServer.add_bus_effect(bus,effect);AudioServer.add_bus_effect(bus,capture)
+ check(AudioServer.get_bus_effect_instance(bus,0) is RustAudioEffectInstance,"native-effect-instantiation")
  var player=AudioStreamPlayer.new();player.bus="RustProof";player.stream=stream;root.add_child(player);player.play()
  await create_timer(0.25).timeout
  capture.clear_buffer();await create_timer(0.15).timeout
@@ -149,6 +151,12 @@ def main():
         checks=json.loads(next(line.removeprefix('AUDIO_CHECKS ') for line in output.splitlines() if line.startswith('AUDIO_CHECKS ')))
         stats=json.loads(next(line.removeprefix('AUDIO_STATS ') for line in output.splitlines() if line.startswith('AUDIO_STATS ')))
         cases={
+            'AudioEffect._instantiate':['native-effect-instantiation', 'audio-thread-native-effect-samples'],
+            'AudioStream._instantiate_playback':['native-stream-instantiation', 'independent-playback-state'],
+            'AudioStreamPlayback._start':['independent-playback-state', 'native-mix-capacity-1'],
+            'AudioStreamPlayback._stop':['native-stop-silent-tail'],
+            'AudioStreamPlayback._is_playing':['independent-playback-state', 'native-stop-silent-tail'],
+            'AudioStreamPlayback._get_playback_position':['independent-playback-state', 'native-seek'],
             'AudioStreamPlayback._mix':['independent-playback-state','native-seek','native-mix-capacity-1','native-mix-capacity-7','native-mix-capacity-1024','native-partial-frame-count','native-stop-silent-tail','native-mix-panic-contained','native-mix-recovers'],
             'AudioStreamPlaybackResampled._mix_resampled':['native-resampled-buffer','native-resampled-panic-silence','native-resampled-recovers','audio-thread-native-resampled-samples'],
             'AudioEffectInstance._process':['audio-thread-native-effect-samples','native-effect-panic-recovers'],

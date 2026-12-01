@@ -1109,7 +1109,9 @@
         "roundtrip-container-identity-cycles",
         "explicit-cycle-release",
         "stable-graph-uid-on-resave",
-        "uid-load-after-editor-import"
+        "uid-load-after-editor-import",
+        "editor-rename-preserves-uid-and-dependencies",
+        "editor-duplicate-reassigns-uid"
       ]
     },
     "MovieWriter._write_frame": {
@@ -1126,6 +1128,169 @@
         "finalization"
       ],
       "native_observation": true
+    },
+    "AudioEffect._instantiate": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-effect-instantiation",
+        "audio-thread-native-effect-samples"
+      ]
+    },
+    "AudioStream._instantiate_playback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-stream-instantiation",
+        "independent-playback-state"
+      ]
+    },
+    "AudioStreamPlayback._start": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "independent-playback-state",
+        "native-mix-capacity-1"
+      ]
+    },
+    "AudioStreamPlayback._stop": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-stop-silent-tail"
+      ]
+    },
+    "AudioStreamPlayback._is_playing": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "independent-playback-state",
+        "native-stop-silent-tail"
+      ]
+    },
+    "AudioStreamPlayback._get_playback_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "independent-playback-state",
+        "native-seek"
+      ]
+    },
+    "ScriptExtension._set_source_code": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "editable-source-roundtrip"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._has_source_code": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-has-source"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._reload": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-valid-reload",
+        "native-invalid-reload"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._has_method": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "script-method-presence"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._has_property_default_value": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "script-default-query"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_property_default_value": {
+      "probes": {
+        "linux-x86_64": [
+          "core-native"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "script-default-value"
+      ],
+      "native_observation": true
+    },
+    "feature.thread-group-dispatch": {
+      "probes": {
+        "linux-x86_64": [
+          "parallel-group"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "real-sub-thread-groups",
+        "overlapping-engine-workers",
+        "physics-groups",
+        "value-only-main-handoff",
+        "batch-fallback",
+        "queued-owner",
+        "replacement-generation",
+        "detach",
+        "cancelled-drop-balance"
+      ]
     }
   }
 }

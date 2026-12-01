@@ -86,3 +86,12 @@ Use `RUST_CONTRACTS_ENGINE_RECORD=/path/to/build-record.json` with the guarded
 export CLI. Set the debug/release custom templates in its native Linux export
 preset using the corresponding binary paths in the record. The smoke test
 exports and executes both modes and retains receipts and template hashes.
+
+
+For the native Linux desktop campaign, set `GODOT_BIN` to the recorded editor
+and `RUST_QUALIFICATION_ARCHIVE`, `RUST_QUALIFICATION_ARCHIVE_SHA256` and
+`GITHUB_SHA` to the frozen plugin source. Run the packaged
+`tests/desktop_campaign.py` with `--engine-record`, `--previous-install-zip`
+and an external `--output` directory in a rendered X11 session. The runner
+exercises native GDB, export failures, upgrade and rollback alongside the
+profile-specific language and editor probes.

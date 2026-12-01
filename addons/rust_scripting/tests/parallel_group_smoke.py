@@ -94,7 +94,12 @@ def main():
             output=f.run(mode,[f.godot,'--headless','--path',str(f.project),'--script','res://probe.gd','--',mode],timeout=30)
             if 'PARALLEL_GROUP_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-10000:])
             if output.count('PARALLEL_ENDPOINT_DROP')!=5:raise RuntimeError('Parallel state not released/cancelled exactly once')
-        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['main-endpoint','endpoint-without-legacy-stubs','real-sub-thread-groups','overlapping-engine-workers','physics-groups','value-only-main-handoff','batch-fallback','queued-owner','replacement-generation','detach','cancelled-drop-balance']})
+        checks=['main-endpoint','endpoint-without-legacy-stubs','real-sub-thread-groups',
+                'overlapping-engine-workers','physics-groups','value-only-main-handoff',
+                'batch-fallback','queued-owner','replacement-generation','detach','cancelled-drop-balance']
+        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,
+                   'contract_assertions':[{'id':'feature.thread-group-dispatch','status':'pass',
+                                           'delivery':'workflow','checks':checks}]})
         print('Actual SceneTree parallel groups and generation-bound main handoff PASS')
     except Exception as e:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'error':str(e)});raise
