@@ -43,7 +43,7 @@ def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=Fal
                if pkg['name'] == 'godot-core' and pkg['version'] == '0.5.5')
     canonical_env = {**fixture.env, 'RUST_QUALIFICATION_ARCHIVE': str(fixture.archive),
                      'RUST_QUALIFICATION_ARCHIVE_SHA256': fixture.provenance['archive_sha256']}
-    for name, script, extra in [
+    cases = [
         ('core-native', 'core_contract_smoke.py', ['--sdk', sdk]),
         ('core-remaining', 'core_remaining_smoke.py', ['--sdk', sdk]),
         ('native-spaces', 'native_space_smoke.py', []),
@@ -75,7 +75,11 @@ def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=Fal
         ('language-services', 'language_contract_smoke.py', []),
         ('debug-instance', 'debug_instance_smoke.py', []),
         ('native-buffer-guards', 'native_buffer_guard_smoke.py', []),
-    ]:
+    ]
+    if cpp_source := os.environ.get('GODOT_CONTRACT_CPP_SOURCE'):
+        cases.append(('native-cpp-consumer', 'native_cpp_contract_smoke.py',
+                      ['--godot-source-archive', cpp_source]))
+    for name, script, extra in cases:
         print('QUALIFICATION', name, flush=True)
         fixture.run(name, [sys.executable, str(source/'tests'/script), '--output', str(root/name),
                            *map(str, extra)], env=canonical_env, timeout=1200)

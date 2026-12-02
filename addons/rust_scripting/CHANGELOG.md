@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.18 — editor placeholders and native C++ consumers
+
+- Attach valid, uncompiled Rust source as a Godot editor placeholder until the editor starts with a compiled library.
+- Verify networking, import support queries, mesh rename, physics, OpenXR modifier bytes, and script protocol callbacks through the official editor's public C++ API in a disposable project.
+
 ## 0.1.12-dev.17 — spatial audio and native static reflection
 
 - Verify that the stock 3D audio player mutes and restores the captured audio in response to a Rust direct-space closest-point query.

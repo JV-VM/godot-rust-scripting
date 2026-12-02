@@ -381,8 +381,9 @@ impl IScriptExtension for RustScript {
         true
     }
     fn can_instantiate(&self) -> bool {
-        self.is_valid()
-            && (self.compiled_behavior().is_some() || Engine::singleton().is_editor_hint())
+        // A valid source-only script should take Godot's editor placeholder path
+        // until a new process loads the compiled Rust library.
+        self.is_valid() && self.compiled_behavior().is_some()
     }
     fn get_base_script(&self) -> Option<Gd<Script>> {
         self.ancestor_paths().ok()?;

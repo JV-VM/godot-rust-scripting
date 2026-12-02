@@ -9769,6 +9769,251 @@
         "native-script-static-visibility-follows-engine-capability"
       ],
       "native_observation": true
+    },
+    "EditorFileSystemImportFormatSupportQuery._get_file_extensions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:EditorFileSystemImportFormatSupportQuery._get_file_extensions"
+      ]
+    },
+    "EditorFileSystemImportFormatSupportQuery._is_active": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:EditorFileSystemImportFormatSupportQuery._is_active"
+      ]
+    },
+    "EditorFileSystemImportFormatSupportQuery._query": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:EditorFileSystemImportFormatSupportQuery._query"
+      ]
+    },
+    "Mesh._set_blend_shape_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:Mesh._set_blend_shape_name"
+      ]
+    },
+    "MultiplayerPeerExtension._get_max_packet_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:MultiplayerPeerExtension._get_max_packet_size"
+      ]
+    },
+    "MultiplayerPeerExtension._is_server": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:MultiplayerPeerExtension._is_server"
+      ]
+    },
+    "OpenXRBindingModifier._get_ip_modification": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:OpenXRBindingModifier._get_ip_modification"
+      ]
+    },
+    "PacketPeerExtension._get_max_packet_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PacketPeerExtension._get_max_packet_size"
+      ]
+    },
+    "PhysicsServer2DExtension._body_get_contacts_reported_depth_threshold": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer2DExtension._body_get_contacts_reported_depth_threshold"
+      ]
+    },
+    "PhysicsServer2DExtension._body_set_contacts_reported_depth_threshold": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer2DExtension._body_set_contacts_reported_depth_threshold"
+      ]
+    },
+    "PhysicsServer2DExtension._shape_get_custom_solver_bias": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer2DExtension._shape_get_custom_solver_bias"
+      ]
+    },
+    "PhysicsServer3DExtension._body_get_contacts_reported_depth_threshold": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer3DExtension._body_get_contacts_reported_depth_threshold"
+      ]
+    },
+    "PhysicsServer3DExtension._body_get_user_flags": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer3DExtension._body_get_user_flags"
+      ]
+    },
+    "PhysicsServer3DExtension._body_set_contacts_reported_depth_threshold": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer3DExtension._body_set_contacts_reported_depth_threshold"
+      ]
+    },
+    "PhysicsServer3DExtension._body_set_user_flags": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer3DExtension._body_set_user_flags"
+      ]
+    },
+    "PhysicsServer3DExtension._joint_make_hinge_simple": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer3DExtension._joint_make_hinge_simple"
+      ]
+    },
+    "PhysicsServer3DExtension._shape_get_custom_solver_bias": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer3DExtension._shape_get_custom_solver_bias"
+      ]
+    },
+    "ScriptExtension._is_placeholder_fallback_enabled": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:ScriptExtension._is_placeholder_fallback_enabled"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._placeholder_instance_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:ScriptExtension._placeholder_instance_create"
+      ],
+      "native_observation": true
+    },
+    "ScriptInstanceInfo3.is_placeholder_func": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:ScriptInstanceInfo3.is_placeholder_func"
+      ]
+    },
+    "ScriptLanguageExtension._open_in_external_editor": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:ScriptLanguageExtension._open_in_external_editor"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_max_packet_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:WebRTCDataChannelExtension._get_max_packet_size"
+      ]
     }
   }
 }
