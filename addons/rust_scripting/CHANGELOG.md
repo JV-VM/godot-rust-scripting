@@ -2,6 +2,12 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.9 — native forwarding contracts
+
+- Exercise the reviewed native forwarding cases through public Godot calls in an isolated MainLoop and check the arguments and result for each virtual separately.
+- Fix the native public-constant catalog to return the indexed name/value entries expected by Godot DocTools.
+- Register independent proofs for the native language catalogs, MovieWriter lifecycle and existing authoring, editor, worker-handoff and debugger workflows.
+
 ## 0.1.12-dev.8 — editor graph and desktop profile probes
 
 - Record additional script protocol and native audio factory/lifecycle proofs.

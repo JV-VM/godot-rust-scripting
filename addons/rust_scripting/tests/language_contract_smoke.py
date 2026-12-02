@@ -165,7 +165,7 @@ def main():
     {'id':'ScriptLanguageExtension._add_global_constant','status':'pass','delivery':'engine','checks':['native-autoload-global']},
     {'id':'ScriptLanguageExtension._thread_enter','status':'pass','delivery':'engine','checks':['native-thread-hooks']},
     {'id':'ScriptLanguageExtension._thread_exit','status':'pass','delivery':'engine','checks':['native-thread-hooks']}]
-  for name in ['_init','_get_public_functions','_get_public_constants','_get_public_annotations']:
+  for name in ['_init']:
    if hits.get(name,0)>0:result['contract_assertions'].append({'id':'ScriptLanguageExtension.'+name,'status':'pass','delivery':'engine','checks':['language-catalogs'],'observed_calls':hits[name]})
   write_json(f.root/'result.json',result)
  except Exception as error:

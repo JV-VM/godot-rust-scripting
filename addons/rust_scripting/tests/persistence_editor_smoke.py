@@ -72,6 +72,21 @@ def main():
    if f.commands[-1].get('exit')!=101 or 'Duplicate Rust script UID' not in (f.root/'duplicate-uid-rejected.log').read_text():raise
   else:raise RuntimeError('Duplicate UID unexpectedly compiled')
   if hashlib.sha256(native.read_bytes()).hexdigest()!=digest:raise RuntimeError('Duplicate UID replaced the working library')
-  write_json(f.root/'result.json',{'status':'pass','display':'x11' if a.gui else 'headless','provenance':f.provenance,'checks':['native-inspector-widgets','groups-hints','undo-redo','nil-revert','inert-storage','uid','native-signal-handler','handler-runtime','multi-object','visible-warning','native-file-rename','compiled-uid-new-process','duplicate-uid-rejected']})
+  write_json(f.root/'result.json',{'status':'pass','display':'x11' if a.gui else 'headless','provenance':f.provenance,'checks':['native-inspector-widgets','groups-hints','undo-redo','nil-revert','inert-storage','uid','native-signal-handler','handler-runtime','multi-object','visible-warning','native-file-rename','compiled-uid-new-process','duplicate-uid-rejected'],
+      'contract_assertions': [{'id': 'feature.signal-handler-generation',
+        'status': 'pass',
+        'delivery': 'workflow',
+        'checks': ['native-signal-handler', 'handler-runtime']},
+       {'id': 'feature.uid-resource-moves',
+        'status': 'pass',
+        'delivery': 'workflow',
+        'checks': ['uid',
+                   'native-file-rename',
+                   'compiled-uid-new-process',
+                   'duplicate-uid-rejected']},
+       {'id': 'feature.inert-editor-storage',
+        'status': 'pass',
+        'delivery': 'workflow',
+        'checks': ['inert-storage', 'nil-revert', 'undo-redo', 'multi-object']}]})
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','error':str(error)});raise
 if __name__=='__main__':main()

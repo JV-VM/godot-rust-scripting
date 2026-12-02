@@ -837,8 +837,7 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         language_support::public_functions()
     }
     fn get_public_constants(&self) -> AnyDictionary {
-        language_support::hit("_get_public_constants");
-        language_support::global_constants().upcast_any_dictionary()
+        language_support::public_constants()
     }
     fn get_public_annotations(&self) -> Array<AnyDictionary> {
         language_support::public_annotations()

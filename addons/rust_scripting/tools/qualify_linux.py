@@ -52,6 +52,8 @@ def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=Fal
         ('parallel-group', 'parallel_group_smoke.py', []),
         ('resource-graph', 'resource_graph_smoke.py', ['--export'] if graph_export else []),
         ('batch-mutation', 'batch_mutation_smoke.py', []),
+        ('native-forwarding', 'native_forwarding_smoke.py', []),
+        ('native-language-catalogs', 'language_catalog_smoke.py', []),
         ('language-services', 'language_contract_smoke.py', []),
         ('debug-instance', 'debug_instance_smoke.py', []),
         ('native-buffer-guards', 'native_buffer_guard_smoke.py', []),

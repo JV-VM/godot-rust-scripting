@@ -109,7 +109,16 @@ def main():
   prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if a.gui else ['--headless']
   output=f.run('runtime',[f.godot,*prefix,'--path',str(f.project),'--script','res://probe.gd'],timeout=120)
   if 'NATIVE_RUNTIME_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-7000:])
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':['animation-process','native-tooltip','gui-hit-test','shortcut-input','resource-reset','2d-picking','3d-picking','signature-rejection','signal-emission','worker-signal','refcounted-provider-freed','provider-freed','scope-cancel','owner-freed']})
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':['animation-process','native-tooltip','gui-hit-test','shortcut-input','resource-reset','2d-picking','3d-picking','signature-rejection','signal-emission','worker-signal','refcounted-provider-freed','provider-freed','scope-cancel','owner-freed'],
+      'contract_assertions': [{'id': 'feature.signal-futures',
+        'status': 'pass',
+        'delivery': 'workflow',
+        'checks': ['signal-emission',
+                   'worker-signal',
+                   'refcounted-provider-freed',
+                   'provider-freed',
+                   'scope-cancel',
+                   'owner-freed']}]})
   print('Native virtual/input/signal lifecycle PASS')
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','error':str(error)});raise
 if __name__=='__main__':main()

@@ -192,6 +192,20 @@ fn signature(name: &str, arguments: &[(&str, VariantType)], output: VariantType)
     result.upcast_any_dictionary()
 }
 
+pub(crate) fn public_constants() -> AnyDictionary {
+    hit("_get_public_constants");
+    // Godot 4.7.2 reads consecutive integer keys containing name/value
+    // dictionaries. Keep the Rust-facing get-by-name API separate.
+    let mut result = VarDictionary::new();
+    for (index, (name, value)) in global_constants().iter_shared().enumerate() {
+        let mut entry = VarDictionary::new();
+        entry.set("name", &name);
+        entry.set("value", &value);
+        result.set(index as i64, &entry);
+    }
+    result.upcast_any_dictionary()
+}
+
 pub(crate) fn public_functions() -> Array<AnyDictionary> {
     hit("_get_public_functions");
     let mut result = Array::new();

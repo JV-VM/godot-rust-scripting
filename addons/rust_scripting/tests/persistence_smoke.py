@@ -165,7 +165,11 @@ def main():
    binary=f.export(runner)
    output=f.run('release',[str(binary),'--headless'])
    if 'PERSISTENCE_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-6000:])
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-constructors','tres','res','tscn','scn','PackedScene','duplicate','local-to-scene','typed-nested-containers','shared-identity','cycle-release','source-handoff','cancellation','cached-source-preserved'],'limits':['cyclic-resource-persistence: pinned native saver drops the back reference in both GDScript and Rust'],'export':a.export})
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-constructors','tres','res','tscn','scn','PackedScene','duplicate','local-to-scene','typed-nested-containers','shared-identity','cycle-release','source-handoff','cancellation','cached-source-preserved'],'limits':['cyclic-resource-persistence: pinned native saver drops the back reference in both GDScript and Rust'],'export':a.export,
+      'contract_assertions': [{'id': 'feature.async-source-handoff',
+        'status': 'pass',
+        'delivery': 'workflow',
+        'checks': ['source-handoff', 'cancellation', 'cached-source-preserved']}]})
   print('Native persistence PASS')
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','error':str(error)});raise
 if __name__=='__main__':main()

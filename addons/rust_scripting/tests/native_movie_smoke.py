@@ -57,11 +57,12 @@ movie_writer/script="res://capture.rs"
 ''')
     try:
         f.build()
-        checks = ['rendered-image', 'bounded-stereo-pcm', 'failed-frame-stops-delivery', 'finalization']
+        checks = ['rendered-image', 'bounded-stereo-pcm', 'failed-frame-stops-delivery',
+                  'finalization', 'native-write-begin-parameters', 'case-insensitive-writer-selection']
         with virtual_display(f.root, args.xvfb) as display:
             env = {**f.env, 'DISPLAY':display, 'LIBGL_ALWAYS_SOFTWARE':'1'}
             for case in ['normal', 'failed-frame']:
-                path = f.root/(case+'.rgbtest')
+                path = f.root/(case+'.RGBTEST')
                 f.run(case,[f.godot,'--display-driver','x11','--rendering-method','gl_compatibility',
                             '--path',str(f.project),'--fixed-fps','59','--quit-after','6',
                             '--write-movie',str(path)],env=env,timeout=90)
@@ -75,8 +76,14 @@ movie_writer/script="res://capture.rs"
                     raise RuntimeError(f'{case}: unexpected delivery count {len(frames)}')
         write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,
                    'contract_assertions':[{'id':'MovieWriter._write_frame','delivery':'engine','status':'pass',
-                                           'observed_calls':len((f.root/'normal.rgbtest').read_text().splitlines())-2,
-                                           'checks':checks}]})
+                                           'observed_calls':len((f.root/'normal.RGBTEST').read_text().splitlines())-2,
+                                           'checks':['rendered-image','bounded-stereo-pcm','failed-frame-stops-delivery','finalization']},
+                       *[{'id':'MovieWriter.'+hook,'delivery':'engine','status':'pass','checks':[check]}
+                         for hook,check in {
+                             '_handles_file':'case-insensitive-writer-selection',
+                             '_write_begin':'native-write-begin-parameters',
+                             '_write_end':'finalization',
+                         }.items()]]})
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'error':str(error)})
         raise

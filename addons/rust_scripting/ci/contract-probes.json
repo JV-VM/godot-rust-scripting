@@ -49,34 +49,34 @@
     "ScriptLanguageExtension._get_public_functions": {
       "probes": {
         "linux-x86_64": [
-          "language-services"
+          "native-language-catalogs"
         ]
       },
       "delivery": "engine",
       "checks": [
-        "language-catalogs"
+        "native-doc-function-signatures"
       ]
     },
     "ScriptLanguageExtension._get_public_constants": {
       "probes": {
         "linux-x86_64": [
-          "language-services"
+          "native-language-catalogs"
         ]
       },
       "delivery": "engine",
       "checks": [
-        "language-catalogs"
+        "native-doc-constant-values"
       ]
     },
     "ScriptLanguageExtension._get_public_annotations": {
       "probes": {
         "linux-x86_64": [
-          "language-services"
+          "native-language-catalogs"
         ]
       },
       "delivery": "engine",
       "checks": [
-        "language-catalogs"
+        "native-doc-authoring-annotations"
       ]
     },
     "feature.embedded-rust-scripts": {
@@ -1290,6 +1290,5680 @@
         "replacement-generation",
         "detach",
         "cancelled-drop-balance"
+      ]
+    },
+    "Mesh._get_surface_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Mesh._get_surface_count"
+      ],
+      "native_observation": true
+    },
+    "Mesh._surface_get_arrays": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Mesh._surface_get_arrays"
+      ],
+      "native_observation": true
+    },
+    "PacketPeerExtension._get_available_packet_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PacketPeerExtension._get_available_packet_count"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._add_constant_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._add_constant_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._add_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._add_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._add_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._add_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._apply_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._apply_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._apply_central_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._apply_central_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._apply_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._apply_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._apply_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._apply_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._apply_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._apply_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._apply_torque_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._apply_torque_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_angular_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_angular_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_center_of_mass": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_center_of_mass"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_center_of_mass_local": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_center_of_mass_local"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_collider": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_collider"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_collider_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_collider_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_collider_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_collider_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_collider_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_collider_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_collider_velocity_at_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_collider_velocity_at_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_count"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_local_normal": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_local_normal"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_local_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_local_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_local_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_local_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_local_velocity_at_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_local_velocity_at_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_inverse_inertia": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_inverse_inertia"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_inverse_mass": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_inverse_mass"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_linear_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_linear_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_step": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_step"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_total_angular_damp": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_total_angular_damp"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_total_gravity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_total_gravity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_total_linear_damp": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_total_linear_damp"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_velocity_at_local_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_velocity_at_local_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._integrate_forces": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._integrate_forces"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._is_sleeping": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._is_sleeping"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._set_angular_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._set_angular_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._set_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._set_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._set_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._set_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._set_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._set_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._set_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._set_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._set_linear_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._set_linear_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._set_sleep_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._set_sleep_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._set_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._set_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._add_constant_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._add_constant_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._add_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._add_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._add_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._add_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._apply_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._apply_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._apply_central_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._apply_central_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._apply_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._apply_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._apply_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._apply_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._apply_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._apply_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._apply_torque_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._apply_torque_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_angular_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_angular_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_center_of_mass": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_center_of_mass"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_center_of_mass_local": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_center_of_mass_local"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_collider": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_collider"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_collider_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_collider_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_collider_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_collider_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_collider_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_collider_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_collider_velocity_at_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_collider_velocity_at_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_count"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_local_normal": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_local_normal"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_local_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_local_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_local_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_local_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_local_velocity_at_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_local_velocity_at_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_inverse_inertia": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_inverse_inertia"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_inverse_mass": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_inverse_mass"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_linear_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_linear_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_step": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_step"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_total_angular_damp": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_total_angular_damp"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_total_gravity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_total_gravity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_total_linear_damp": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_total_linear_damp"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_velocity_at_local_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_velocity_at_local_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._integrate_forces": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._integrate_forces"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._is_sleeping": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._is_sleeping"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._set_angular_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._set_angular_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._set_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._set_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._set_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._set_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._set_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._set_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._set_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._set_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._set_linear_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._set_linear_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._set_sleep_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._set_sleep_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._set_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._set_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_add_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_add_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_attach_canvas_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_attach_canvas_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_attach_object_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_attach_object_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_clear_shapes": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_clear_shapes"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_canvas_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_canvas_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_object_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_object_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_shape_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_shape_count"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_shape_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_shape_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_get_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_get_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_remove_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_remove_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_monitorable": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_monitorable"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_shape_disabled": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_shape_disabled"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_shape_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_shape_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_add_collision_exception": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_add_collision_exception"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_add_constant_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_add_constant_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_add_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_add_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_add_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_add_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_add_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_add_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_apply_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_apply_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_apply_central_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_apply_central_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_apply_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_apply_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_apply_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_apply_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_apply_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_apply_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_apply_torque_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_apply_torque_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_attach_canvas_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_attach_canvas_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_attach_object_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_attach_object_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_clear_shapes": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_clear_shapes"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_canvas_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_canvas_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_collision_priority": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_collision_priority"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_continuous_collision_detection_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_continuous_collision_detection_mode"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_max_contacts_reported": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_max_contacts_reported"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_mode"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_object_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_object_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_shape_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_shape_count"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_shape_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_shape_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_is_omitting_force_integration": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_is_omitting_force_integration"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_remove_collision_exception": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_remove_collision_exception"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_remove_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_remove_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_reset_mass_properties": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_reset_mass_properties"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_axis_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_axis_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_collision_priority": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_collision_priority"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_continuous_collision_detection_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_continuous_collision_detection_mode"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_max_contacts_reported": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_max_contacts_reported"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_mode"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_omit_force_integration": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_omit_force_integration"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_shape_as_one_way_collision": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_shape_as_one_way_collision"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_shape_disabled": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_shape_disabled"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_shape_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_shape_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._capsule_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._capsule_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._circle_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._circle_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._concave_polygon_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._concave_polygon_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._convex_polygon_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._convex_polygon_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._damped_spring_joint_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._damped_spring_joint_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._damped_spring_joint_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._damped_spring_joint_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._free_rid": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._free_rid"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._get_process_info": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._get_process_info"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_clear": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_clear"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_disable_collisions_between_bodies": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_disable_collisions_between_bodies"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_get_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_get_type"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_is_disabled_collisions_between_bodies": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_is_disabled_collisions_between_bodies"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_make_damped_spring": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_make_damped_spring"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_make_groove": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_make_groove"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_make_pin": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_make_pin"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._joint_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._joint_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._pin_joint_get_flag": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._pin_joint_get_flag"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._pin_joint_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._pin_joint_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._pin_joint_set_flag": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._pin_joint_set_flag"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._pin_joint_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._pin_joint_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._rectangle_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._rectangle_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._segment_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._segment_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._separation_ray_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._separation_ray_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._set_active": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._set_active"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._shape_get_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._shape_get_data"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._shape_get_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._shape_get_type"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._shape_set_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._shape_set_data"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._space_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._space_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._space_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._space_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._space_is_active": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._space_is_active"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._space_set_active": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._space_set_active"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._space_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._space_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._world_boundary_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._world_boundary_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_add_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_add_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_attach_object_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_attach_object_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_clear_shapes": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_clear_shapes"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_object_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_object_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_shape_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_shape_count"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_shape_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_shape_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_get_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_get_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_remove_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_remove_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_monitorable": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_monitorable"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_ray_pickable": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_ray_pickable"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_shape_disabled": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_shape_disabled"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_shape_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_shape_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_add_collision_exception": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_add_collision_exception"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_add_constant_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_add_constant_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_add_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_add_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_add_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_add_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_add_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_add_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_apply_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_apply_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_apply_central_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_apply_central_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_apply_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_apply_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_apply_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_apply_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_apply_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_apply_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_apply_torque_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_apply_torque_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_attach_object_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_attach_object_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_clear_shapes": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_clear_shapes"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_collision_priority": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_collision_priority"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_max_contacts_reported": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_max_contacts_reported"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_mode"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_object_instance_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_object_instance_id"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_shape_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_shape_count"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_shape_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_shape_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_is_axis_locked": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_is_axis_locked"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_is_continuous_collision_detection_enabled": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_is_continuous_collision_detection_enabled"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_is_omitting_force_integration": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_is_omitting_force_integration"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_remove_collision_exception": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_remove_collision_exception"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_remove_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_remove_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_reset_mass_properties": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_reset_mass_properties"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_axis_lock": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_axis_lock"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_axis_velocity": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_axis_velocity"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_collision_priority": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_collision_priority"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_constant_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_constant_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_constant_torque": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_constant_torque"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_enable_continuous_collision_detection": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_enable_continuous_collision_detection"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_max_contacts_reported": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_max_contacts_reported"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_mode"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_omit_force_integration": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_omit_force_integration"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_ray_pickable": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_ray_pickable"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_shape"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_shape_disabled": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_shape_disabled"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_shape_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_shape_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._box_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._box_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._capsule_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._capsule_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._concave_polygon_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._concave_polygon_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._cone_twist_joint_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._cone_twist_joint_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._cone_twist_joint_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._cone_twist_joint_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._convex_polygon_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._convex_polygon_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._custom_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._custom_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._cylinder_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._cylinder_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._free_rid": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._free_rid"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._get_process_info": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._get_process_info"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._heightmap_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._heightmap_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._hinge_joint_get_flag": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._hinge_joint_get_flag"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._hinge_joint_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._hinge_joint_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._hinge_joint_set_flag": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._hinge_joint_set_flag"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._hinge_joint_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._hinge_joint_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_clear": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_clear"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_disable_collisions_between_bodies": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_disable_collisions_between_bodies"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_get_solver_priority": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_get_solver_priority"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_get_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_get_type"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_is_disabled_collisions_between_bodies": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_is_disabled_collisions_between_bodies"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_make_cone_twist": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_make_cone_twist"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_make_generic_6dof": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_make_generic_6dof"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_make_hinge": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_make_hinge"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_make_pin": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_make_pin"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_make_slider": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_make_slider"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._joint_set_solver_priority": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._joint_set_solver_priority"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._pin_joint_get_local_a": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._pin_joint_get_local_a"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._pin_joint_get_local_b": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._pin_joint_get_local_b"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._pin_joint_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._pin_joint_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._pin_joint_set_local_a": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._pin_joint_set_local_a"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._pin_joint_set_local_b": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._pin_joint_set_local_b"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._pin_joint_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._pin_joint_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._separation_ray_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._separation_ray_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._set_active": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._set_active"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._shape_get_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._shape_get_data"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._shape_get_margin": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._shape_get_margin"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._shape_get_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._shape_get_type"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._shape_set_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._shape_set_data"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._shape_set_margin": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._shape_set_margin"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._slider_joint_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._slider_joint_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._slider_joint_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._slider_joint_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_add_collision_exception": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_add_collision_exception"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_apply_central_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_apply_central_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_apply_central_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_apply_central_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_apply_point_force": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_apply_point_force"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_apply_point_impulse": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_apply_point_impulse"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_damping_coefficient": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_damping_coefficient"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_drag_coefficient": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_drag_coefficient"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_linear_stiffness": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_linear_stiffness"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_point_global_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_point_global_position"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_pressure_coefficient": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_pressure_coefficient"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_shrinking_factor": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_shrinking_factor"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_simulation_precision": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_simulation_precision"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_total_mass": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_total_mass"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_is_point_pinned": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_is_point_pinned"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_move_point": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_move_point"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_pin_point": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_pin_point"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_remove_all_pinned_points": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_remove_all_pinned_points"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_remove_collision_exception": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_remove_collision_exception"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_collision_layer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_collision_layer"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_collision_mask": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_collision_mask"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_damping_coefficient": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_damping_coefficient"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_drag_coefficient": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_drag_coefficient"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_linear_stiffness": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_linear_stiffness"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_mesh": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_mesh"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_pressure_coefficient": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_pressure_coefficient"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_ray_pickable": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_ray_pickable"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_shrinking_factor": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_shrinking_factor"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_simulation_precision": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_simulation_precision"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_space": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_space"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_total_mass": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_total_mass"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_set_transform": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_set_transform"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._space_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._space_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._space_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._space_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._space_is_active": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._space_is_active"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._space_set_active": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._space_set_active"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._space_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._space_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._sphere_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._sphere_shape_create"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._world_boundary_shape_create": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._world_boundary_shape_create"
+      ],
+      "native_observation": true
+    },
+    "StreamPeerExtension._get_available_bytes": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:StreamPeerExtension._get_available_bytes"
+      ],
+      "native_observation": true
+    },
+    "StyleBox._draw": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:StyleBox._draw"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._create_font": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._create_font"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._create_shaped_text": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._create_shaped_text"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_clear_glyphs": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_clear_glyphs"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_clear_size_cache": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_clear_size_cache"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_clear_textures": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_clear_textures"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_draw_glyph": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_draw_glyph"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_draw_glyph_outline": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_draw_glyph_outline"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_ascent": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_ascent"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_char_from_glyph_index": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_char_from_glyph_index"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_descent": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_descent"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_fixed_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_fixed_size"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_fixed_size_scale_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_fixed_size_scale_mode"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_advance": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_advance"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_index": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_index"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_list": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_list"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_offset": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_offset"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_size"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_texture_idx": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_texture_idx"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_texture_rid": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_texture_rid"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_texture_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_texture_size"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_glyph_uv_rect": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_glyph_uv_rect"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_scale": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_scale"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_supported_chars": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_supported_chars"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_supported_glyphs": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_supported_glyphs"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_texture_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_texture_count"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_underline_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_underline_position"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_underline_thickness": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_underline_thickness"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_has_char": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_has_char"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_remove_glyph": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_remove_glyph"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_remove_size_cache": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_remove_size_cache"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_remove_texture": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_remove_texture"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_ascent": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_ascent"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_descent": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_descent"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_fixed_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_fixed_size"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_fixed_size_scale_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_fixed_size_scale_mode"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_glyph_advance": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_glyph_advance"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_glyph_offset": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_glyph_offset"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_glyph_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_glyph_size"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_glyph_texture_idx": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_glyph_texture_idx"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_glyph_uv_rect": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_glyph_uv_rect"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_scale": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_scale"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_underline_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_underline_position"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_underline_thickness": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_underline_thickness"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._free_rid": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._free_rid"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._get_features": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._get_features"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._get_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._get_name"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._has": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._has"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._has_feature": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._has_feature"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_get_span_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_get_span_count"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_get_span_embedded_object": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_get_span_embedded_object"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_get_span_meta": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_get_span_meta"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_get_span_object": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_get_span_object"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_get_span_text": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_get_span_text"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_get_text": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_get_text"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_add_object": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_add_object"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_clear": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_clear"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_duplicate": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_duplicate"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_ascent": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_ascent"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_descent": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_descent"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_ellipsis_glyph_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_ellipsis_glyph_count"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_ellipsis_pos": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_ellipsis_pos"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_glyph_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_glyph_count"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_object_glyph": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_object_glyph"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_object_range": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_object_range"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_object_rect": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_object_rect"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_objects": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_objects"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_parent": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_parent"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_range": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_range"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_size": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_size"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_trim_pos": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_trim_pos"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_underline_position": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_underline_position"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_underline_thickness": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_underline_thickness"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_get_width": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_get_width"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_has_object": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_has_object"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_is_ready": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_is_ready"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_resize_object": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_resize_object"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_shape"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_substr": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_substr"
+      ],
+      "native_observation": true
+    },
+    "Texture2D._get_height": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Texture2D._get_height"
+      ],
+      "native_observation": true
+    },
+    "Texture2D._get_width": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Texture2D._get_width"
+      ],
+      "native_observation": true
+    },
+    "Texture3D._get_depth": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Texture3D._get_depth"
+      ],
+      "native_observation": true
+    },
+    "Texture3D._get_format": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Texture3D._get_format"
+      ],
+      "native_observation": true
+    },
+    "Texture3D._get_height": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Texture3D._get_height"
+      ],
+      "native_observation": true
+    },
+    "Texture3D._get_width": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Texture3D._get_width"
+      ],
+      "native_observation": true
+    },
+    "Texture3D._has_mipmaps": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Texture3D._has_mipmaps"
+      ],
+      "native_observation": true
+    },
+    "TextureLayered._get_format": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextureLayered._get_format"
+      ],
+      "native_observation": true
+    },
+    "TextureLayered._get_height": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextureLayered._get_height"
+      ],
+      "native_observation": true
+    },
+    "TextureLayered._get_layers": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextureLayered._get_layers"
+      ],
+      "native_observation": true
+    },
+    "TextureLayered._get_width": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextureLayered._get_width"
+      ],
+      "native_observation": true
+    },
+    "TextureLayered._has_mipmaps": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextureLayered._has_mipmaps"
+      ],
+      "native_observation": true
+    },
+    "feature.typed-authoring": {
+      "probes": {
+        "linux-x86_64": [
+          "authoring"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "typed-metadata",
+        "default-arguments",
+        "constructor",
+        "statics",
+        "constants",
+        "signals",
+        "appended-handlers",
+        "typed-owner",
+        "nil-and-container-properties",
+        "pure-cargo-library",
+        "original-source-error-mapping",
+        "failed-build-preserves-binary"
+      ]
+    },
+    "feature.async-source-handoff": {
+      "probes": {
+        "linux-x86_64": [
+          "persistence"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "source-handoff",
+        "cancellation",
+        "cached-source-preserved"
+      ]
+    },
+    "feature.signal-handler-generation": {
+      "probes": {
+        "linux-x86_64": [
+          "persistence-editor-x11"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "native-signal-handler",
+        "handler-runtime"
+      ]
+    },
+    "feature.uid-resource-moves": {
+      "probes": {
+        "linux-x86_64": [
+          "persistence-editor-x11"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "uid",
+        "native-file-rename",
+        "compiled-uid-new-process",
+        "duplicate-uid-rejected"
+      ]
+    },
+    "feature.inert-editor-storage": {
+      "probes": {
+        "linux-x86_64": [
+          "persistence-editor-x11"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "inert-storage",
+        "nil-revert",
+        "undo-redo",
+        "multi-object"
+      ]
+    },
+    "feature.signal-futures": {
+      "probes": {
+        "linux-x86_64": [
+          "native-x11"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "signal-emission",
+        "worker-signal",
+        "refcounted-provider-freed",
+        "provider-freed",
+        "scope-cancel",
+        "owner-freed"
+      ]
+    },
+    "feature.native-debug-locals": {
+      "probes": {
+        "linux-x86_64": [
+          "iteration"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "adapter-breakpoint",
+        "pure-crate-breakpoint",
+        "struct-enum-container",
+        "stack-locals-modules",
+        "worker-thread",
+        "panic-source",
+        "owned-shutdown",
+        "native-dock"
+      ]
+    },
+    "MovieWriter._handles_file": {
+      "probes": {
+        "linux-x86_64": [
+          "native-movie"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "case-insensitive-writer-selection"
+      ]
+    },
+    "MovieWriter._write_begin": {
+      "probes": {
+        "linux-x86_64": [
+          "native-movie"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-write-begin-parameters"
+      ]
+    },
+    "MovieWriter._write_end": {
+      "probes": {
+        "linux-x86_64": [
+          "native-movie"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "finalization"
       ]
     }
   }

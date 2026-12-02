@@ -108,7 +108,18 @@ def main():
         errors=[line for line in dock.splitlines() if line.startswith(('ERROR:','SCRIPT ERROR:'))]
         if errors or 'NATIVE_DOCK_JSON:' not in dock:raise RuntimeError('Native dock failed: '+str(errors))
         checks.append('native-dock')
-        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,'trace':trace,'debugger':session.backend_version})
+        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,'trace':trace,'debugger':session.backend_version,
+            'contract_assertions': [{'id': 'feature.native-debug-locals',
+              'status': 'pass',
+              'delivery': 'workflow',
+              'checks': ['adapter-breakpoint',
+                         'pure-crate-breakpoint',
+                         'struct-enum-container',
+                         'stack-locals-modules',
+                         'worker-thread',
+                         'panic-source',
+                         'owned-shutdown',
+                         'native-dock']}]})
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'checks':checks,'error':str(error),'trace':trace});raise
     finally:
