@@ -41,7 +41,8 @@ var failed:=false
 func check(ok:bool,message:String)->void:
  if not ok:failed=true;push_error(message)
 func _initialize()->void:
- var script=load("res://adapter.rs")
+ var script=ResourceLoader.load("res://adapter.rs", "Script", ResourceLoader.CACHE_MODE_IGNORE)
+ check(script is RustScript and script.source_code==FileAccess.get_file_as_string("res://adapter.rs"),"native Rust source loader")
  var node=script.instantiate([10])
  var other=script.instantiate([])
  check(node is Node3D,"typed constructor owner")
@@ -115,7 +116,7 @@ def main():
   if not any(span['file_name'].endswith(mirror) and span['line_start']==expected_line for message in messages for span in message['spans']):raise RuntimeError('Type error lost original line/script-map mapping')
   if hashlib.sha256(native.read_bytes()).hexdigest()!=digest:raise RuntimeError('Rejected source replaced the last working library')
   original.write_text(SOURCE)
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['typed-metadata','default-arguments','constructor','statics','constants','signals','appended-handlers','typed-owner','nil-and-container-properties','pure-cargo-library','original-source-error-mapping','failed-build-preserves-binary'],
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-rust-source-loader','typed-metadata','default-arguments','constructor','statics','constants','signals','appended-handlers','typed-owner','nil-and-container-properties','pure-cargo-library','original-source-error-mapping','failed-build-preserves-binary'],
       'contract_assertions': [{'id': 'feature.typed-authoring',
         'status': 'pass',
         'delivery': 'workflow',
@@ -130,7 +131,10 @@ def main():
                    'nil-and-container-properties',
                    'pure-cargo-library',
                    'original-source-error-mapping',
-                   'failed-build-preserves-binary']}]})
+                   'failed-build-preserves-binary']},
+          {'id':'ScriptExtension._get_constants','status':'pass','delivery':'engine','checks':['constants']},
+          {'id':'ResourceFormatLoader._load','status':'pass','delivery':'engine',
+           'checks':['native-rust-source-loader']}]})
   print('Typed authoring PASS')
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','error':str(error)});raise
 if __name__=='__main__':main()

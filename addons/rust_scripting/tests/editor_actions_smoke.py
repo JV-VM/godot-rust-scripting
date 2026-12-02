@@ -65,7 +65,39 @@ def main():
             tail='\n'.join(line for line in loglines[-15:] if not line.startswith('EDITOR_ACTIONS_JSON:'))
             raise RuntimeError('Editor errors (none are ignored):\n'+'\n'.join(errors[:40])+'\n'+tail)
         metrics=json.loads(lines[0])
-        write_json(fixture.root/'result.json',{'status':'pass','display':'x11' if args.gui else 'headless','provenance':fixture.provenance,'metrics':metrics})
+        workflows = {
+            'feature.async-editor-actions': [
+                'live hover/reference/definition + unicode', 'live assist preview/apply/undo',
+                'delayed reply + caret/source/deleted-file cancellation + heartbeat',
+                'nonblocking restart of suspended analyzer',
+            ],
+            'feature.safe-workspace-edits': [
+                'stale unsaved preview rejected without partial writes',
+                'multi-file preview/apply + EditorUndoRedoManager + closed-file buffers',
+                'CRLF + UTF-16 + overlap/path/marker guards',
+            ],
+        }
+        policy = json.loads((fixture.addon/'ci/linux-release-policy.json').read_text())
+        latency_limits = {
+            'call_p99_ms':'max_editor_action_call_p99_ms',
+            'heartbeat_p99_ms':'max_editor_heartbeat_p99_ms',
+            'restart_call_ms':'max_analyzer_restart_call_ms',
+        }
+        if any(not isinstance(metrics.get(key), (int, float)) or not 0 <= metrics[key] <= policy[limit]
+               for key, limit in latency_limits.items()):
+            raise RuntimeError('Editor action latency exceeds the pinned qualification policy')
+        latency = 'bounded-editor-request-and-restart-latency'
+        workflows['feature.async-editor-actions'].append(latency)
+        scenarios = [*metrics.get('scenarios', []), latency]
+        for identity, expected in workflows.items():
+            if not set(expected).issubset(scenarios):
+                raise RuntimeError(f'Missing measured editor scenarios for {identity}')
+        write_json(fixture.root/'result.json', {
+            'status':'pass','display':'x11' if args.gui else 'headless',
+            'provenance':fixture.provenance,'metrics':metrics,'checks':scenarios,
+            'contract_assertions':[{'id':identity,'status':'pass','delivery':'workflow','checks':expected}
+                                   for identity, expected in workflows.items()],
+        })
         print(json.dumps({k:v for k,v in metrics.items() if k not in ["calls_ms","heartbeat_ms"]},indent=2))
     except Exception as error:
         write_json(fixture.root/'result.json',{'status':'fail','error':str(error)});raise

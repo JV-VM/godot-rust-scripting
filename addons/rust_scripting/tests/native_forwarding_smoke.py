@@ -26,11 +26,20 @@ VALUES = {
                     'Transform2D(0.0, Vector2(2, 3))'),
     'Transform3D': ('Transform3D', 'Transform3D::new(Basis::IDENTITY, Vector3::new(2.0, 3.0, 4.0))',
                     'Transform3D(Basis(), Vector3(2, 3, 4))'),
+    'Basis': ('Basis', 'Basis::from_scale(Vector3::new(2.0, 3.0, 4.0))',
+              'Basis(Vector3(2, 0, 0), Vector3(0, 3, 0), Vector3(0, 0, 4))'),
+    'AABB': ('Aabb', 'Aabb::new(Vector3::new(2.0, 3.0, 4.0), Vector3::new(5.0, 6.0, 7.0))',
+             'AABB(Vector3(2, 3, 4), Vector3(5, 6, 7))'),
+    'Callable': ('Callable', 'self.proof_callback.clone().unwrap_or_else(Callable::invalid)', 'proof_callback'),
+    'typedarray::Vector2i': ('Array<Vector2i>', 'Array::<Vector2i>::from(&[Vector2i::new(2, 3)][..])',
+                             'proof_vectors'),
+    'typedarray::RID': ('Array<Rid>', 'Array::<Rid>::from(&[self.proof_rid.unwrap_or(Rid::Invalid)][..])',
+                         'proof_handles'),
     'Rect2': ('Rect2', 'Rect2::new(Vector2::new(2.0, 3.0), Vector2::new(8.0, 9.0))',
               'Rect2(2, 3, 8, 9)'),
     'Color': ('Color', 'Color::from_rgba(0.25, 0.5, 0.75, 1.0)', 'Color(0.25, 0.5, 0.75, 1)'),
     'Array': ('godot::builtin::VarArray', 'godot::builtin::VarArray::from(&[23_i64.to_variant()][..])', '[23]'),
-    'Dictionary': ('godot::builtin::VarDictionary', 'godot::builtin::VarDictionary::from_iter([("sample", 23_i64)])', '{"sample": 23}'),
+    'Dictionary': ('godot::builtin::VarDictionary', 'godot::builtin::VarDictionary::from_iter([("sample".to_variant(), 23_i64.to_variant())])', '{"sample": 23}'),
     'PackedInt64Array': ('PackedInt64Array', 'PackedInt64Array::from(&[5_i64, 7][..])', 'PackedInt64Array([5, 7])'),
     'Variant': ('Variant', 'GString::from("rust-value").to_variant()', '"rust-value"'),
     'PackedInt32Array': ('PackedInt32Array', 'PackedInt32Array::from(&[5, 7][..])', 'PackedInt32Array([5, 7])'),
@@ -42,7 +51,9 @@ BASES = {
     'PhysicsServer2DExtension', 'PhysicsServer3DExtension',
     'PhysicsDirectBodyState2DExtension', 'PhysicsDirectBodyState3DExtension',
     'TextServerExtension', 'Texture2D', 'Texture3D', 'TextureLayered', 'StreamPeerExtension',
-    'PacketPeerExtension', 'StyleBox', 'Mesh',
+    'PacketPeerExtension', 'StyleBox', 'Mesh', 'MultiplayerPeerExtension',
+    'WebRTCDataChannelExtension', 'WebRTCPeerConnectionExtension',
+    'PhysicsServer3DRenderingServerHandler',
 }
 
 # A separate measured window surrounds each call, including the observed
@@ -50,6 +61,10 @@ BASES = {
 PROBE = r'''extends MainLoop
 
 var proof_rid: RID
+var proof_vectors: Array[Vector2i] = [Vector2i(2, 3)]
+var proof_handles: Array[RID] = []
+var proof_inputs: Array
+var proof_names = PackedStringArray(["proof_rid", "proof_callback", "proof_vectors", "proof_handles"])
 
 func run_case(instance, entry):
     instance.set("observed", "")
@@ -57,9 +72,9 @@ func run_case(instance, entry):
     var arguments = []
     for expression in entry.arguments:
         var value = Expression.new()
-        if value.parse(expression, PackedStringArray(["proof_rid"])) != OK:
+        if value.parse(expression, proof_names) != OK:
             return "input expression did not parse: " + expression
-        arguments.append(value.execute([proof_rid]))
+        arguments.append(value.execute(proof_inputs))
         if value.has_execute_failed():
             return "input expression did not evaluate: " + expression
     var answer = instance.callv(entry.method, arguments)
@@ -68,11 +83,13 @@ func run_case(instance, entry):
     if entry.returns == "":
         return "ok" if answer == null else "void call returned a value"
     var expected = Expression.new()
-    if expected.parse(entry.returns, PackedStringArray(["proof_rid"])) != OK:
+    if expected.parse(entry.returns, proof_names) != OK:
         return "result expression did not parse"
-    var value = expected.execute([proof_rid])
+    var value = expected.execute(proof_inputs)
     if expected.has_execute_failed() or typeof(answer) != typeof(value) or answer != value:
         return "native result differs: " + str(answer)
+    if value is Array and not answer.is_same_typed(value):
+        return "native array element type differs"
     return "ok"
 
 func _initialize():
@@ -80,6 +97,9 @@ func _initialize():
     if not proof_rid.is_valid():
         push_error("Native forwarding requires a valid borrowed rendering RID")
         return
+    proof_handles.append(proof_rid)
+    var callback = Callable(self, "_process")
+    proof_inputs = [proof_rid, callback, proof_vectors, proof_handles]
     var groups = JSON.parse_string(FileAccess.get_file_as_string("res://cases.json"))
     for group in groups:
         if not ClassDB.can_instantiate(group.base):
@@ -92,7 +112,7 @@ func _initialize():
             continue
         var instance = ClassDB.instantiate(group.base)
         instance.set_script(script)
-        instance.install_proof_rid(proof_rid)
+        instance.install_proof_inputs(proof_rid, callback)
         for entry in group.entries:
             print("FORWARDING_BEGIN " + entry.id)
             var status = run_case(instance, entry)
@@ -116,7 +136,7 @@ def discover(rows, api):
     """Propose same-signature entry points from the pinned engine API dump."""
     classes = {row['name']: row for row in api['classes']}
     enum_values = {enum['name']: enum['values'] for enum in api.get('global_enums', [])}
-    for cls in api['classes']:
+    for cls in [*api['classes'], *api['builtin_classes']]:
         enum_values.update({cls['name'] + '.' + enum['name']: enum['values']
                             for enum in cls.get('enums', [])})
     cases = []
@@ -208,11 +228,15 @@ pub struct Script {{
     #[export] observed: GString,
     #[export] visits: i64,
     proof_rid: Option<Rid>,
+    proof_callback: Option<Callable>,
 }}
 #[crate::rust_script(fields)]
 impl Script {{
     #[func]
-    fn install_proof_rid(&mut self, rid: Rid) {{ self.proof_rid = Some(rid); }}
+    fn install_proof_inputs(&mut self, rid: Rid, callback: Callable) {{
+        self.proof_rid = Some(rid);
+        self.proof_callback = Some(callback);
+    }}
 {"".join(group.pop('bodies'))}
 }}
 ''')

@@ -6965,6 +6965,825 @@
       "checks": [
         "finalization"
       ]
+    },
+    "feature.async-editor-actions": {
+      "probes": {
+        "linux-x86_64": [
+          "editor-actions-x11"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "live hover/reference/definition + unicode",
+        "live assist preview/apply/undo",
+        "delayed reply + caret/source/deleted-file cancellation + heartbeat",
+        "nonblocking restart of suspended analyzer",
+        "bounded-editor-request-and-restart-latency"
+      ]
+    },
+    "feature.safe-workspace-edits": {
+      "probes": {
+        "linux-x86_64": [
+          "editor-actions-x11",
+          "resource-edits-headless"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "stale unsaved preview rejected without partial writes",
+        "multi-file preview/apply + EditorUndoRedoManager + closed-file buffers",
+        "CRLF + UTF-16 + overlap/path/marker guards",
+        "create-file",
+        "rename-file",
+        "delete-file",
+        "ordered-new-file-text-edit",
+        "native-editor-undo",
+        "native-editor-redo",
+        "stale-disk-preservation",
+        "startup-crash-recovery"
+      ],
+      "probe_checks": {
+        "editor-actions-x11": [
+          "stale unsaved preview rejected without partial writes",
+          "multi-file preview/apply + EditorUndoRedoManager + closed-file buffers",
+          "CRLF + UTF-16 + overlap/path/marker guards"
+        ],
+        "resource-edits-headless": [
+          "create-file",
+          "rename-file",
+          "delete-file",
+          "ordered-new-file-text-edit",
+          "native-editor-undo",
+          "native-editor-redo",
+          "stale-disk-preservation",
+          "startup-crash-recovery"
+        ]
+      }
+    },
+    "ScriptExtension._get_constants": {
+      "probes": {
+        "linux-x86_64": [
+          "authoring"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "constants"
+      ]
+    },
+    "Mesh._get_aabb": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Mesh._get_aabb"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._close": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._close"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._disconnect_peer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._disconnect_peer"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._get_available_packet_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._get_available_packet_count"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._get_connection_status": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._get_connection_status"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._get_packet_channel": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._get_packet_channel"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._get_packet_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._get_packet_mode"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._get_packet_peer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._get_packet_peer"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._get_transfer_channel": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._get_transfer_channel"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._get_transfer_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._get_transfer_mode"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._get_unique_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._get_unique_id"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._poll": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._poll"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._set_target_peer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._set_target_peer"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._set_transfer_channel": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._set_transfer_channel"
+      ],
+      "native_observation": true
+    },
+    "MultiplayerPeerExtension._set_transfer_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:MultiplayerPeerExtension._set_transfer_mode"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_inverse_inertia_tensor": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_inverse_inertia_tensor"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_principal_inertia_axes": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_principal_inertia_axes"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_area_monitor_callback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_area_monitor_callback"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._area_set_monitor_callback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._area_set_monitor_callback"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_force_integration_callback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_force_integration_callback"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_set_state_sync_callback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_set_state_sync_callback"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_area_monitor_callback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_area_monitor_callback"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._area_set_monitor_callback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._area_set_monitor_callback"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_force_integration_callback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_force_integration_callback"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_set_state_sync_callback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_set_state_sync_callback"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._generic_6dof_joint_get_flag": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._generic_6dof_joint_get_flag"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._generic_6dof_joint_get_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._generic_6dof_joint_get_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._generic_6dof_joint_set_flag": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._generic_6dof_joint_set_flag"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._generic_6dof_joint_set_param": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._generic_6dof_joint_set_param"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_get_bounds": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_get_bounds"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DRenderingServerHandler._set_aabb": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DRenderingServerHandler._set_aabb"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DRenderingServerHandler._set_normal": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DRenderingServerHandler._set_normal"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DRenderingServerHandler._set_vertex": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DRenderingServerHandler._set_vertex"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_size_cache_list": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_size_cache_list"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_set_span_update_font": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_set_span_update_font"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._shaped_text_add_string": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._shaped_text_add_string"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._close": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._close"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_available_packet_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_available_packet_count"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_buffered_amount": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_buffered_amount"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_id": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_id"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_label": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_label"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_max_packet_life_time": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_max_packet_life_time"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_max_retransmits": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_max_retransmits"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_protocol": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_protocol"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_ready_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_ready_state"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._get_write_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._get_write_mode"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._is_negotiated": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._is_negotiated"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._is_ordered": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._is_ordered"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._poll": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._poll"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._set_write_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._set_write_mode"
+      ],
+      "native_observation": true
+    },
+    "WebRTCDataChannelExtension._was_string_packet": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCDataChannelExtension._was_string_packet"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._add_ice_candidate": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._add_ice_candidate"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._close": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._close"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._create_offer": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._create_offer"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._get_connection_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._get_connection_state"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._get_gathering_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._get_gathering_state"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._get_signaling_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._get_signaling_state"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._initialize": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._initialize"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._poll": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._poll"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._set_local_description": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._set_local_description"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._set_remote_description": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._set_remote_description"
+      ],
+      "native_observation": true
+    },
+    "ResourceFormatLoader._load": {
+      "probes": {
+        "linux-x86_64": [
+          "authoring"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-rust-source-loader"
+      ]
+    },
+    "ScriptLanguageExtension._get_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-catalogs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-doc-rust-language-name"
+      ]
     }
   }
 }

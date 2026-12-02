@@ -2,6 +2,12 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.10 — additional typed forwarding and editor cases
+
+- Expand native forwarding coverage for networking extension objects, callable and typed-container arguments, and more physics, text and mesh metadata.
+- Record the Rust source loader, language name and script constant-map contracts at their ordinary engine entry points.
+- Verify grouped editor text edits, journal recovery, async LSP request handling and measured editor latency.
+
 ## 0.1.12-dev.9 — native forwarding contracts
 
 - Exercise the reviewed native forwarding cases through public Godot calls in an isolated MainLoop and check the arguments and result for each virtual separately.

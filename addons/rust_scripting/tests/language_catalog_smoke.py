@@ -9,6 +9,7 @@ from xml.etree import ElementTree
 from qualification_common import Fixture, write_json
 
 CHECKS = {
+    'ScriptLanguageExtension._get_name': 'native-doc-rust-language-name',
     'ScriptLanguageExtension._get_public_functions': 'native-doc-function-signatures',
     'ScriptLanguageExtension._get_public_constants': 'native-doc-constant-values',
     'ScriptLanguageExtension._get_public_annotations': 'native-doc-authoring-annotations',
@@ -50,6 +51,7 @@ def main():
     constants = {node.attrib['name']: node.attrib['value'] for node in catalog.findall('./constants/constant')}
     annotations = {node.attrib['name'] for node in catalog.findall('./annotations/annotation')}
     checks = {
+        'native-doc-rust-language-name': catalog.attrib.get('name') == '@Rust',
         'native-doc-function-signatures': set(methods) == {'global_constant', 'global_constants', 'thread_context_info'}
             and methods['global_constant'].find('param').attrib == {'index':'0','name':'name','type':'String'}
             and methods['global_constants'].find('return').attrib.get('type') == 'Dictionary',
