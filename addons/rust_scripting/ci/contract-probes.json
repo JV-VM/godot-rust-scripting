@@ -9195,6 +9195,138 @@
         "native-finish-follows-runtime-exit"
       ],
       "native_observation": true
+    },
+    "PhysicsServer2DExtension._shape_set_custom_solver_bias": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-solver-bias-carries-rid-and-value"
+      ]
+    },
+    "PhysicsServer2DExtension._body_get_collision_exceptions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-collision-exceptions-resolve-native-body"
+      ]
+    },
+    "PhysicsServer2DExtension._sync": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-engine-tick-order-and-delta"
+      ]
+    },
+    "PhysicsServer2DExtension._flush_queries": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-engine-tick-order-and-delta"
+      ]
+    },
+    "PhysicsServer2DExtension._end_sync": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-engine-tick-order-and-delta"
+      ]
+    },
+    "PhysicsServer2DExtension._step": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "2d-engine-tick-order-and-delta"
+      ]
+    },
+    "PhysicsServer3DExtension._shape_set_custom_solver_bias": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-solver-bias-carries-rid-and-value"
+      ]
+    },
+    "PhysicsServer3DExtension._body_get_collision_exceptions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-collision-exceptions-resolve-native-body"
+      ]
+    },
+    "PhysicsServer3DExtension._sync": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-engine-tick-order-and-delta"
+      ]
+    },
+    "PhysicsServer3DExtension._flush_queries": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-engine-tick-order-and-delta"
+      ]
+    },
+    "PhysicsServer3DExtension._end_sync": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-engine-tick-order-and-delta"
+      ]
+    },
+    "PhysicsServer3DExtension._step": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "3d-engine-tick-order-and-delta"
+      ]
     }
   }
 }

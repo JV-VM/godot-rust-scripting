@@ -47,6 +47,7 @@ def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=Fal
         ('core-native', 'core_contract_smoke.py', ['--sdk', sdk]),
         ('core-remaining', 'core_remaining_smoke.py', ['--sdk', sdk]),
         ('native-spaces', 'native_space_smoke.py', []),
+        ('native-physics-consumers', 'native_physics_consumers_smoke.py', []),
         ('native-movie', 'native_movie_smoke.py', ['--xvfb', xvfb] if xvfb else []),
         ('native-audio', 'native_audio_smoke.py', []),
         ('parallel-group', 'parallel_group_smoke.py', []),

@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.14 — native physics consumers and frame order
+
+- Use stock shape and physics body nodes to verify solver-bias inputs and collision exception identity in 2D and 3D.
+- Verify both Rust physics extensions receive sync, query flush, end-sync and step from the real engine tick, with matching step size and clean shutdown.
+
 ## 0.1.12-dev.13 — native version control, language tools and geometry
 
 - Check Rust callbacks in the built-in version-control panel, script editor, scene importer, preview generator and geometry consumers.
