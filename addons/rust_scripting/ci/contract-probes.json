@@ -8471,6 +8471,730 @@
       "checks": [
         "local-debugger-evaluated-typed-expression"
       ]
+    },
+    "ScriptLanguageExtension._get_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-global-class-registration"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._get_extension": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-rust-file-extension"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._get_recognized_extensions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-script-path-validation"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._validate_path": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-script-path-validation"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._get_built_in_templates": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-template-visible"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._is_using_templates": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-template-visible"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._make_template": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-template-saves-rust"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._get_global_class_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-global-class-registration"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._handles_global_class_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-global-class-registration"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._get_comment_delimiters": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-comment-region"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._get_string_delimiters": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-string-region"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._complete_code": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-completion-offers-authored-name"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._validate": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-validation-shows-rust-diagnostic"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._add_named_global_constant": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "editor-autoload-is-native-object"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._remove_named_global_constant": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "editor-autoload-is-removed"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_language": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-comment-region"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_member_line": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-editor-jumps-to-method"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._update_exports": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-buffer-update-refreshes-script"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._is_valid": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-editor-script-run"
+      ],
+      "native_observation": true
+    },
+    "EditorScript._run": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-editor-script-run"
+      ]
+    },
+    "EditorVCSInterface._initialize": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "modified-file-displayed"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._get_modified_files_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "modified-file-displayed"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._get_previous_commits": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "history-displayed"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._get_branch_list": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "branch-options-displayed"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._get_current_branch_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "current-branch-selected"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._get_remotes": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-options-displayed"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._checkout_branch": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "checkout-selects-topic"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._stage_file": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "moves-file-to-stage"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._unstage_file": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "moves-file-to-unstaged"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._discard_file": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "discard-removes-file"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._get_diff": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "diff-input-and-native-render"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._get_vcs_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-dialog-uses-backend-name"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._set_credentials": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "credentials-applied"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._create_branch": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "created-branch-visible"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._remove_branch": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "removed-branch-disappears"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._create_remote": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "created-remote-visible"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._remove_remote": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "removed-remote-disappears"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._fetch": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-control-buttons"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._pull": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-control-buttons"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._push": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-control-buttons"
+      ],
+      "native_observation": true
+    },
+    "EditorVCSInterface._shut_down": {
+      "probes": {
+        "linux-x86_64": [
+          "native-vcs"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "modified-file-displayed"
+      ],
+      "native_observation": true
+    },
+    "EditorSceneFormatImporter._get_extensions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-scene-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-importer-selects-custom-file"
+      ],
+      "native_observation": true
+    },
+    "EditorSceneFormatImporter._import_scene": {
+      "probes": {
+        "linux-x86_64": [
+          "native-scene-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-packed-scene-keeps-rust-node"
+      ],
+      "native_observation": true
+    },
+    "EditorResourcePreviewGenerator._handles": {
+      "probes": {
+        "linux-x86_64": [
+          "native-scene-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-preview-publishes-rust-image"
+      ],
+      "native_observation": true
+    },
+    "EditorResourcePreviewGenerator._generate": {
+      "probes": {
+        "linux-x86_64": [
+          "native-scene-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-preview-publishes-rust-image"
+      ],
+      "native_observation": true
+    },
+    "Mesh._get_blend_shape_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-mesh-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "blend-shape-count-on-native-mesh"
+      ]
+    },
+    "Mesh._get_blend_shape_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-mesh-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "blend-shape-name-on-native-mesh"
+      ]
+    },
+    "Mesh._surface_get_primitive_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-mesh-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "surface-primitive-preserved"
+      ]
+    },
+    "Mesh._surface_get_format": {
+      "probes": {
+        "linux-x86_64": [
+          "native-mesh-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "surface-flags-preserved"
+      ]
+    },
+    "Mesh._surface_get_lods": {
+      "probes": {
+        "linux-x86_64": [
+          "native-mesh-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "surface-lod-preserved"
+      ]
+    },
+    "Mesh._surface_get_array_index_len": {
+      "probes": {
+        "linux-x86_64": [
+          "native-mesh-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "indexed-native-geometry"
+      ]
+    },
+    "Mesh._surface_get_array_len": {
+      "probes": {
+        "linux-x86_64": [
+          "native-mesh-consumers"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "unindexed-native-geometry"
+      ]
+    },
+    "ScriptLanguageExtension._profiling_start": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "engine-profiler-records-rust-frames"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._profiling_stop": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "engine-profiler-stops-with-totals"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._profiling_set_save_native_calls": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "engine-profiler-includes-native-scope"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._profiling_get_frame_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "engine-profiler-records-rust-frames"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._profiling_get_accumulated_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "engine-profiler-stops-with-totals"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._reload_scripts": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-targeted-reload-preserves-other-script"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._reload_all_scripts": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-global-reload-updates-other-script"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._frame": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-frame-advances-rust-profiler"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._finish": {
+      "probes": {
+        "linux-x86_64": [
+          "native-language-runtime"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-finish-follows-runtime-exit"
+      ],
+      "native_observation": true
     }
   }
 }

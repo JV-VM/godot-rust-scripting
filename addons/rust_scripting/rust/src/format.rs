@@ -1,5 +1,5 @@
-use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::sync::Mutex;
 
 use godot::classes::{
     Engine, FileAccess, IResourceFormatLoader, IResourceFormatSaver, IScriptExtension, Resource,
@@ -10,22 +10,27 @@ use godot::prelude::*;
 
 use crate::{editor, script::RustScript};
 
-thread_local! {
-    static LOADED_PATHS: RefCell<BTreeSet<String>> = RefCell::new(BTreeSet::new());
-}
+// Godot can load source resources on a ResourceLoader worker. Record only
+// paths here; reload still resolves and mutates the live script on main.
+static LOADED_PATHS: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
 pub(crate) fn loaded_paths() -> Vec<String> {
-    LOADED_PATHS.with(|paths| paths.borrow().iter().cloned().collect())
+    LOADED_PATHS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .iter()
+        .cloned()
+        .collect()
 }
 
 pub(crate) fn resource_moved(old: &str, new: &str, marked: bool) {
-    LOADED_PATHS.with(|paths| {
-        let mut paths = paths.borrow_mut();
-        paths.remove(old);
-        if marked {
-            paths.insert(new.to_owned());
-        }
-    });
+    let mut paths = LOADED_PATHS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    paths.remove(old);
+    if marked {
+        paths.insert(new.to_owned());
+    }
 }
 
 #[derive(GodotClass)]
@@ -77,7 +82,8 @@ impl IResourceFormatLoader for RustSourceLoader {
             return Variant::nil();
         }
         let code = FileAccess::get_file_as_string(&path);
-        if !has_marker(&code) && !Engine::singleton().is_editor_hint() {
+        let marked = has_marker(&code);
+        if !marked && !Engine::singleton().is_editor_hint() {
             return Variant::nil();
         }
         // Godot routes every extension registered by a ScriptLanguage through
@@ -85,10 +91,12 @@ impl IResourceFormatLoader for RustSourceLoader {
         // to open there, but RustScript keeps it invalid and non-instantiable.
         let mut script = RustScript::with_source(code);
         script.set_path(&path);
-        if godot::init::is_main_thread() && is_marked_script(&path) {
-            LOADED_PATHS.with(|paths| {
-                paths.borrow_mut().insert(path.to_string());
-            });
+        if marked {
+            let loaded_path = path.to_string();
+            LOADED_PATHS
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(loaded_path);
         }
         script.to_variant()
     }

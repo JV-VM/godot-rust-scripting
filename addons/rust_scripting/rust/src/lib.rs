@@ -525,17 +525,22 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         if validate_errors {
             let mut errors = Array::<AnyDictionary>::new();
             if let Some((line, column, message)) = syntax {
-                errors.push(validation_error(line, column, &message));
+                errors.push(validation_error(&path, line, column, &message));
             }
             for (line, column, message) in &contract {
-                errors.push(validation_error(*line, *column, message));
+                errors.push(validation_error(&path, *line, *column, message));
             }
             if let Some(message) = &inheritance_error {
-                errors.push(validation_error(1, 1, message));
+                errors.push(validation_error(&path, 1, 1, message));
             }
             for item in &analyzer_items {
                 if item.severity == 1 {
-                    errors.push(validation_error(item.line, item.column, &item.message));
+                    errors.push(validation_error(
+                        &path,
+                        item.line,
+                        item.column,
+                        &item.message,
+                    ));
                 }
             }
             result.set("errors", &errors);
@@ -544,7 +549,7 @@ impl IScriptLanguageExtension for RustScriptLanguage {
             let mut warnings = Array::<AnyDictionary>::new();
             for item in &analyzer_items {
                 if item.severity == 2 {
-                    warnings.push(validation_error(item.line, item.column, &item.message));
+                    warnings.push(validation_warning(item.line, &item.message));
                 }
             }
             result.set("warnings", &warnings);
@@ -914,12 +919,23 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     }
 }
 
-fn validation_error(line: i32, column: i32, message: &str) -> AnyDictionary {
+fn validation_error(path: &GString, line: i32, column: i32, message: &str) -> AnyDictionary {
     let mut error = VarDictionary::new();
+    error.set("path", path);
     error.set("line", line);
     error.set("column", column);
     error.set("message", message);
     error.upcast_any_dictionary()
+}
+
+fn validation_warning(line: i32, message: &str) -> AnyDictionary {
+    let mut warning = VarDictionary::new();
+    warning.set("start_line", line);
+    warning.set("end_line", line);
+    warning.set("code", 0_i64);
+    warning.set("string_code", "RUST_ANALYZER");
+    warning.set("message", message);
+    warning.upcast_any_dictionary()
 }
 
 fn completion_option(name: &str, kind: i32) -> AnyDictionary {

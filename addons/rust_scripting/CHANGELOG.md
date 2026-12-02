@@ -2,6 +2,13 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.13 — native version control, language tools and geometry
+
+- Check Rust callbacks in the built-in version-control panel, script editor, scene importer, preview generator and geometry consumers.
+- Attach validation errors to their source file and return warnings in the native editor format.
+- Preserve the completed Rust frame for Godot's profiler and use the actual profiling array layout on the pinned official engine.
+- Track paths of cached Rust source resources loaded by workers so the native debugger can reload them on the main thread.
+
 ## 0.1.12-dev.12 — native export platform, audio rate and debugger
 
 - Exercise the Rust platform through the native Project Export dialog, including its preset features, validation, save filter and export arguments.

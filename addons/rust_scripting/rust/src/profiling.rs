@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
-use godot::classes::native::ScriptLanguageExtensionProfilingInfo;
+use godot::classes::{Engine, native::ScriptLanguageExtensionProfilingInfo};
 use godot::prelude::*;
 
 #[derive(Default, Clone)]
@@ -16,6 +16,7 @@ struct Sample {
 struct State {
     accumulated: HashMap<String, Sample>,
     frame: HashMap<String, Sample>,
+    completed_frame: HashMap<String, Sample>,
 }
 
 static STATE: OnceLock<Mutex<State>> = OnceLock::new();
@@ -45,6 +46,7 @@ pub fn start() {
     if let Ok(mut state) = state().lock() {
         state.accumulated.clear();
         state.frame.clear();
+        state.completed_frame.clear();
         ACTIVE.store(true, Ordering::Release);
     }
 }
@@ -59,7 +61,13 @@ pub fn is_active() -> bool {
 
 pub fn next_frame() {
     if let Ok(mut state) = state().lock() {
-        state.frame.clear();
+        let State {
+            frame,
+            completed_frame,
+            ..
+        } = &mut *state;
+        std::mem::swap(frame, completed_frame);
+        frame.clear();
     }
 }
 
@@ -99,18 +107,45 @@ fn record(map: &mut HashMap<String, Sample>, name: &str, micros: u64) {
     sample.micros = sample.micros.saturating_add(micros);
 }
 
+// The pinned engine passes its ScriptLanguage::ProfilingInfo array directly.
+// Its public extension API describes only the first four fields.
+#[repr(C)]
+struct OfficialGodot472ProfilingInfo {
+    signature: StringName,
+    call_count: u64,
+    total_time: u64,
+    self_time: u64,
+    internal_time: u64,
+}
+
+fn native_layout_verified() -> bool {
+    static SUPPORTS_LAYOUT: OnceLock<bool> = OnceLock::new();
+    *SUPPORTS_LAYOUT.get_or_init(|| {
+        let version = Engine::singleton().get_version_info();
+        version
+            .get("build")
+            .and_then(|value| value.try_to::<GString>().ok())
+            .is_some_and(|build| build == "official")
+            && version
+                .get("hash")
+                .and_then(|value| value.try_to::<GString>().ok())
+                .is_some_and(|hash| hash == "ed1daf0bf001b61586d9930840f2f1394092c079")
+    })
+}
+
 /// Writes only as many entries as Godot allocated and returns that count.
 pub unsafe fn copy_to(
     buffer: *mut ScriptLanguageExtensionProfilingInfo,
     max: i32,
     frame: bool,
 ) -> i32 {
-    if buffer.is_null() || max <= 0 {
+    let buffer = buffer.cast::<OfficialGodot472ProfilingInfo>();
+    if buffer.is_null() || !buffer.is_aligned() || max <= 0 || !native_layout_verified() {
         return 0;
     }
     let Ok(state) = state().lock() else { return 0 };
     let map = if frame {
-        &state.frame
+        &state.completed_frame
     } else {
         &state.accumulated
     };
@@ -118,13 +153,14 @@ pub unsafe fn copy_to(
     entries.sort_by(|a, b| b.1.micros.cmp(&a.1.micros));
     let count = entries.len().min(max as usize);
     for (index, (name, sample)) in entries.into_iter().take(count).enumerate() {
-        // SAFETY: Godot owns an initialized, writable array of at least `max` entries.
+        // SAFETY: The exact engine above lends an initialized array of at least `max` entries.
         unsafe {
-            *buffer.add(index) = ScriptLanguageExtensionProfilingInfo {
+            *buffer.add(index) = OfficialGodot472ProfilingInfo {
                 signature: StringName::from(name.as_str()),
                 call_count: sample.calls,
                 total_time: sample.micros,
                 self_time: sample.micros,
+                internal_time: 0,
             };
         }
     }
