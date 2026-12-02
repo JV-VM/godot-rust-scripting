@@ -35,7 +35,7 @@ def load_ticket(project,identity):
  if payload['expires']<time.time():raise RuntimeError('Prepared operation expired; request it again')
  return payload
 
-CATALOG_SUFFIXES={'.rs','.gd','.tscn','.tres','.scn','.res','.gdshader','.gdshaderinc'}
+CATALOG_SUFFIXES=native.FORMATS|native.TEXT_ADAPTERS
 def discover(project):
  result=set()
  for current,dirs,files in os.walk(project,followlinks=False):

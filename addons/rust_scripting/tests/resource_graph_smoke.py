@@ -23,6 +23,7 @@ func check(value:bool,message:String):
  if value:checks.append(message)
  else:failed=true;push_error(message)
 static func release_graph(root):
+ root.remove_meta("cycle")
  var child=root.get("optional")
  var nested=root.get("nested")
  if nested.has("shared"):
@@ -33,6 +34,7 @@ func make_graph():
  var root=Resource.new();root.set_script(load("res://data.rs"));root.set("value",41)
  var child=load("res://data.gd").new();child.label="Unicode 🚀";child.sample=NAN;child.optional=root
  root.set("optional",child)
+ root.set_meta("cycle",root)
  root.set("children",Array([child,child,root],TYPE_OBJECT,"Resource",null))
  child.children=Array([root,child],TYPE_OBJECT,"Resource",null)
  root.set("numbers",Array([2,7],TYPE_INT,"",null))
@@ -47,6 +49,7 @@ func verify_graph(root,label):
  check(root.get("value")==41 and child.label=="Unicode 🚀",label+"-values")
  check(is_nan(child.sample),label+"-nonfinite-scalar")
  check(child.optional==root and root.get("children")[2]==root and child.children[1]==child,label+"-root-back-reference")
+ check(root.has_meta("cycle") and root.get_meta("cycle")==root,label+"-dynamic-metadata-cycle")
  check(root.get("children")[0]==child and root.get("children")[1]==child,label+"-shared-resource")
  var nested=root.get("nested")
  check(is_same(nested,child.nested) and is_same(nested.shared[2],nested.shared) and is_same(nested.dictionary.self,nested.dictionary),label+"-container-identity-cycles")

@@ -366,12 +366,12 @@ func _prepare_native() -> bool:
 			last_error="Rust file operation cancelled; sources unchanged.";return false
 		processed+=1
 		if processed%4==0:await plugin.get_tree().process_frame
-		if String(path).get_extension() in ["rs","gd","tscn","tres","scn","res","gdshader","gdshaderinc"]:
+		if String(path).get_extension() in ["rs","gd","tscn","tres","scn","res","gdshader","gdshaderinc","rustgraph"]:
 			var measured=FileAccess.open(path,FileAccess.READ)
 			if measured==null or measured.get_length()>4*1024*1024:
 				last_error="Reference file exceeds the 4 MiB refactor budget: "+path;return false
 			measured.close()
-		if String(path).get_extension() in ["rs","gd","tscn","tres","scn","res","gdshader","gdshaderinc"]:catalog[path]=FileAccess.get_sha256(path)
+		if String(path).get_extension() in ["rs","gd","tscn","tres","scn","res","gdshader","gdshaderinc","rustgraph"]:catalog[path]=FileAccess.get_sha256(path)
 		var uid := ResourceLoader.get_resource_uid(path)
 		if uid != ResourceUID.INVALID_ID:uids[path]=ResourceUID.id_to_text(uid)
 		var references := ResourceLoader.get_dependencies(path)
@@ -392,7 +392,7 @@ func _prepare_native() -> bool:
 				if target in deletes:
 					last_error="Cannot delete a referenced Rust source: "+path
 					return false
-				if not String(path).get_extension() in ["tscn","tres","scn","res","gd","rs","gdshader","gdshaderinc"]:
+				if not String(path).get_extension() in ["tscn","tres","scn","res","gd","rs","gdshader","gdshaderinc","rustgraph"]:
 					last_error="Dependency requires another native loader or a Rust text edit: "+path
 					return false
 				dependencies[path]=FileAccess.get_sha256(path)

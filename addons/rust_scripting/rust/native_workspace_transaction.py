@@ -9,7 +9,7 @@ from pathlib import Path
 from library_transaction import atomic_bytes,sync_directory
 MAX_BYTES=8*1024*1024
 MAX_FILES=256
-FORMATS={'.tscn','.tres','.scn','.res'}
+FORMATS={'.tscn','.tres','.scn','.res','.rustgraph'}
 TEXT_ADAPTERS={'.gd','.gdshader','.gdshaderinc','.rs'}
 UID=re.compile(r'uid://[a-z0-9]+\n?\Z')
 STAGE_PLUGIN='''@tool
@@ -28,10 +28,31 @@ class MetadataLoader extends ResourceFormatLoader:
  func _load(_path,_original,_threads,_cache):loads+=1;return ERR_UNAVAILABLE
 var metadata:MetadataLoader
 func _enter_tree():call_deferred("run")
+func rewrite_graph(codec, path, moves):
+ var bytes=FileAccess.get_file_as_bytes(path)
+ var magic="RUSTGRAPH2\\n".to_utf8_buffer()
+ var header=PackedByteArray()
+ if bytes.slice(0,magic.size())==magic:
+  var length=magic.size()+8
+  if bytes.size()<length or bytes.decode_s64(magic.size())<0:return {}
+  header=bytes.slice(0,length)
+  bytes=bytes.slice(length)
+ var before=codec.dependencies(bytes,false)
+ var updated=codec.rewrite_dependencies(bytes,moves)
+ if updated.is_empty() or header.size()+updated.size()>4*1024*1024:return {}
+ var after=codec.dependencies(updated,false)
+ header.append_array(updated)
+ var file=FileAccess.open(path,FileAccess.WRITE)
+ if file==null or not file.store_buffer(header):return {}
+ file.close()
+ return {"before":before,"after":after}
 func run():
  var request=JSON.parse_string(FileAccess.get_file_as_string("res://request.json"))
  if not ClassDB.class_has_method("ScriptExtension","get_native_resource_operations") or ClassDB.class_call_static("ScriptExtension","get_native_resource_operations")!=1:
   push_error("Missing native resource operations profile");get_tree().quit(1);return
+ var graph_codec
+ if FileAccess.file_exists("res://addons/native_dependency_stage/resource_graph.gd"):
+  graph_codec=load("res://addons/native_dependency_stage/resource_graph.gd")
  metadata=MetadataLoader.new();metadata.uids=request.uids
  ResourceLoader.add_resource_format_loader(metadata,true)
  while get_editor_interface().get_resource_filesystem().is_scanning():await get_tree().process_frame
@@ -39,6 +60,11 @@ func run():
  # path recognition; no referenced author asset needs to be loaded or copied.
  var observations={}
  for path in request.files:
+  if path.ends_with(".rustgraph"):
+   var graph=rewrite_graph(graph_codec,path,request.moves)
+   if graph.is_empty():push_error("Resource graph rewrite failed: "+path);get_tree().quit(1);return
+   observations[path]=graph
+   continue
   var before=ResourceLoader.get_dependencies(path)
   var error=ClassDB.class_call_static("ScriptExtension","rust_rename_dependencies",path,request.moves)
   if error!=OK:push_error("Native dependency rewrite failed: "+path);get_tree().quit(1);return
@@ -121,6 +147,11 @@ def source_plan(project,plan):
  if total>MAX_BYTES:raise ValueError('Native transaction exceeds 8 MiB snapshot budget')
 
 def guard_format(data,name,godot):
+ if name.endswith('.rustgraph'):
+  # The staged vendor codec validates the full Variant document without loading
+  # any source or Resource referenced by it. This is only a size guard.
+  if len(data)>MAX_BYTES//2:raise ValueError('Resource graph exceeds staging budget')
+  return len(data)
  if Path(name).suffix in {'.tscn','.tres'}:
   text=data.decode('utf-8');header=text.lstrip('\ufeff \t\r\n').split('\n',1)[0]
   masked=re.sub(r'"(?:\\.|[^"\\])*"','""',header)
@@ -155,6 +186,8 @@ def native_stage(project,plan,godot):
  with tempfile.TemporaryDirectory(prefix='rust-native-dependency-stage-') as temporary:
   root=Path(temporary);plugin=root/'addons/native_dependency_stage';plugin.mkdir(parents=True)
   plugin.joinpath('plugin.gd').write_text(STAGE_PLUGIN);plugin.joinpath('plugin.cfg').write_text('[plugin]\nname="Native dependency stage"\nscript="plugin.gd"\n')
+  if any(name.endswith('.rustgraph') for name in native_files):
+   shutil.copyfile(Path(__file__).resolve().parents[1]/'resource_graph.gd',plugin/'resource_graph.gd')
   root.joinpath('project.godot').write_text('config_version=5\n[editor_plugins]\nenabled=PackedStringArray("res://addons/native_dependency_stage/plugin.cfg")\n')
   expanded=0
   for name in sorted(native_files):

@@ -301,6 +301,12 @@ static func decode(bytes: PackedByteArray):
 			continue
 		for pair in node.properties:
 			var value = _read(pair[1], values)
+			if pair[0].begins_with("metadata/"):
+				var metadata_name = pair[0].trim_prefix("metadata/")
+				if not metadata_name.is_valid_ascii_identifier() or value == null:
+					return _failed(values, owned, "invalid stored metadata: " + metadata_name)
+				values[i].set_meta(metadata_name, value)
+				continue
 			var properties = values[i].get_property_list().filter(func(p): return String(p.name) == pair[0])
 			if properties.is_empty():
 				return _failed(values, owned, "unknown stored property: " + pair[0])

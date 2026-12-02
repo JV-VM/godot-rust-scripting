@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.21 — cyclic graph dependency moves
+
+- Rewrite `.rustgraph` dependencies in the contracts-v2 workspace transaction while preserving embedded UIDs and byte-exact undo.
+- Restore dynamic Resource metadata when decoding cyclic graphs, including references back to the root.
+
 ## 0.1.12-dev.20 — platform-specific desktop qualification
 
 - Record the Windows x86_64 desktop qualification as an individual contract tied to the candidate ZIP. Apply the macOS ARM64 qualification contract when macOS is announced.

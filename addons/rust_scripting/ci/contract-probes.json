@@ -317,6 +317,7 @@
         "native-text-dependencies",
         "native-binary-dependencies",
         "native-compressed-dependencies",
+        "graph-dependencies-preserve-uid-and-cycle",
         "unrelated-resource-identity",
         "native-editor-undo-redo",
         "dependency-byte-undo",
@@ -359,6 +360,7 @@
           "native-text-dependencies",
           "native-binary-dependencies",
           "native-compressed-dependencies",
+          "graph-dependencies-preserve-uid-and-cycle",
           "unrelated-resource-identity",
           "native-editor-undo-redo",
           "dependency-byte-undo",
@@ -1170,6 +1172,7 @@
       "delivery": "workflow",
       "checks": [
         "roundtrip-root-back-reference",
+        "roundtrip-dynamic-metadata-cycle",
         "roundtrip-container-identity-cycles",
         "explicit-cycle-release",
         "stable-graph-uid-on-resave",
