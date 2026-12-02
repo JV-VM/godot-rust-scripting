@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.19 — export publication on Windows
+
+- Resolve the publication and rollback roots before checking whether an export path stays inside them. This allows Windows short paths and preserves protection against links that leave the output or staged payload.
+
 ## 0.1.12-dev.18 — editor placeholders and native C++ consumers
 
 - Attach valid, uncompiled Rust source as a Godot editor placeholder until the editor starts with a compiled library.
