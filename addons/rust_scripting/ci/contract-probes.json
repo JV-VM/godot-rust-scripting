@@ -9742,6 +9742,33 @@
       "checks": [
         "native-editor-offers-rust-movie-extension"
       ]
+    },
+    "PhysicsDirectSpaceState3DExtension._get_closest_point_to_object_volume": {
+      "probes": {
+        "linux-x86_64": [
+          "native-spatial-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-audio-attenuation-follows-rust-closest-point"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._has_static_method": {
+      "probes": {
+        "linux-x86_64": [
+          "native-static-visibility"
+        ],
+        "linux-x86_64-contracts-v2": [
+          "native-static-visibility"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-script-static-visibility-follows-engine-capability"
+      ],
+      "native_observation": true
     }
   }
 }

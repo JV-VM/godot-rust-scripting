@@ -306,12 +306,7 @@ environment/defaults/default_clear_color=Color(0.04, 0.04, 0.04, 1)
 ''')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--xvfb')
-    args = parser.parse_args()
-    fixture = Fixture(args.output)
+def install_factory(fixture):
     fixture.write('addons/rust_scripting/rust/src/physics_fixture.rs', FACTORY)
     lib = fixture.addon/'rust/src/lib.rs'
     original = lib.read_text()
@@ -323,6 +318,16 @@ def main():
     patch = ''.join(unified_diff(original.splitlines(True), modified.splitlines(True), 'lib.rs', 'lib.rs'))
     (fixture.root/'manager-registration.patch').write_text(patch)
     (fixture.root/'manager-factory.rs').write_text(FACTORY)
+    return patch
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--xvfb')
+    args = parser.parse_args()
+    fixture = Fixture(args.output)
+    patch = install_factory(fixture)
     for dimension, first, second in (
         ('2', 'Vector2::new(32.0, 40.0)', 'Vector2::new(96.0, 40.0)'),
         ('3', 'Vector3::new(-0.55, 0.0, -3.0)', 'Vector3::new(0.55, 0.0, -3.0)'),

@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.17 — spatial audio and native static reflection
+
+- Verify that the stock 3D audio player mutes and restores the captured audio in response to a Rust direct-space closest-point query.
+- Verify native Script method visibility in the official engine and the contracts-v2 editor with its pinned build receipt.
+
 ## 0.1.12-dev.16 — native script editor and physics startup
 
 - Open Rust definitions at their source line and preserve native file inheritance when the editor passes a quoted parent path.
