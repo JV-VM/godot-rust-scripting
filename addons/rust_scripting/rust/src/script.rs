@@ -1016,7 +1016,13 @@ impl RustScriptInstance {
             this.behavior.mark_metadata();
             return Ok(Variant::nil());
         }
-        if method == "_init" {
+        if method == "_init"
+            && !this
+                .behavior
+                .borrow()
+                .as_ref()
+                .is_some_and(|behavior| behavior.native_virtuals().contains(&"_init"))
+        {
             if this.initialized || crate::script_api::explicit_construction(this.owner_id) {
                 return Ok(Variant::nil());
             }

@@ -94,10 +94,43 @@ func run():
     print("DEBUG_INSTANCE_LIFETIME_PASS");quit(0)
 '''
 
+ERROR_REASON = 'Rust contract debugger reason'
+STORAGE = r"""
+    fn exported_properties(&self) -> Vec<crate::bridge::ExportedProperty> {
+        vec![
+            crate::bridge::ExportedProperty { name: "hits", default: self.hits.to_variant() },
+            crate::bridge::ExportedProperty { name: "native_member", default: 47_i64.to_variant() },
+        ]
+    }
+
+    fn get_property(&self, name: &str) -> Option<Variant> {
+        match name {
+            "hits" => Some(self.hits.to_variant()),
+            "native_member" => Some(47_i64.to_variant()),
+            _ => None,
+        }
+    }
+
+    fn property_info(&self, name: &str) -> Option<godot::register::info::PropertyInfo> {
+        if name != "native_member" { return None; }
+        let mut info = godot::register::info::PropertyInfo::new_var::<i64>(name);
+        info.usage = godot::register::info::PropertyUsageFlags::STORAGE;
+        Some(info)
+    }
+"""
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path);args=parser.parse_args()
     f=Fixture(args.output or Path(os.environ['RUST_DEBUG_INSTANCE_DIR']))
     f.write('instance.rs',SOURCE);f.write('resource-instance.rs',SOURCE.replace('godot-rust-base: Node','godot-rust-base: Resource'));f.write('instance.gd',PROBE)
+    remote.SOURCE=remote.SOURCE.replace('    crate::rust_script_properties!(hits:i64);',STORAGE).replace(
+        '        let captured=7_i64;',f'        let captured=7_i64;crate::debug::record_error("{ERROR_REASON}");')
+    remote.PROBE=remote.PROBE.replace('    node.call("_process",0.25)',
+        '    print("REMOTE_OWNER " + str(node.get_instance_id()))\n    await create_timer(0.35).timeout\n    node.call("_process",0.25)')
+    remote.SERVER=remote.SERVER.replace('            "output":\n',
+        '            "output":\n                for entry in data[0]:\n'
+        '                    if str(entry).begins_with("REMOTE_OWNER "):\n'
+        '                        send_command("scene:inspect_objects", [[int(str(entry).strip_edges().get_slice(" ", 1))], false])\n')
     remote.write_sources(f.project,CHILD)
     f.write('debug_globals.tscn','[gd_scene format=3]\n[node name="DebugCatalog" type="Node"]\n')
     f.config += '[autoload]\nRustDebugCatalog="*res://debug_globals.tscn"\n'
@@ -128,6 +161,8 @@ def main():
         '_debug_get_stack_level_source': all(file=='res://remote_base.rs' for data in dumps for file in data[1::3]),
         '_debug_get_stack_level_locals': any(data[:4]==['captured',0,2,7] for data in variables),
         '_debug_get_stack_level_members': any(data[:4]==['hits',1,2,0] for data in variables),
+        '_debug_get_error': any(packet[0]=='debug_enter' and packet[2][1]==ERROR_REASON
+                                for packet in packets) and ERROR_REASON in local.stdout,
         '_debug_get_globals': any(data[0]=='RustDebugCatalog' and data[1]==2 and data[2]==24 for data in variables),
     }
     if not all(transport_checks.values()):
@@ -144,6 +179,15 @@ def main():
         check='remote-debugger:'+hook
         checks.append(check)
         assertions.append({'id':'ScriptLanguageExtension.'+hook,'status':'pass','delivery':'engine','checks':[check]})
+    inspections=[obj for packet in packets if packet[0]=='scene:inspect_objects' for obj in packet[2]]
+    if not any(isinstance(obj,list) and len(obj)==3 and isinstance(obj[2],list)
+               and any(prop[0].startswith('Members/') and prop[0].endswith('/native_member')
+                       and prop[5]==47 for prop in obj[2])
+               for obj in inspections):
+        raise RuntimeError('Native Remote Inspector did not report the storage-only Rust member')
+    checks.append('remote-inspector-reads-storage-member')
+    assertions.append({'id':'ScriptExtension._get_members','status':'pass','delivery':'engine',
+                       'checks':['remote-inspector-reads-storage-member']})
     write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,
                                    'contract_assertions':assertions})
     print('Native script instance identity, lifetime and real debugger consumption: PASS',flush=True)

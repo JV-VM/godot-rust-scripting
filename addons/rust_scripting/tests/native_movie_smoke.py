@@ -42,6 +42,27 @@ impl crate::native_movie::Writer for Capture {
 '''
 
 
+EDITOR = r'''@tool
+extends EditorPlugin
+
+func _enter_tree():
+    probe.call_deferred()
+
+func probe():
+    for step in range(12):
+        await get_tree().process_frame
+    for property in ProjectSettings.get_property_list():
+        if property.name == "editor/movie_writer/movie_file":
+            var filters = property.hint_string.split(",")
+            if filters.has("*.rgbtest") and filters.size() > 1:
+                print("MOVIE_NATIVE_EDITOR_FILTER")
+                get_tree().quit()
+                return
+    push_error("Native Movie Writer filter did not include the registered Rust extension")
+    get_tree().quit(1)
+'''
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
@@ -50,7 +71,7 @@ def main():
     f = Fixture(args.output)
     f.write('capture.rs', SOURCE)
     f.write('scene.tscn', '[gd_scene format=3]\n[node name="Red" type="ColorRect"]\noffset_right=96.0\noffset_bottom=64.0\ncolor=Color(1,0,0,1)\n')
-    f.write('project.godot', f.config + '''run/main_scene="res://scene.tscn"
+    f.config += '''run/main_scene="res://scene.tscn"
 [display]
 window/size/viewport_width=96
 window/size/viewport_height=64
@@ -58,12 +79,13 @@ window/size/viewport_height=64
 renderer/rendering_method="gl_compatibility"
 [rust_scripting]
 movie_writer/script="res://capture.rs"
-''')
+'''
+    f.write('project.godot', f.config)
     try:
         writer = f.addon/'rust/src/native_movie.rs'
         original = writer.read_text()
         observed = original
-        for hook in ('get_audio_mix_rate', 'get_audio_speaker_mode'):
+        for hook in ('get_audio_mix_rate', 'get_audio_speaker_mode', 'get_supported_extensions'):
             observed, count = re.subn(
                 rf'(    fn {hook}\(&self\) -> \w+ \{{\n)',
                 rf'\1        godot::prelude::godot_print!("MOVIE_NATIVE {hook}");\n', observed)
@@ -95,6 +117,16 @@ movie_writer/script="res://capture.rs"
                     raise RuntimeError(f'{case}: unexpected frame data: {frames}')
                 if case == 'normal' and len(frames) < 2 or case == 'failed-frame' and len(frames) != 1:
                     raise RuntimeError(f'{case}: unexpected delivery count {len(frames)}')
+            f.editor_probe(EDITOR)
+            editor_output = f.run('movie-editor', [f.godot, '--display-driver','x11',
+                '--rendering-method','gl_compatibility','--editor','--path',str(f.project),
+                '--write-movie',str(f.root/'editor.rgbtest'),'--fixed-fps','59'],
+                env=env,timeout=90)
+            if ('MOVIE_NATIVE_EDITOR_FILTER' not in editor_output
+                    or 'MOVIE_NATIVE get_supported_extensions' not in editor_output
+                    or any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in editor_output.splitlines())):
+                raise RuntimeError(editor_output[-6000:])
+        checks.append('native-editor-offers-rust-movie-extension')
         write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,
                    'observation_patch_sha256':hashlib.sha256(patch.encode()).hexdigest(),
                    'contract_assertions':[{'id':'MovieWriter._write_frame','delivery':'engine','status':'pass',
@@ -107,6 +139,7 @@ movie_writer/script="res://capture.rs"
                              '_write_end':'finalization',
                              '_get_audio_mix_rate':'native-dummy-mix-rate-48000',
                              '_get_audio_speaker_mode':'native-dummy-speaker-mode-stereo',
+                             '_get_supported_extensions':'native-editor-offers-rust-movie-extension',
                          }.items()]]})
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'error':str(error)})

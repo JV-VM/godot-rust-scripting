@@ -159,7 +159,14 @@ pub(crate) fn errors(behavior: &dyn RustObjectScript, base: &StringName) -> Vec<
     }
     let mut errors = vec![];
     for name in names {
-        if DEDICATED.contains(&name)
+        // Physics servers have a real native _init in addition to the script
+        // constructor. The native engine invokes it after it chooses a server.
+        let physics_init = name == "_init"
+            && ["PhysicsServer2DExtension", "PhysicsServer3DExtension"]
+                .iter()
+                .any(|parent| ClassDb::singleton().is_parent_class(base, *parent));
+        if !physics_init
+            && DEDICATED.contains(&name)
             && (matches!(
                 name,
                 "_init"

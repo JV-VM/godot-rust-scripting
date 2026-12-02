@@ -2,6 +2,12 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.16 — native script editor and physics startup
+
+- Open Rust definitions at their source line and preserve native file inheritance when the editor passes a quoted parent path.
+- Dispatch the lifecycle initializer for typed Rust physics servers through the selected native provider.
+- Exercise editor help, Inspector tooltips, signal handler creation, physics contact rendering, debugger inspection, materials, movie writer filters and the OpenXR modifier editor.
+
 ## 0.1.12-dev.15 — native script creation replay
 
 - Record the native script creation dialog's successful completion before continuing through the editor checks.

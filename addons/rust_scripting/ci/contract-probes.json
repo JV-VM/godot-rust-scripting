@@ -9327,6 +9327,421 @@
       "checks": [
         "3d-engine-tick-order-and-delta"
       ]
+    },
+    "ScriptLanguageExtension._lookup_code": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-definition-jump"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._auto_indent_code": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-auto-indent-restores-rust-nesting"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._get_reserved_words": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "standard-rust-keyword-and-control-flow"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._is_control_flow_keyword": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "standard-rust-keyword-and-control-flow"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._overrides_external_editor": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-internal-editor-opens"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._supports_builtin_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-attach-creates-embedded-rust"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._can_inherit_from_file": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-attach-accepts-rust-parent-file"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._supports_documentation": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-help-renders-rust-docs"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._reload_tool_script": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-file-change-reloads-tool-resource"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_documentation": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-help-renders-rust-docs"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._get_doc_class_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-inspector-uses-rust-doc-class"
+      ],
+      "native_observation": true
+    },
+    "ScriptExtension._editor_can_reload_from_file": {
+      "probes": {
+        "linux-x86_64": [
+          "native-navigation"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-file-change-reloads-tool-resource"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._init": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-engine-initializes-selected-rust-provider"
+      ]
+    },
+    "PhysicsServer2DExtension._finish": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-engine-finishes-selected-rust-provider"
+      ]
+    },
+    "PhysicsServer3DExtension._init": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-engine-initializes-selected-rust-provider"
+      ]
+    },
+    "PhysicsServer3DExtension._finish": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-engine-finishes-selected-rust-provider"
+      ]
+    },
+    "PhysicsServer2DExtension._space_set_debug_contacts": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-viewport-renders-one-of-two-contacts"
+      ]
+    },
+    "PhysicsServer2DExtension._space_get_contacts": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-viewport-renders-one-of-two-contacts"
+      ]
+    },
+    "PhysicsServer2DExtension._space_get_contact_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-viewport-renders-one-of-two-contacts"
+      ]
+    },
+    "PhysicsServer2DExtension._is_flushing_queries": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-monitorability-while-not-flushing"
+      ]
+    },
+    "PhysicsServer2DExtension._area_set_pickable": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-area-pickability"
+      ]
+    },
+    "PhysicsServer2DExtension._body_set_pickable": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-body-pickability"
+      ]
+    },
+    "PhysicsServer3DExtension._space_set_debug_contacts": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-viewport-renders-one-of-two-contacts"
+      ]
+    },
+    "PhysicsServer3DExtension._space_get_contacts": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-viewport-renders-one-of-two-contacts"
+      ]
+    },
+    "PhysicsServer3DExtension._space_get_contact_count": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-viewport-renders-one-of-two-contacts"
+      ]
+    },
+    "PhysicsServer3DExtension._is_flushing_queries": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-monitorability-while-not-flushing"
+      ]
+    },
+    "PhysicsServer3DExtension._soft_body_get_collision_exceptions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-physics-manager"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-soft-body-resolves-collision-exception"
+      ]
+    },
+    "ScriptLanguageExtension._can_make_function": {
+      "probes": {
+        "linux-x86_64": [
+          "persistence-editor-x11"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-signal-handler",
+        "handler-runtime"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._find_function": {
+      "probes": {
+        "linux-x86_64": [
+          "persistence-editor-x11"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-signal-handler",
+        "handler-runtime"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._make_function": {
+      "probes": {
+        "linux-x86_64": [
+          "persistence-editor-x11"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-signal-handler",
+        "handler-runtime"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._debug_get_error": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-debugger:_debug_get_error"
+      ]
+    },
+    "ScriptExtension._get_members": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-inspector-reads-storage-member"
+      ]
+    },
+    "Material._get_shader_rid": {
+      "probes": {
+        "linux-x86_64": [
+          "native-material"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-inspector-forwards-shader-rid"
+      ]
+    },
+    "Material._get_shader_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-material"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-blit-receives-shader-mode"
+      ]
+    },
+    "OpenXRBindingModifier._get_description": {
+      "probes": {
+        "linux-x86_64": [
+          "native-xr-editor"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-openxr-editor-consumes-rust-modifier-title"
+      ],
+      "native_observation": true
+    },
+    "MovieWriter._get_supported_extensions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-movie"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-editor-offers-rust-movie-extension"
+      ]
     }
   }
 }

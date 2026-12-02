@@ -398,6 +398,10 @@ impl IScriptLanguageExtension for RustScriptLanguage {
             }
         };
         let base = base_class_name.to_string();
+        let base = base
+            .strip_prefix('"')
+            .and_then(|path| path.strip_suffix('"'))
+            .unwrap_or(&base);
         let inheritance = if base.starts_with("res://") && base.ends_with(".rs") {
             format!("// godot-rust-extends: {base}")
         } else if base.is_empty() {
@@ -723,19 +727,22 @@ impl IScriptLanguageExtension for RustScriptLanguage {
                     result.set("result", Error::OK.ord());
                     result.set("type", 0);
                     result.set("script_path", location["path"].as_str().unwrap_or_default());
-                    result.set("location", location["line"].as_i64().unwrap_or(0));
+                    result.set(
+                        "location",
+                        location["line"].as_i64().map_or(-1, |line| line + 1),
+                    );
                     return result.upcast_any_dictionary();
                 }
             }
         }
-        if let Some(found) = editor::symbols(&code.to_string())
+        if let Some(found) = editor::symbols(&code.to_string().replace('\u{ffff}', ""))
             .into_iter()
             .find(|item| item.name == symbol.to_string())
         {
             result.set("result", Error::OK.ord());
             result.set("type", 0);
             result.set("script_path", &path);
-            result.set("location", found.line - 1);
+            result.set("location", found.line);
         } else {
             result.set("result", Error::ERR_UNAVAILABLE.ord());
             result.set("type", 0);

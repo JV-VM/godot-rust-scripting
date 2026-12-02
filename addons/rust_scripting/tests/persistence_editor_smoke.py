@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Real Inspector widgets, inert storage, UID moves and native signal generation."""
-import argparse,sys,hashlib
+import argparse,sys,hashlib,json
 from pathlib import Path
 from qualification_common import ADDON,Fixture,write_json
+from native_language_editor_smoke import instrument
 
 TOOL='''// godot-rust-script
 // godot-rust-base: Node3D
@@ -46,10 +47,13 @@ def main():
  try:
   f.write('adapter.rs',TOOL);f.write('inert.rs',INERT)
   f.write('editor_scene.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://adapter.rs" id="1"]\n[node name="EditorAdapter" type="Node3D"]\nscript=ExtResource("1")\n')
+  hooks=('can_make_function','find_function','make_function')
+  patch=instrument(f,'lib.rs','impl IScriptLanguageExtension for RustScriptLanguage {',hooks) if a.gui else None
   f.build();f.editor_probe((ADDON/'tests/persistence_editor_probe.gd').read_text())
   prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if a.gui else ['--headless']
   output=f.run('editor',[f.godot,*prefix,'--editor','--path',str(f.project)],timeout=180)
   if 'PERSISTENCE_EDITOR_PASS' not in output or 'ERROR:' in output or 'NON_TOOL_' in output:raise RuntimeError(output[-6000:])
+  editor_output=output
   # The editor saved the native-generated handler at author source, then a new
   # process compiles and executes it. Text reload is not native hot reload.
   f.run('handler-build',[sys.executable,str(f.addon/'rust/build_editor.py')])
@@ -88,5 +92,16 @@ def main():
         'status': 'pass',
         'delivery': 'workflow',
         'checks': ['inert-storage', 'nil-revert', 'undo-redo', 'multi-object']}]})
+  if a.gui:
+   report=f.root/'result.json'
+   result=json.loads(report.read_text())
+   result['observation_patch_sha256']=patch
+   for hook in hooks:
+    count=editor_output.splitlines().count('EDITOR_NATIVE lib.rs '+hook)
+    if count<1:raise RuntimeError('Native Signals dock did not dispatch '+hook)
+    result['contract_assertions'].append({'id':'ScriptLanguageExtension._'+hook,
+     'status':'pass','delivery':'engine','checks':['native-signal-handler','handler-runtime'],
+     'observed_calls':count})
+   write_json(report,result)
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','error':str(error)});raise
 if __name__=='__main__':main()
