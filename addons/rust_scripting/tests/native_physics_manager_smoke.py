@@ -310,7 +310,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--xvfb')
-    parser.add_argument('--lifecycle-only', action='store_true')
     args = parser.parse_args()
     fixture = Fixture(args.output)
     fixture.write('addons/rust_scripting/rust/src/physics_fixture.rs', FACTORY)
@@ -355,40 +354,38 @@ def main():
         base = f'PhysicsServer{dimension}DExtension'
         assertions.extend([proof(base+'._init', 'native-engine-initializes-selected-rust-provider'),
                            proof(base+'._finish', 'native-engine-finishes-selected-rust-provider')])
-    write_json(fixture.root/'lifecycle-result.json', {'status': 'pass', 'provenance': fixture.provenance,
-               'contract_assertions': assertions})
-    if not args.lifecycle_only:
-        with virtual_display(fixture.root, args.xvfb) as display:
-            for dimension in ('2', '3'):
-                process_project(fixture, dimension)
-                env = {**fixture.env, 'RUST_NATIVE_PHYSICS_STARTUP': dimension,
-                       'DISPLAY': display, 'LIBGL_ALWAYS_SOFTWARE': '1', '__GLX_VENDOR_LIBRARY_NAME': 'mesa'}
-                output = fixture.run(f'scene-{dimension}d', [fixture.godot, '--path', str(fixture.project),
-                    '--display-driver', 'x11', '--rendering-method', 'gl_compatibility', '--debug-collisions',
-                    '--fixed-fps', '60', '--script', 'res://scene.gd'], env=env, timeout=30)
-                lines = output.splitlines()
-                checks = json.loads(next(line.removeprefix('PHYSICS_MANAGER_SCENE ') for line in lines
-                                         if line.startswith('PHYSICS_MANAGER_SCENE ')))
-                if not all(checks.values()) or any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in lines):
-                    raise RuntimeError(output[-7500:])
-                base = f'PhysicsServer{dimension}DExtension'
-                capacity = f'PHYSICS_MANAGER_CONTACT_CAPACITY {dimension} '
-                if not any(line.startswith(capacity) and int(line.removeprefix(capacity)) > 1 for line in lines):
-                    raise RuntimeError('Viewport did not set the native contact capacity')
-                if lines.count(f'PHYSICS_MANAGER_FLUSH_QUERY {dimension}') < 2:
-                    raise RuntimeError('Native Area did not check both monitorability transitions')
-                assertions.extend(proof(base+'._'+hook, 'native-viewport-renders-one-of-two-contacts')
-                                  for hook in ('space_set_debug_contacts', 'space_get_contacts', 'space_get_contact_count'))
-                assertions.append(proof(base+'._is_flushing_queries', 'native-monitorability-while-not-flushing'))
-                if dimension == '2':
-                    assertions.extend([proof(base+'._area_set_pickable', 'native-area-pickability'),
-                                       proof(base+'._body_set_pickable', 'native-body-pickability')])
-                else:
-                    assertions.append(proof(base+'._soft_body_get_collision_exceptions',
-                                            'native-soft-body-resolves-collision-exception'))
+    with virtual_display(fixture.root, args.xvfb) as display:
+        for dimension in ('2', '3'):
+            process_project(fixture, dimension)
+            env = {**fixture.env, 'RUST_NATIVE_PHYSICS_STARTUP': dimension,
+                   'DISPLAY': display, 'LIBGL_ALWAYS_SOFTWARE': '1', '__GLX_VENDOR_LIBRARY_NAME': 'mesa'}
+            output = fixture.run(f'scene-{dimension}d', [fixture.godot, '--path', str(fixture.project),
+                '--display-driver', 'x11', '--rendering-method', 'gl_compatibility', '--debug-collisions',
+                '--fixed-fps', '60', '--script', 'res://scene.gd'], env=env, timeout=30)
+            lines = output.splitlines()
+            checks = json.loads(next(line.removeprefix('PHYSICS_MANAGER_SCENE ') for line in lines
+                                     if line.startswith('PHYSICS_MANAGER_SCENE ')))
+            if not all(checks.values()) or any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in lines):
+                raise RuntimeError(output[-7500:])
+            base = f'PhysicsServer{dimension}DExtension'
+            capacity = f'PHYSICS_MANAGER_CONTACT_CAPACITY {dimension} '
+            if not any(line.startswith(capacity) and int(line.removeprefix(capacity)) > 1 for line in lines):
+                raise RuntimeError('Viewport did not set the native contact capacity')
+            if lines.count(f'PHYSICS_MANAGER_FLUSH_QUERY {dimension}') < 2:
+                raise RuntimeError('Native Area did not check both monitorability transitions')
+            assertions.extend(proof(base+'._'+hook, 'native-viewport-renders-one-of-two-contacts')
+                              for hook in ('space_set_debug_contacts', 'space_get_contacts', 'space_get_contact_count'))
+            assertions.append(proof(base+'._is_flushing_queries', 'native-monitorability-while-not-flushing'))
+            if dimension == '2':
+                assertions.extend([proof(base+'._area_set_pickable', 'native-area-pickability'),
+                                   proof(base+'._body_set_pickable', 'native-body-pickability')])
+            else:
+                assertions.append(proof(base+'._soft_body_get_collision_exceptions',
+                                        'native-soft-body-resolves-collision-exception'))
     write_json(fixture.root/'result.json', {'status': 'pass', 'provenance': fixture.provenance,
                'registration_patch_sha256': hashlib.sha256(patch.encode()).hexdigest(),
                'factory_sha256': hashlib.sha256(FACTORY.encode()).hexdigest(),
+               'checks': sorted({check for item in assertions for check in item['checks']}),
                'contract_assertions': assertions})
     print(f'Native physics manager contracts verified: {len(assertions)}')
 
