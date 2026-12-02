@@ -57,6 +57,7 @@ def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=Fal
         ('native-media', 'native_media_smoke.py', []),
         ('native-script-protocol', 'native_script_protocol_smoke.py', []),
         ('native-export-customization', 'native_export_customization_smoke.py', []),
+        ('native-export-platform-contracts', 'native_export_platform_contract_smoke.py', []),
         ('release-gate', 'release_gate_smoke.py', []),
         ('native-language-catalogs', 'language_catalog_smoke.py', []),
         ('language-services', 'language_contract_smoke.py', []),

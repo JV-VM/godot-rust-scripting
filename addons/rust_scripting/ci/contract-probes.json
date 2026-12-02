@@ -8336,6 +8336,141 @@
         "reject-corrupt-archive",
         "real-candidate-without-approval-is-blocked"
       ]
+    },
+    "EditorExportPlatformExtension._get_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "platform-name-selects-preset"
+      ]
+    },
+    "EditorExportPlatformExtension._get_os_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-os-name-uses-native-virtual"
+      ]
+    },
+    "EditorExportPlatformExtension._get_logo": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "logo-reaches-native-preset-list"
+      ]
+    },
+    "EditorExportPlatformExtension._get_platform_features": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "platform-feature-visible"
+      ]
+    },
+    "EditorExportPlatformExtension._get_preset_features": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "preset-feature-visible"
+      ]
+    },
+    "EditorExportPlatformExtension._has_valid_export_configuration": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "export-config-can-disable-export"
+      ]
+    },
+    "EditorExportPlatformExtension._has_valid_project_configuration": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "project-config-can-disable-export"
+      ]
+    },
+    "EditorExportPlatformExtension._get_binary_extensions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "extension-reaches-native-save-dialog"
+      ]
+    },
+    "EditorExportPlatformExtension._export_project": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-platform-contracts"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-export-writes-exact-arguments"
+      ]
+    },
+    "AudioStreamPlaybackResampled._get_stream_sampling_rate": {
+      "probes": {
+        "linux-x86_64": [
+          "native-audio"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-24000hz-resampled-waveform",
+        "native-config-without-main-script",
+        "real-audio-worker-callbacks",
+        "audio-state-drop-balance"
+      ]
+    },
+    "ScriptLanguageExtension._debug_get_current_stack_info": {
+      "probes": {
+        "linux-x86_64": [
+          "native-script-protocol"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-engine-captures-rust-frame-source-and-line"
+      ]
+    },
+    "ScriptLanguageExtension._debug_parse_stack_level_expression": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "local-debugger-evaluated-typed-expression"
+      ]
     }
   }
 }

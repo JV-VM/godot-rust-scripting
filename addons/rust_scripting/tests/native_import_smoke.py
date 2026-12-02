@@ -155,6 +155,10 @@ func run():
     print("IMPORT_PROBE " + JSON.stringify({"hooks": Array(importer.get("seen")), "outputs": semantic}))
     remove_import_plugin(importer)
     importer = null
+    for step in range(3):
+        await get_tree().process_frame
+    while fs.is_scanning():
+        await get_tree().process_frame
     get_tree().quit(0)
 '''
 

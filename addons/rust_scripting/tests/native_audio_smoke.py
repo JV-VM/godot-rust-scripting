@@ -40,6 +40,19 @@ impl Playback for Tone{
   if count==out.capacity(){assert!(!out.push(StereoFrame::default()));}
  }
 }
+struct Ramp;
+impl Playback for Ramp {
+ fn start(&self, _from:f64) {}
+ fn stop(&self) {}
+ fn is_playing(&self)->bool { true }
+ fn position(&self)->f64 { 0.0 }
+ fn mix(&self,_rate:f64,out:&mut Output<'_>) {
+  for i in 0..out.capacity() {
+   let value = i as f32 / 256.0;
+   assert!(out.push(StereoFrame{left:value,right:-value}));
+  }
+ }
+}
 struct Gain;
 impl Effect for Gain{
  fn process(&self,input:&Input<'_>,out:&mut Output<'_>){
@@ -53,10 +66,11 @@ impl Effect for Gain{
 }
 #[derive(Default)]pub struct Script;
 impl RustObjectScript for Script{
- fn methods(&self)->Vec<ScriptMethod>{vec![ScriptMethod{name:"stream",arguments:&[]},ScriptMethod{name:"resampled",arguments:&[]},ScriptMethod{name:"effect",arguments:&[]},ScriptMethod{name:"stats",arguments:&[]},ScriptMethod{name:"panic_mix",arguments:&[]},ScriptMethod{name:"panic_effect",arguments:&[]}]}
+ fn methods(&self)->Vec<ScriptMethod>{vec![ScriptMethod{name:"stream",arguments:&[]},ScriptMethod{name:"resampled",arguments:&[]},ScriptMethod{name:"ramp",arguments:&[]},ScriptMethod{name:"effect",arguments:&[]},ScriptMethod{name:"stats",arguments:&[]},ScriptMethod{name:"panic_mix",arguments:&[]},ScriptMethod{name:"panic_effect",arguments:&[]}]}
  fn call_method(&mut self,_owner:&mut Gd<Object>,name:&str,_args:&[&Variant])->Option<Variant>{Some(match name{
   "stream"=>native_audio::stream_resource(||Arc::new(Tone::new()),None).unwrap().to_variant(),
   "resampled"=>native_audio::stream_resource(||Arc::new(Tone::new()),Some(24000.0)).unwrap().to_variant(),
+  "ramp"=>native_audio::stream_resource(||Arc::new(Ramp),Some(24000.0)).unwrap().to_variant(),
   "effect"=>native_audio::effect_resource(||Arc::new(Gain)).to_variant(),
   "panic_effect"=>{PANIC_EFFECT.store(true,Ordering::SeqCst);true.to_variant()},
   "panic_mix"=>{PANIC_MIX.store(true,Ordering::SeqCst);true.to_variant()},
@@ -106,6 +120,14 @@ func run():
  interpolated.mix_audio(1.0,1024)
  check(constant(interpolated.mix_audio(1.0,1024),Vector2(0.25,-0.125)),"native-resampled-recovers")
  interpolated.stop();interpolated=null;playback=null;second=null
+ # Away from the cubic interpolation history, a linear ramp has a slope
+ # proportional to the source rate that the engine actually requested.
+ var ramp=factory.call("ramp").instantiate_playback();ramp.start()
+ var wave=ramp.mix_audio(1.0,96)
+ var expected_slope=32.0 * (24000.0 / AudioServer.get_mix_rate()) / 256.0
+ check(wave.size()==96 and is_equal_approx(wave[64].x-wave[32].x,expected_slope) and
+       is_equal_approx(wave[64].y-wave[32].y,-expected_slope),"native-24000hz-resampled-waveform")
+ ramp.stop();ramp=null
  # The audio server retains only native resources, never the factory's main script.
  factory.call("panic_effect");factory=null
  AudioServer.add_bus();var bus=AudioServer.bus_count-1;AudioServer.set_bus_name(bus,"RustProof")
@@ -158,6 +180,7 @@ def main():
             'AudioStreamPlayback._is_playing':['independent-playback-state', 'native-stop-silent-tail'],
             'AudioStreamPlayback._get_playback_position':['independent-playback-state', 'native-seek'],
             'AudioStreamPlayback._mix':['independent-playback-state','native-seek','native-mix-capacity-1','native-mix-capacity-7','native-mix-capacity-1024','native-partial-frame-count','native-stop-silent-tail','native-mix-panic-contained','native-mix-recovers'],
+            'AudioStreamPlaybackResampled._get_stream_sampling_rate':['native-24000hz-resampled-waveform'],
             'AudioStreamPlaybackResampled._mix_resampled':['native-resampled-buffer','native-resampled-panic-silence','native-resampled-recovers','audio-thread-native-resampled-samples'],
             'AudioEffectInstance._process':['audio-thread-native-effect-samples','native-effect-panic-recovers'],
         }

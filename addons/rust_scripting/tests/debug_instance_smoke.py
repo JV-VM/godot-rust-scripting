@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Native debugger owner pointer, real TCP consumption and stale-origin rejection."""
 from pathlib import Path
-import argparse, json, os, sys
+import argparse, json, os, re, subprocess, sys
 from qualification_common import Fixture, write_json
 import remote_debug_probe as remote
 from debugger_contract_sources import CHILD
@@ -112,6 +112,15 @@ def main():
     calls=sum(data[0]=='self' for data in variables)
     if calls<1:raise RuntimeError('No native debugger owner query observed')
     breaks=[i+1 for i,line in enumerate(remote.SOURCE.splitlines()) if 'REMOTE_BREAK' in line or 'REMOTE_HELPER' in line]
+    local_command = [f.godot, '--headless', '--debug', '--path', str(f.project),
+                     '--breakpoints', f'res://remote_base.rs:{breaks[0]}',
+                     '--script', 'res://remote.gd']
+    local = subprocess.run(local_command, input='print captured\ncontinue\n', text=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30, env=f.env)
+    (f.root/'local-debugger.log').write_text(local.stdout)
+    if (local.returncode != 0 or 'REMOTE_CLIENT_PASS' not in local.stdout
+            or not re.search(r'^debug> 7$', local.stdout, re.MULTILINE)):
+        raise RuntimeError(f'Native local debugger did not evaluate scoped Rust data: {local.stdout}')
     transport_checks={
         '_debug_get_stack_level_count': bool(dumps) and all(data[0]==len(data)-1 and data[0]%3==0 for data in dumps) and any(data[0]==6 for data in dumps),
         '_debug_get_stack_level_line': len(dumps)>=2 and set(breaks) <= {data[2] for data in dumps},
@@ -127,6 +136,10 @@ def main():
     assertions=[
         {'id':'ScriptLanguageExtension._debug_get_stack_level_instance','status':'pass',
          'delivery':'engine','checks':checks[:],'observed_calls':calls}]
+    checks.append('local-debugger-evaluated-typed-expression')
+    assertions.append({'id': 'ScriptLanguageExtension._debug_parse_stack_level_expression',
+                       'status': 'pass', 'delivery': 'engine',
+                       'checks': ['local-debugger-evaluated-typed-expression']})
     for hook in transport_checks:
         check='remote-debugger:'+hook
         checks.append(check)

@@ -2,6 +2,12 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.12 — native export platform, audio rate and debugger
+
+- Exercise the Rust platform through the native Project Export dialog, including its preset features, validation, save filter and export arguments.
+- Verify the sample rate by measuring the waveform resampled by the engine.
+- Capture a Rust backtrace through the engine and evaluate a Rust frame expression through the native console debugger.
+
 ## 0.1.12-dev.11 — native editor, media and debugger contracts
 
 - Exercise typed arguments, resources and engine objects in the native forwarding campaign.
