@@ -7784,6 +7784,558 @@
       "checks": [
         "native-doc-rust-language-name"
       ]
+    },
+    "Mesh._surface_get_blend_shape_arrays": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Mesh._surface_get_blend_shape_arrays"
+      ],
+      "native_observation": true
+    },
+    "Mesh._surface_set_material": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Mesh._surface_set_material"
+      ],
+      "native_observation": true
+    },
+    "Mesh._surface_get_material": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Mesh._surface_get_material"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_contact_collider_object": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_contact_collider_object"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState2DExtension._get_space_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState2DExtension._get_space_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_contact_collider_object": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_contact_collider_object"
+      ],
+      "native_observation": true
+    },
+    "PhysicsDirectBodyState3DExtension._get_space_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsDirectBodyState3DExtension._get_space_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._space_get_direct_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._space_get_direct_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer2DExtension._body_get_direct_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer2DExtension._body_get_direct_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._space_get_direct_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._space_get_direct_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._body_get_direct_state": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._body_get_direct_state"
+      ],
+      "native_observation": true
+    },
+    "PhysicsServer3DExtension._soft_body_update_rendering_server": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:PhysicsServer3DExtension._soft_body_update_rendering_server"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_set_texture_image": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_set_texture_image"
+      ],
+      "native_observation": true
+    },
+    "TextServerExtension._font_get_texture_image": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextServerExtension._font_get_texture_image"
+      ],
+      "native_observation": true
+    },
+    "Texture3D._get_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:Texture3D._get_data"
+      ],
+      "native_observation": true
+    },
+    "TextureLayered._get_layered_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextureLayered._get_layered_type"
+      ],
+      "native_observation": true
+    },
+    "TextureLayered._get_layer_data": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:TextureLayered._get_layer_data"
+      ],
+      "native_observation": true
+    },
+    "WebRTCPeerConnectionExtension._create_data_channel": {
+      "probes": {
+        "linux-x86_64": [
+          "native-forwarding"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-forwarding:WebRTCPeerConnectionExtension._create_data_channel"
+      ],
+      "native_observation": true
+    },
+    "ScriptLanguageExtension._debug_get_stack_level_count": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-debugger:_debug_get_stack_level_count"
+      ]
+    },
+    "ScriptLanguageExtension._debug_get_stack_level_line": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-debugger:_debug_get_stack_level_line"
+      ]
+    },
+    "ScriptLanguageExtension._debug_get_stack_level_function": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-debugger:_debug_get_stack_level_function"
+      ]
+    },
+    "ScriptLanguageExtension._debug_get_stack_level_source": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-debugger:_debug_get_stack_level_source"
+      ]
+    },
+    "ScriptLanguageExtension._debug_get_stack_level_locals": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-debugger:_debug_get_stack_level_locals"
+      ]
+    },
+    "ScriptLanguageExtension._debug_get_stack_level_members": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-debugger:_debug_get_stack_level_members"
+      ]
+    },
+    "ScriptLanguageExtension._debug_get_globals": {
+      "probes": {
+        "linux-x86_64": [
+          "debug-instance"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "remote-debugger:_debug_get_globals"
+      ]
+    },
+    "EditorImportPlugin._get_importer_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-import"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "import:selected-rust-importer"
+      ],
+      "native_observation": true
+    },
+    "EditorImportPlugin._get_visible_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-import"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "import:visible-native-importer"
+      ],
+      "native_observation": true
+    },
+    "EditorImportPlugin._get_preset_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-import"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "import:visible-native-preset"
+      ],
+      "native_observation": true
+    },
+    "EditorImportPlugin._get_recognized_extensions": {
+      "probes": {
+        "linux-x86_64": [
+          "native-import"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "import:selected-rust-importer"
+      ],
+      "native_observation": true
+    },
+    "EditorImportPlugin._get_import_options": {
+      "probes": {
+        "linux-x86_64": [
+          "native-import"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "import:imported-option-default"
+      ],
+      "native_observation": true
+    },
+    "EditorImportPlugin._get_save_extension": {
+      "probes": {
+        "linux-x86_64": [
+          "native-import"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "import:saved-native-res"
+      ],
+      "native_observation": true
+    },
+    "EditorImportPlugin._get_resource_type": {
+      "probes": {
+        "linux-x86_64": [
+          "native-import"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "import:advertised-resource-type"
+      ],
+      "native_observation": true
+    },
+    "EditorImportPlugin._import": {
+      "probes": {
+        "linux-x86_64": [
+          "native-import"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "import:renderable-gradient-values"
+      ],
+      "native_observation": true
+    },
+    "VideoStream._instantiate_playback": {
+      "probes": {
+        "linux-x86_64": [
+          "native-media"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-player-used-returned-playback"
+      ]
+    },
+    "VideoStreamPlayback._update": {
+      "probes": {
+        "linux-x86_64": [
+          "native-media"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-player-delta-position-and-finished"
+      ]
+    },
+    "AnimationNodeExtension._process_animation_node": {
+      "probes": {
+        "linux-x86_64": [
+          "native-media"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "manual-animation-tree-produced-typed-playback-info"
+      ]
+    },
+    "MovieWriter._get_audio_mix_rate": {
+      "probes": {
+        "linux-x86_64": [
+          "native-movie"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-dummy-mix-rate-48000"
+      ]
+    },
+    "MovieWriter._get_audio_speaker_mode": {
+      "probes": {
+        "linux-x86_64": [
+          "native-movie"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-dummy-speaker-mode-stereo"
+      ]
+    },
+    "EditorExportPlugin._get_name": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-customization"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-editor-requested-name"
+      ]
+    },
+    "EditorExportPlugin._customize_resource": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-customization"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "exported-gradient-reflects-rust-resource"
+      ]
+    },
+    "EditorExportPlugin._customize_scene": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-customization"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "exported-scene-reflects-rust-node"
+      ]
+    },
+    "EditorExportPlugin._get_customization_configuration_hash": {
+      "probes": {
+        "linux-x86_64": [
+          "native-export-customization"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "changed-native-hash-regenerates-customized-pack"
+      ]
+    },
+    "ScriptExtension._inherits_script": {
+      "probes": {
+        "linux-x86_64": [
+          "native-script-protocol"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "typed-godot-array-retains-rust-child"
+      ]
+    },
+    "ScriptExtension._get_method_info": {
+      "probes": {
+        "linux-x86_64": [
+          "native-script-protocol"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "gdscript-analyzes-exact-native-script-arity"
+      ]
+    },
+    "ScriptExtension._get_rpc_config": {
+      "probes": {
+        "linux-x86_64": [
+          "native-script-protocol"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "native-script-rpc-mode-and-transfer-metadata"
+      ]
+    },
+    "feature.guarded-export-bundles": {
+      "probes": {
+        "linux-x86_64": [
+          "guarded-export-x11"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "gui-export-failure",
+        "cli-export-failure",
+        "gui-export-success",
+        "bundle-executes",
+        "publication-rollback",
+        "crash-recovery"
+      ]
+    },
+    "feature.stable-release-gate": {
+      "probes": {
+        "linux-x86_64": [
+          "release-gate"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "target-execution-and-all-checks",
+        "reject-stale-or-emulated-platform",
+        "stable-requires-verified-evidence-and-independent-human",
+        "reject-corrupt-archive",
+        "real-candidate-without-approval-is-blocked"
+      ]
     }
   }
 }

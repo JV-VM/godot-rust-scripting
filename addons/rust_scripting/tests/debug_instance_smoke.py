@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Native debugger owner pointer, real TCP consumption and stale-origin rejection."""
 from pathlib import Path
-import argparse, os, sys
+import argparse, json, os, sys
 from qualification_common import Fixture, write_json
 import remote_debug_probe as remote
 from debugger_contract_sources import CHILD
@@ -99,15 +99,39 @@ def main():
     f=Fixture(args.output or Path(os.environ['RUST_DEBUG_INSTANCE_DIR']))
     f.write('instance.rs',SOURCE);f.write('resource-instance.rs',SOURCE.replace('godot-rust-base: Node','godot-rust-base: Resource'));f.write('instance.gd',PROBE)
     remote.write_sources(f.project,CHILD)
+    f.write('debug_globals.tscn','[gd_scene format=3]\n[node name="DebugCatalog" type="Node"]\n')
+    f.config += '[autoload]\nRustDebugCatalog="*res://debug_globals.tscn"\n'
+    f.write('project.godot',f.config)
     f.build()
     output=f.run('lifetime',[f.godot,'--headless','--debug','--path',str(f.project),'--script','res://instance.gd'],timeout=30)
     if 'DEBUG_INSTANCE_LIFETIME_PASS' not in output or 'SCRIPT ERROR' in output or '\nERROR:' in output:raise RuntimeError(output)
     remote.validate(f.root,f.project,f.env)
-    import json
-    calls=sum(packet[0]=='stack_frame_var' and packet[2][0]=='self' for packet in json.loads((f.root/'remote-transcript.json').read_text()))
+    packets=json.loads((f.root/'remote-transcript.json').read_text())
+    variables=[packet[2] for packet in packets if packet[0]=='stack_frame_var']
+    dumps=[packet[2] for packet in packets if packet[0]=='stack_dump']
+    calls=sum(data[0]=='self' for data in variables)
     if calls<1:raise RuntimeError('No native debugger owner query observed')
+    breaks=[i+1 for i,line in enumerate(remote.SOURCE.splitlines()) if 'REMOTE_BREAK' in line or 'REMOTE_HELPER' in line]
+    transport_checks={
+        '_debug_get_stack_level_count': bool(dumps) and all(data[0]==len(data)-1 and data[0]%3==0 for data in dumps) and any(data[0]==6 for data in dumps),
+        '_debug_get_stack_level_line': len(dumps)>=2 and set(breaks) <= {data[2] for data in dumps},
+        '_debug_get_stack_level_function': {'helper','process'} <= {data[3] for data in dumps},
+        '_debug_get_stack_level_source': all(file=='res://remote_base.rs' for data in dumps for file in data[1::3]),
+        '_debug_get_stack_level_locals': any(data[:4]==['captured',0,2,7] for data in variables),
+        '_debug_get_stack_level_members': any(data[:4]==['hits',1,2,0] for data in variables),
+        '_debug_get_globals': any(data[0]=='RustDebugCatalog' and data[1]==2 and data[2]==24 for data in variables),
+    }
+    if not all(transport_checks.values()):
+        raise RuntimeError(f'Native debugger transcript does not establish every hook: {transport_checks}')
     checks=['native-self-through-tcp','live-instance','invalid-stack-level','detached-instance','replacement-instance','revision-generation','freed-owner','queued-owner','send-sync-origin','worker-query-rejected','refcounted-owner']
-    write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,'contract_assertions':[
-        {'id':'ScriptLanguageExtension._debug_get_stack_level_instance','status':'pass','delivery':'engine','checks':checks,'observed_calls':calls}]})
+    assertions=[
+        {'id':'ScriptLanguageExtension._debug_get_stack_level_instance','status':'pass',
+         'delivery':'engine','checks':checks[:],'observed_calls':calls}]
+    for hook in transport_checks:
+        check='remote-debugger:'+hook
+        checks.append(check)
+        assertions.append({'id':'ScriptLanguageExtension.'+hook,'status':'pass','delivery':'engine','checks':[check]})
+    write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,
+                                   'contract_assertions':assertions})
     print('Native script instance identity, lifetime and real debugger consumption: PASS',flush=True)
 if __name__=='__main__':main()

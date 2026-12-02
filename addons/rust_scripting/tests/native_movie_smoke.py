@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Capture real rendered frames with the engine's native MovieWriter ptrcall."""
 import argparse
+import difflib
+import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -11,7 +14,7 @@ from qualification_display import virtual_display
 SOURCE = '''// godot-rust-script
 use godot::prelude::*;
 use godot::global::Error;
-use godot::classes::Image;
+use godot::classes::{AudioServer, Image};
 use std::{fs::File, io::Write};
 #[derive(Default)] pub struct Script;
 impl crate::bridge::RustObjectScript for Script {
@@ -24,7 +27,8 @@ impl crate::native_movie::Writer for Capture {
  fn begin(&mut self,size:Vector2i,fps:u32,path:&str)->Error {
   self.fail=path.contains("failed-frame");
   let mut file=File::create(path).unwrap();
-  writeln!(file,"begin {} {} {}",size.x,size.y,fps).unwrap();
+  let audio = AudioServer::singleton();
+  writeln!(file,"begin {} {} {} {} {}",size.x,size.y,fps,audio.get_mix_rate(),audio.get_speaker_mode().ord()).unwrap();
   self.output=Some(file); Error::OK
  }
  fn frame(&mut self,image:Gd<Image>,audio:&[i32])->Error {
@@ -56,25 +60,43 @@ renderer/rendering_method="gl_compatibility"
 movie_writer/script="res://capture.rs"
 ''')
     try:
+        writer = f.addon/'rust/src/native_movie.rs'
+        original = writer.read_text()
+        observed = original
+        for hook in ('get_audio_mix_rate', 'get_audio_speaker_mode'):
+            observed, count = re.subn(
+                rf'(    fn {hook}\(&self\) -> \w+ \{{\n)',
+                rf'\1        godot::prelude::godot_print!("MOVIE_NATIVE {hook}");\n', observed)
+            if count != 1:
+                raise RuntimeError(f'Missing unique MovieWriter callback: {hook}')
+        writer.write_text(observed)
+        patch = ''.join(difflib.unified_diff(original.splitlines(True), observed.splitlines(True),
+                                             'archive/native_movie.rs', 'fixture/native_movie.rs'))
+        (f.root/'audio-observation.patch').write_text(patch)
         f.build()
         checks = ['rendered-image', 'bounded-stereo-pcm', 'failed-frame-stops-delivery',
-                  'finalization', 'native-write-begin-parameters', 'case-insensitive-writer-selection']
+                  'finalization', 'native-write-begin-parameters', 'case-insensitive-writer-selection',
+                  'native-dummy-mix-rate-48000', 'native-dummy-speaker-mode-stereo']
         with virtual_display(f.root, args.xvfb) as display:
             env = {**f.env, 'DISPLAY':display, 'LIBGL_ALWAYS_SOFTWARE':'1'}
             for case in ['normal', 'failed-frame']:
                 path = f.root/(case+'.RGBTEST')
-                f.run(case,[f.godot,'--display-driver','x11','--rendering-method','gl_compatibility',
+                log = f.run(case,[f.godot,'--display-driver','x11','--rendering-method','gl_compatibility',
                             '--path',str(f.project),'--fixed-fps','59','--quit-after','6',
                             '--write-movie',str(path)],env=env,timeout=90)
                 lines = path.read_text().splitlines()
                 frames = lines[1:-1]
-                if lines[0] != 'begin 96 64 59' or lines[-1] != 'end':
+                if lines[0] != 'begin 96 64 59 48000 0' or lines[-1] != 'end':
                     raise RuntimeError(f'{case}: invalid movie lifecycle: {lines}')
+                for hook in ('get_audio_mix_rate', 'get_audio_speaker_mode'):
+                    if log.splitlines().count('MOVIE_NATIVE ' + hook) != 1:
+                        raise RuntimeError(f'{case}: movie driver did not call {hook} once')
                 if not frames or any(line != 'frame 96 64 1626 true' for line in frames):
                     raise RuntimeError(f'{case}: unexpected frame data: {frames}')
                 if case == 'normal' and len(frames) < 2 or case == 'failed-frame' and len(frames) != 1:
                     raise RuntimeError(f'{case}: unexpected delivery count {len(frames)}')
         write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,
+                   'observation_patch_sha256':hashlib.sha256(patch.encode()).hexdigest(),
                    'contract_assertions':[{'id':'MovieWriter._write_frame','delivery':'engine','status':'pass',
                                            'observed_calls':len((f.root/'normal.RGBTEST').read_text().splitlines())-2,
                                            'checks':['rendered-image','bounded-stereo-pcm','failed-frame-stops-delivery','finalization']},
@@ -83,6 +105,8 @@ movie_writer/script="res://capture.rs"
                              '_handles_file':'case-insensitive-writer-selection',
                              '_write_begin':'native-write-begin-parameters',
                              '_write_end':'finalization',
+                             '_get_audio_mix_rate':'native-dummy-mix-rate-48000',
+                             '_get_audio_speaker_mode':'native-dummy-speaker-mode-stereo',
                          }.items()]]})
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'error':str(error)})

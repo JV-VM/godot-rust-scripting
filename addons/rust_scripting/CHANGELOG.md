@@ -2,6 +2,13 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.11 — native editor, media and debugger contracts
+
+- Exercise typed arguments, resources and engine objects in the native forwarding campaign.
+- Verify debugger stack and scope data over the engine's remote debugging protocol.
+- Exercise Rust import and export customizations in Godot, validate native video and animation delivery, and observe movie audio configuration.
+- Replay guarded bundle publication and test how frozen evidence affects the stable release gate.
+
 ## 0.1.12-dev.10 — additional typed forwarding and editor cases
 
 - Expand native forwarding coverage for networking extension objects, callable and typed-container arguments, and more physics, text and mesh metadata.

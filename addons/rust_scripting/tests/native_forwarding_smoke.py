@@ -47,13 +47,45 @@ VALUES = {
     'PackedStringArray': ('PackedStringArray', 'PackedStringArray::from(&[GString::from("rust")][..])',
                           'PackedStringArray(["rust"])'),
 }
+OBJECTS = {
+    'Object': 'Object',
+    'Image': 'Image',
+    'Material': 'Material',
+    'PhysicsDirectSpaceState2D': 'PhysicsDirectSpaceState2D',
+    'PhysicsDirectSpaceState3D': 'PhysicsDirectSpaceState3D',
+    'PhysicsDirectBodyState2D': 'PhysicsDirectBodyState2D',
+    'PhysicsDirectBodyState3D': 'PhysicsDirectBodyState3D',
+    'PhysicsServer3DRenderingServerHandler': 'PhysicsServer3DRenderingServerHandler',
+    'VideoStreamPlayback': 'VideoStreamPlayback',
+    'WebRTCDataChannel': 'WebRtcDataChannel',
+}
+for name, rust_class in OBJECTS.items():
+    rust_type = f'Option<Gd<godot::classes::{rust_class}>>'
+    VALUES[name] = (
+        rust_type,
+        f'self.objects.get("{name}").unwrap().to::<{rust_type}>()',
+        f'proof_objects["{name}"]',
+    )
+
+for name, rust_type in [('Image', 'Gd<godot::classes::Image>'), ('Array', 'godot::builtin::VarArray')]:
+    key = 'typedarray::' + name
+    VALUES[key] = (
+        f'Array<{rust_type}>',
+        f'self.objects.get("{key}").unwrap().to::<Array<{rust_type}>>()',
+        f'proof_objects["{key}"]',
+    )
+
+# Godot binds the layered type as an enum on the public side and an int
+# in the extension virtual. Use a real enum member for the two signatures.
+ENUM_INT_ENTRY = 'TextureLayered._get_layered_type'
+
 BASES = {
     'PhysicsServer2DExtension', 'PhysicsServer3DExtension',
     'PhysicsDirectBodyState2DExtension', 'PhysicsDirectBodyState3DExtension',
     'TextServerExtension', 'Texture2D', 'Texture3D', 'TextureLayered', 'StreamPeerExtension',
     'PacketPeerExtension', 'StyleBox', 'Mesh', 'MultiplayerPeerExtension',
     'WebRTCDataChannelExtension', 'WebRTCPeerConnectionExtension',
-    'PhysicsServer3DRenderingServerHandler',
+    'PhysicsServer3DRenderingServerHandler', 'VideoStream',
 }
 
 # A separate measured window surrounds each call, including the observed
@@ -64,7 +96,7 @@ var proof_rid: RID
 var proof_vectors: Array[Vector2i] = [Vector2i(2, 3)]
 var proof_handles: Array[RID] = []
 var proof_inputs: Array
-var proof_names = PackedStringArray(["proof_rid", "proof_callback", "proof_vectors", "proof_handles"])
+var proof_names = PackedStringArray(["proof_rid", "proof_callback", "proof_vectors", "proof_handles", "proof_objects"])
 
 func run_case(instance, entry):
     instance.set("observed", "")
@@ -99,7 +131,22 @@ func _initialize():
         return
     proof_handles.append(proof_rid)
     var callback = Callable(self, "_process")
-    proof_inputs = [proof_rid, callback, proof_vectors, proof_handles]
+    var image = Image.create_empty(2, 3, false, Image.FORMAT_RGBA8)
+    var image_array: Array[Image] = [image]
+    var nested = Array([[23]], TYPE_ARRAY, &"", null)
+    var objects = {
+        "Object": image, "Image": image, "Material": StandardMaterial3D.new(),
+        "PhysicsDirectSpaceState2D": RustPhysicsSpace2D.new(),
+        "PhysicsDirectSpaceState3D": RustPhysicsSpace3D.new(),
+        "PhysicsDirectBodyState2D": ClassDB.instantiate(&"PhysicsDirectBodyState2DExtension"),
+        "PhysicsDirectBodyState3D": ClassDB.instantiate(&"PhysicsDirectBodyState3DExtension"),
+        "PhysicsServer3DRenderingServerHandler": ClassDB.instantiate(&"PhysicsServer3DRenderingServerHandler"),
+        "VideoStreamPlayback": ClassDB.instantiate(&"VideoStreamPlayback"),
+        "WebRTCDataChannel": ClassDB.instantiate(&"WebRTCDataChannelExtension"),
+        "typedarray::Image": image_array,
+        "typedarray::Array": nested,
+    }
+    proof_inputs = [proof_rid, callback, proof_vectors, proof_handles, objects]
     var groups = JSON.parse_string(FileAccess.get_file_as_string("res://cases.json"))
     for group in groups:
         if not ClassDB.can_instantiate(group.base):
@@ -112,13 +159,16 @@ func _initialize():
             continue
         var instance = ClassDB.instantiate(group.base)
         instance.set_script(script)
-        instance.install_proof_inputs(proof_rid, callback)
+        instance.install_proof_inputs(proof_rid, callback, objects)
         for entry in group.entries:
             print("FORWARDING_BEGIN " + entry.id)
             var status = run_case(instance, entry)
             print("FORWARDING_RESULT " + JSON.stringify({"id": entry.id, "status": status}))
         if not instance is RefCounted:
             instance.free()
+    for value in objects.values():
+        if value is Object and is_instance_valid(value) and not value is RefCounted:
+            value.free()
     RenderingServer.free_rid(proof_rid)
     print("FORWARDING_DONE")
 
@@ -153,9 +203,13 @@ def discover(rows, api):
                 break
             owner = classes[owner].get('inherits')
         arguments, result = signature(row['signature'])
-        if not owner or signature(binding) != (arguments, result):
+        if not owner:
             continue
         sample = {}
+        if row['id'] == ENUM_INT_ENTRY and signature(binding) == ([], 'enum::TextureLayered.LayeredType'):
+            sample['int'] = 1
+        elif signature(binding) != (arguments, result):
+            continue
         for type_name in [*arguments, result]:
             if type_name.startswith(('enum::', 'bitfield::')):
                 values = enum_values.get(type_name.split('::', 1)[1], [])
@@ -167,6 +221,9 @@ def discover(rows, api):
 
 
 def value(type_name, samples, position=None):
+    if type_name in samples:
+        number = str(samples[type_name])
+        return 'i64', number, number
     if position is not None:
         if type_name == 'int':
             number = str(37 + position)
@@ -229,13 +286,15 @@ pub struct Script {{
     #[export] visits: i64,
     proof_rid: Option<Rid>,
     proof_callback: Option<Callable>,
+    objects: godot::builtin::VarDictionary,
 }}
 #[crate::rust_script(fields)]
 impl Script {{
     #[func]
-    fn install_proof_inputs(&mut self, rid: Rid, callback: Callable) {{
+    fn install_proof_inputs(&mut self, rid: Rid, callback: Callable, objects: godot::builtin::VarDictionary) {{
         self.proof_rid = Some(rid);
         self.proof_callback = Some(callback);
+        self.objects = objects;
     }}
 {"".join(group.pop('bodies'))}
 }}
