@@ -50,6 +50,20 @@ class ContractProofs(unittest.TestCase):
   rule['probe_checks']['binary']=[]
   result=collect(self.output,SOURCE,ARCHIVE,'linux-x86_64',{'probe':self.path,'binary':self.root/'binary.json'},self.matrix,self.probes,self.policy)
   self.assertEqual(result['status'],'blocked');self.assertEqual(result['validated_contracts'],[])
+ def test_export_checks_are_mandatory_when_required_by_the_profile(self):
+  self.report['contract_assertions'] = self.report['contract_assertions'][:1]
+  rule = self.probes['contracts']['Native.required']
+  rule['additional_profile_checks'] = {'linux-x86_64': ['export-debug', 'export-release']}
+  assertion = self.report['contract_assertions'][0]
+  assertion['checks'] += ['export-debug', 'export-release']
+  self.report['checks'] += ['export-debug']
+  self.assertEqual(self.build()['status'], 'blocked')
+  self.report['checks'] += ['export-release']
+  proof = self.build()['validated_contracts'][0]
+  self.assertEqual(proof['id'], 'Native.required')
+  record = json.loads((self.root/proof['evidence_file']).read_text())
+  self.assertEqual(record['observations']['probe']['checks'], ['export-debug', 'export-release', 'real-event'])
+
  def test_native_observation_is_required_and_not_a_boolean(self):
   self.probes['contracts']['Native.required']['native_observation']=True
   for calls in [None,False,True,0,-1,'1']:

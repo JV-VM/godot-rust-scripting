@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, hashlib, json, re
 from pathlib import Path
 
-from engine_profiles import project_matrix,godot_version,engine_spec,check_engine_report,check_build_record
+from engine_profiles import project_matrix,godot_version,engine_spec,check_engine_report,check_build_record,mandatory_contracts
 
 ADDON=Path(__file__).resolve().parents[1]
 
@@ -24,7 +24,7 @@ def build(root,source,archive,profile,reports,matrix,probes,policy,*,schema=2):
     if not re.fullmatch('[a-f0-9]{40}',source) or not re.fullmatch('[a-f0-9]{64}',archive):raise ValueError('Immutable source and archive hashes required')
     spec=policy['profiles'][profile]
     matrix=project_matrix(matrix,policy,profile)
-    required={row['id'] for row in matrix['rows'] if row.get('requirement','').startswith('mandatory')}
+    required=mandatory_contracts(matrix,profile)
     rows={row['id']:row for row in matrix['rows']}
     claims={};inputs={};errors=[]
     for name,relative in sorted(reports.items()):
@@ -60,6 +60,7 @@ def build(root,source,archive,profile,reports,matrix,probes,policy,*,schema=2):
             necessary=set(scoped[name]) if scoped is not None else declared
             if not necessary.issubset(declared):
                 errors.append(name+': unreviewed per-probe checks '+identity);continue
+            necessary |= set(rule.get('additional_profile_checks', {}).get(profile, []))
             if rule.get('native_observation') and (type(assertion.get('observed_calls')) is not int or assertion['observed_calls']<=0):
                 errors.append(name+': positive native observation required '+identity);continue
             if assertion.get('status')!='pass' or assertion.get('delivery')!=rule['delivery'] or not necessary.issubset(set(assertion.get('checks',[]))) or not necessary.issubset(observed):

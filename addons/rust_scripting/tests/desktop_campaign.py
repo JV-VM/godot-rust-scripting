@@ -121,11 +121,20 @@ func run():
         missing=[name for name in required if checks.get(name) is not True]
         if missing:raise RuntimeError('Incomplete native profile: '+str(missing))
         result={'schema':1,'status':'pass','source_sha':os.environ.get('GITHUB_SHA','working-tree'),'archive_sha256':f.provenance['archive_sha256'],'godot':f.provenance['godot'],'rust':f.provenance['rust'],'target':{'os':os_name,'arch':arch},'execution':{'native':True,'os':os_name,'arch':arch,'platform':platform.platform(),'runner_image':os.environ.get('ImageVersion','local')},'checks':checks,'artifacts':artifacts,'lifecycle':lifecycle,'upgrade':upgrade,'missing':missing,'export_entrypoint':'Rust Tools guarded export; stock Project > Export cancellation remains unqualified'}
+        result['provenance'] = f.provenance
+        if profile in ('windows-x86_64', 'macos-arm64'):
+            identity = f'feature.{os_name}-qualification'
+            probes = json.loads((f.addon/'ci/contract-probes.json').read_text())
+            contract_checks = probes['contracts'][identity]['checks']
+            if any(checks.get(check) is not True for check in contract_checks):
+                raise RuntimeError('Incomplete desktop contract: '+identity)
+            result['contract_assertions'] = [
+                {'id': identity, 'status': 'pass', 'delivery': 'workflow', 'checks': contract_checks},
+            ]
         if a.engine_record:
             build_record=f.root/'engine-build.json'
             result['engine_evidence']={'file':build_record.name,
                                        'sha256':hashlib.sha256(build_record.read_bytes()).hexdigest()}
-            result['provenance']=f.provenance
         write_json(f.root/'result.json',result)
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'checks':checks,'error':str(error)});raise

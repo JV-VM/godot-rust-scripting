@@ -196,6 +196,54 @@
         "refcounted-owner"
       ]
     },
+    "feature.windows-qualification": {
+      "probes": {
+        "windows-x86_64": [
+          "desktop-campaign"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "bootstrap",
+        "callbacks-resources",
+        "rendered-editor",
+        "native-debugger",
+        "upgrade",
+        "rollback",
+        "export-debug",
+        "export-release",
+        "gui-export-success",
+        "gui-export-failure",
+        "cli-export-failure",
+        "bundle-executes",
+        "publication-rollback",
+        "crash-recovery"
+      ]
+    },
+    "feature.macos-qualification": {
+      "probes": {
+        "macos-arm64": [
+          "desktop-campaign"
+        ]
+      },
+      "delivery": "workflow",
+      "checks": [
+        "bootstrap",
+        "callbacks-resources",
+        "rendered-editor",
+        "native-debugger",
+        "upgrade",
+        "rollback",
+        "export-debug",
+        "export-release",
+        "gui-export-success",
+        "gui-export-failure",
+        "cli-export-failure",
+        "bundle-executes",
+        "publication-rollback",
+        "crash-recovery"
+      ]
+    },
     "feature.native-default-arguments": {
       "probes": {
         "linux-x86_64-contracts-v1": [
@@ -203,6 +251,14 @@
         ],
         "linux-x86_64-contracts-v2": [
           "native-profile"
+        ]
+      },
+      "additional_profile_checks": {
+        "linux-x86_64-contracts-v2": [
+          "native-defaults-and-statics-export-debug",
+          "native-defaults-and-statics-export-release",
+          "wrong-template-preserves-existing-debug",
+          "wrong-template-preserves-existing-release"
         ]
       },
       "delivery": "workflow",
@@ -221,6 +277,14 @@
         ],
         "linux-x86_64-contracts-v2": [
           "native-profile"
+        ]
+      },
+      "additional_profile_checks": {
+        "linux-x86_64-contracts-v2": [
+          "native-defaults-and-statics-export-debug",
+          "native-defaults-and-statics-export-release",
+          "wrong-template-preserves-existing-debug",
+          "wrong-template-preserves-existing-release"
         ]
       },
       "delivery": "workflow",

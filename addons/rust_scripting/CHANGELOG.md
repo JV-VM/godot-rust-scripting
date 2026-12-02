@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.20 — platform-specific desktop qualification
+
+- Record the Windows x86_64 desktop qualification as an individual contract tied to the candidate ZIP. Apply the macOS ARM64 qualification contract when macOS is announced.
+- Require the native desktop workflow to pass before emitting its platform contract proof.
+
 ## 0.1.12-dev.19 — export publication on Windows
 
 - Resolve the publication and rollback roots before checking whether an export path stays inside them. This allows Windows short paths and preserves protection against links that leave the output or staged payload.

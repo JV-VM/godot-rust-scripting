@@ -40,7 +40,7 @@ python3 addons/rust_scripting/tests/native_profile_smoke.py \
 
 `linux-x86_64-contracts-v1` is a separate qualification target. `ci/release-policy.json` projects only the two implemented contracts; it cannot remove IDs, waive requirements or self-validate rows. Its implementation inventory is **791 implemented / 27 blocked / one partial**, out of 819 mandatory contracts. The official profile remains **789 / 29 / one**. Implementation counts are not individual proof counts.
 
-The reviewed `native-profile` probe is accepted only for the custom profile. Evidence must match the source ZIP, plugin commit, pinned Rust, modified Godot version, upstream commit/archive, patch SHA and actual editor SHA. The copied build record is hashed and checked again when proofs are verified. Old official proof books remain verifiable using their original frozen policy.
+The reviewed `native-profile` probe is accepted only for the custom profile. On contracts-v2, the two workflow proofs require native debug and release exports and rejection of the wrong template in each mode. Evidence must match the source ZIP, plugin commit, pinned Rust, modified Godot version, upstream commit/archive, patch SHA and actual editor SHA. The copied build record is hashed and checked again when proofs are verified. Old official proof books remain verifiable using their original frozen policy.
 
 Two focused passing contracts do not approve a platform. Bootstrap, rendered editor, upgrade, rollback, native debugger, exports and export failure recovery remain required by the full qualification policy. Stable release additionally requires complete individual mandatory coverage and independent human/project acceptance.
 

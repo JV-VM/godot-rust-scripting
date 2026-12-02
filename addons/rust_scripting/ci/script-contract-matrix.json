@@ -61044,10 +61044,13 @@
     },
     {
       "classification": "feature",
-      "id": "feature.windows-macos-qualification",
+      "id": "feature.windows-qualification",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F09",
-      "note": "Canonical ZIP consumed by native Windows/macOS VMs; rendered editor, live staging/new process, upgrade/failure/rollback, LLDB dock and guarded exports. A passing source-bound platform report is still mandatory; implementation alone does not approve support.",
+      "note": "Native Windows x86_64 qualification of the canonical ZIP, including rendered editor, live staging, upgrade/rollback, debugger and guarded exports.",
+      "required_profiles": [
+        "windows-x86_64"
+      ],
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
@@ -61058,7 +61061,40 @@
         "tests/guarded_export_smoke.py"
       ],
       "verification_plan": {
-        "case_id": "contract.feature.windows-macos-qualification",
+        "case_id": "contract.feature.windows-qualification",
+        "existing_probes": [
+          "tests/desktop_campaign.py",
+          "tests/native_dap_smoke.py",
+          "tests/guarded_export_smoke.py"
+        ],
+        "phase": "F09",
+        "steps": [
+          "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
+          "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",
+          "Record profile, source hash and probe result before setting validated status."
+        ]
+      }
+    },
+    {
+      "classification": "feature",
+      "id": "feature.macos-qualification",
+      "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "next_phase": "F09",
+      "note": "Native macOS ARM64 qualification runner. macOS support is deferred and requires an independent campaign when announced.",
+      "required_profiles": [
+        "macos-arm64"
+      ],
+      "requirement": "mandatory_workflow",
+      "rust_api": null,
+      "source": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "status": "implemented",
+      "tests": [
+        "tests/desktop_campaign.py",
+        "tests/native_dap_smoke.py",
+        "tests/guarded_export_smoke.py"
+      ],
+      "verification_plan": {
+        "case_id": "contract.feature.macos-qualification",
         "existing_probes": [
           "tests/desktop_campaign.py",
           "tests/native_dap_smoke.py",

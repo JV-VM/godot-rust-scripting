@@ -26,6 +26,14 @@ def project_matrix(matrix,policy,profile):
     result['engine_profile']=spec['id']
     return result
 
+def mandatory_contracts(matrix, profile):
+    return {
+        row['id'] for row in matrix.get('rows', [])
+        if row.get('requirement', '').startswith('mandatory')
+        and ('required_profiles' not in row or profile in row['required_profiles'])
+    }
+
+
 def check_engine_report(policy,profile,report):
     spec=engine_spec(policy,profile)
     if not spec:return []

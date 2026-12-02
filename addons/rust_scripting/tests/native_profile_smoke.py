@@ -78,7 +78,8 @@ def main():
  assertions=[]
  if a.profile!='official':
   checks+=['native-default-metadata','native-static-preload','native-static-global-class','static-script-identity','native-script-constructor','static-reflection','multiple-native-defaults','native-constructor-arguments','native-static-nil-result']
-  assertions=[{'id':identity,'status':'pass','delivery':'workflow','checks':checks} for identity in ['feature.native-default-arguments','feature.automatic-static-syntax']]
+  if a.profile=='contracts-v1' or a.export:
+   assertions=[{'id':identity,'status':'pass','delivery':'workflow','checks':checks} for identity in ['feature.native-default-arguments','feature.automatic-static-syntax']]
  export_artifacts={}
  if a.export:
   f.env['RUST_CONTRACTS_ENGINE_RECORD']=str(a.engine_record.resolve())

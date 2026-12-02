@@ -9,7 +9,7 @@ import re
 import sys
 import zipfile
 from release_evidence import audit_archive
-from engine_profiles import engine_spec, godot_version, project_matrix, check_engine_report, check_build_record
+from engine_profiles import engine_spec, godot_version, project_matrix, check_engine_report, check_build_record, mandatory_contracts
 
 ADDON=Path(__file__).resolve().parents[1]
 
@@ -50,15 +50,17 @@ def evaluate(policy, source_sha, archive_sha, reports, matrix, acceptances, prof
     if stable:
         for profile in profiles:
             if profile not in policy['profiles']:continue
-            for row in project_matrix(matrix,policy,profile).get('rows',[]):
-                if row.get('requirement','').startswith('mandatory') and row.get('status') not in ['implemented','validated']:
+            projected = project_matrix(matrix,policy,profile)
+            required_ids = mandatory_contracts(projected, profile)
+            for row in projected.get('rows', []):
+                if row['id'] in required_ids and row.get('status') not in ['implemented','validated']:
                     blockers.append({'profile':profile,'id':row['id'],'status':row.get('status'),'reason':row.get('note','')})
         require(bool(matrix.get('rows')),'contracts: missing inventory')
         require(not blockers,'contracts: mandatory gaps remain; intentional differences cannot silently waive requirements')
         # Implementation inventory is not proof. Every declared profile must
         # bind successful mandatory-contract executions to this source/archive.
-        required_ids={row['id'] for row in matrix.get('rows',[]) if row.get('requirement','').startswith('mandatory')}
         for profile in profiles:
+            required_ids = mandatory_contracts(matrix, profile)
             require(reports.get(profile,{}).get('contract_evidence_verified') is True,
                     profile+': contract evidence must be verified from its proof files')
             evidence=reports.get(profile,{}).get('validated_contracts',[])

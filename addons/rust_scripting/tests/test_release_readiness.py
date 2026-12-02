@@ -51,6 +51,26 @@ class Readiness(unittest.TestCase):
         self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'ready')
         reports[name]['validated_contracts'][0]['source_sha']='d'*40
         self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'blocked')
+    def test_desktop_qualification_contracts_are_required_on_their_own_profiles(self):
+        matrix = json.loads((Path(__file__).resolve().parents[1]/'ci/script-contract-matrix.json').read_text())
+        desktop = {'feature.windows-qualification', 'feature.macos-qualification'}
+        matrix['rows'] = [row for row in matrix['rows'] if row['id'] in desktop]
+        self.assertEqual({row['id'] for row in matrix['rows']}, desktop)
+        for profile in ('linux-x86_64', 'windows-x86_64', 'macos-arm64'):
+            with self.subTest(profile=profile):
+                for row in matrix['rows']:
+                    row['status'] = 'blocked'
+                report = self.report(profile)
+                report['contract_evidence_verified'] = True
+                result = evaluate(POLICY, SHA, ARCHIVE, {profile: report}, matrix, [], [profile], True)
+                system = profile.split('-')[0]
+                expected = set() if system == 'linux' else {f'feature.{system}-qualification'}
+                self.assertEqual({blocker['id'] for blocker in result['mandatory_blockers']}, expected)
+                missing = [f for f in result['failures'] if ': missing source-bound mandatory contract evidence: ' in f]
+                self.assertEqual(missing, [
+                    f'{profile}: missing source-bound mandatory contract evidence: {identity}' for identity in sorted(expected)
+                ])
+
     def test_cli_rejects_corrupt_or_missing_frozen_policy_with_report(self):
         with tempfile.TemporaryDirectory() as temporary:
             root=Path(temporary);archive=root/'candidate.zip';output=root/'result.json'

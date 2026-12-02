@@ -143,7 +143,8 @@ def generate():
       ('web-export','not_implemented','R2','Separate upstream and browser viability; no support claim.'),
       ('guarded-export-bundles','implemented','F09','Public Rust Tools export uses staged output, atomic bundle publication and recoverable multi-file CLI publication. The stock EditorExportPlugin hook cannot cancel the engine exporter and remains a separate, unqualified path.'),
       ('stable-release-gate','implemented','F10','Source-bound platform, contract and independent human acceptance policy. A gate implementation is not stable release approval; open mandatory gaps block promotion.'),
-      ('windows-macos-qualification','implemented','F09','Canonical ZIP consumed by native Windows/macOS VMs; rendered editor, live staging/new process, upgrade/failure/rollback, LLDB dock and guarded exports. A passing source-bound platform report is still mandatory; implementation alone does not approve support.'),
+      ('windows-qualification','implemented','F09','Native Windows x86_64 qualification of the canonical ZIP, including rendered editor, live staging, upgrade/rollback, debugger and guarded exports.'),
+      ('macos-qualification','implemented','F09','Native macOS ARM64 qualification runner. macOS support is deferred and requires an independent campaign when announced.'),
       ('signal-handler-generation','implemented','F03','Native Signals dock generates rust_handlers blocks for typed adapters; a new build supplies direct typed dispatch. Legacy adapters can connect existing reflected methods.'),
       ('resource-operation-edits','partial','F06','Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 prepares cancellable ordered moves/permutations, bounded unreferenced deletions, autoload and GDScript/Rust-parent/shader reference edits off-thread, revalidates sources/UIDs/references/settings/buffers before publication, and journals native dependencies/cache identities for exact undo/redo. Live/referenced deletions, arbitrary dynamic references/custom loaders and unsaved affected buffers remain guarded.'),
       ('uid-resource-moves','implemented','F05','Atomic source/UID sidecar writes, native FileSystem rename/dependency updates, cold loaded-path reconciliation and compiled UID mapping. Pure modules remain Cargo files.'),
@@ -156,9 +157,13 @@ def generate():
       ('native-export-platform','implemented','F09','Rust (transactional) registers a public EditorExportPlatformExtension in Project > Export and delegates an ordinary native preset through guarded ZIP publication. Unmodified stock presets remain a separate unqualified cancellation path.'),
       ('async-editor-actions','implemented','F02','Ticket/poll/cancel for definition, hover, references, rename and code actions; bounded retry of ContentModified and nonblocking analyzer restart.'),
     ]
+    desktop_profiles = {'windows-qualification': 'windows-x86_64', 'macos-qualification': 'macos-arm64'}
     for name,status,phase,note in features:
-        rows.append({'id':'feature.'+name,'classification':'feature','requirement':'research' if phase.startswith('R') else 'mandatory_workflow',
-                     'status':status,'source':'docs/NATIVE_INTEGRATION_PLAN.md','rust_api':None,'tests':[], 'next_phase':phase,'note':note})
+        row = {'id':'feature.'+name,'classification':'feature','requirement':'research' if phase.startswith('R') else 'mandatory_workflow',
+               'status':status,'source':'docs/NATIVE_INTEGRATION_PLAN.md','rust_api':None,'tests':[], 'next_phase':phase,'note':note}
+        if name in desktop_profiles:
+            row['required_profiles'] = [desktop_profiles[name]]
+        rows.append(row)
     for row in rows:
         row['implementation_owner']=row['source'] or (PROTOCOL.get(row['id'].split('.')[0],('rust/src/class_callbacks.rs',None))[0])
         row['verification_plan']={
@@ -171,7 +176,8 @@ def generate():
         if row['id'] in ['feature.safe-workspace-edits','feature.async-editor-actions']:
             row.update(source='rust_editor_actions.gd',tests=['tests/editor_actions_smoke.py'])
             row['verification_plan']['existing_probes']=row['tests']
-    probes={'windows-macos-qualification':['tests/desktop_campaign.py','tests/native_dap_smoke.py','tests/guarded_export_smoke.py'],'native-debug-locals':['tests/iteration_smoke.py','tests/native_dap_smoke.py'],'typed-authoring':['tests/authoring_smoke.py'],'signal-handler-generation':['tests/persistence_editor_smoke.py'],'uid-resource-moves':['tests/persistence_editor_smoke.py'],'inert-editor-storage':['tests/persistence_editor_smoke.py'],'async-source-handoff':['tests/persistence_smoke.py'],'cyclic-resource-persistence':['tests/persistence_smoke.py','tests/resource_graph_smoke.py'],'signal-futures':['tests/native_runtime_smoke.py'],'thread-group-dispatch':['tests/parallel_group_smoke.py']}
+    desktop_probes = ['tests/desktop_campaign.py', 'tests/native_dap_smoke.py', 'tests/guarded_export_smoke.py']
+    probes={'windows-qualification':desktop_probes,'macos-qualification':desktop_probes,'native-debug-locals':['tests/iteration_smoke.py','tests/native_dap_smoke.py'],'typed-authoring':['tests/authoring_smoke.py'],'signal-handler-generation':['tests/persistence_editor_smoke.py'],'uid-resource-moves':['tests/persistence_editor_smoke.py'],'inert-editor-storage':['tests/persistence_editor_smoke.py'],'async-source-handoff':['tests/persistence_smoke.py'],'cyclic-resource-persistence':['tests/persistence_smoke.py','tests/resource_graph_smoke.py'],'signal-futures':['tests/native_runtime_smoke.py'],'thread-group-dispatch':['tests/parallel_group_smoke.py']}
     probes.update({'embedded-rust-scripts':['tests/language_contract_smoke.py','tests/embedded_binary_smoke.py','tests/embedded_editor_smoke.py'],'resource-operation-edits':['tests/resource_edits_smoke.py','tests/native_resource_edits_smoke.py','tests/test_native_workspace_transaction.py'],'native-export-platform':['tests/native_export_smoke.py']})
     for row in rows:
         feature=row['id'].removeprefix('feature.')

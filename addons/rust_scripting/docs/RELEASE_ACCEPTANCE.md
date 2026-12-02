@@ -24,6 +24,8 @@ After preparation, keep the device unlocked and repeat the same command with `--
 
 The SDK layout used by this campaign is NDK 27.1.12297006, build-tools 35.0.0, platform Android 35 and platform-tools; Java 21 is required. Matching `android_debug.apk` and `android_release.apk` must exist in the templates directory. The current campaign runs from Linux and explicitly selects `gl_compatibility` for both the project and its mobile rendering override. Vulkan is not qualified by this profile; any driver error still fails the campaign. It modifies only its explicitly supplied disposable fixture. Preserve compact logs/results and hashes; regenerate large native artifacts when needed.
 
+The current desktop scope is Linux x86_64 and Windows x86_64. The two desktop campaign contracts are independent. `feature.windows-qualification` requires its own proof on Windows x86_64. The macOS ARM64 contract applies when that profile is announced.
+
 ## Guarded export and the native GUI boundary
 
 Use **Rust → Tools → Export Rust bundle…** or the CLI with `--bundle`. Configure a normal Godot export preset first, select its matching target/ABI, and choose an absolute ZIP path outside the project. The operation stays in a background thread. Per-project wrapper ownership rejects overlapping wrapper exports. Rust parser rejections block staging even if Cargo itself succeeded. The wrapper also requires a successful acknowledgement from the actual export plugin; a missing/failed callback does not publish a ZIP.
