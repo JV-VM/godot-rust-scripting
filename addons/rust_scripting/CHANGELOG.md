@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.15 — native script creation replay
+
+- Record the native script creation dialog's successful completion before continuing through the editor checks.
+
 ## 0.1.12-dev.14 — native physics consumers and frame order
 
 - Use stock shape and physics body nodes to verify solver-bias inputs and collision exception identity in 2D and 3D.

@@ -156,6 +156,7 @@ func run():
             await frames(12)
             var generated = FileAccess.get_file_as_string("res://new_adapter.rs")
             checks["native-template-saves-rust"] = generated.contains("// godot-rust-script") and generated.contains("// godot-rust-base: Node")
+            created_editor = true
             break
     if not require(created_editor, "Native ScriptCreateDialog did not run"):
         return
