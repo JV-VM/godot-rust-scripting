@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.23 — UTF-8 file operations on Windows
+
+- Read and write every text file as UTF-8 instead of the Windows ANSI code page. Cargo manifests, scripts, workspace plans, journals and receipts with non-ASCII text no longer fail or decode incorrectly on Windows. A static test rejects new locale-dependent text I/O.
+- Write qualification fixtures as UTF-8, fixing the Windows resource-graph probe.
+
 ## 0.1.12-dev.22 — declared contract limits
 
 - Record `EditorVCSInterface._get_line_diff` and arbitrary reentrancy as owner-accepted limits with an explicit decision record. They stay in the inventory, are excluded from mandatory coverage and are listed by the release gate, which rejects a limit without a reason, date and decision owner.
