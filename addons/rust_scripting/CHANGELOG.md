@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.22 — declared contract limits
+
+- Record `EditorVCSInterface._get_line_diff` and arbitrary reentrancy as owner-accepted limits with an explicit decision record. They stay in the inventory, are excluded from mandatory coverage and are listed by the release gate, which rejects a limit without a reason, date and decision owner.
+
 ## 0.1.12-dev.21 — cyclic graph dependency moves
 
 - Rewrite `.rustgraph` dependencies in the contracts-v2 workspace transaction while preserving embedded UIDs and byte-exact undo.
