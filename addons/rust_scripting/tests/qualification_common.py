@@ -16,7 +16,7 @@ ADDON = Path(__file__).resolve().parents[1]
 
 
 def write_json(path: Path, value: dict) -> None:
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 class Fixture:
@@ -57,7 +57,8 @@ class Fixture:
     def write(self, path: str, source: str) -> None:
         target = self.project / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(source)
+        # Godot reads project files as UTF-8; Windows' locale default (cp1252) cannot encode them.
+        target.write_text(source, encoding='utf-8')
 
     def run(self, name: str, args: list[str], timeout: int = 240, env: dict | None = None) -> str:
         started = time.monotonic()
