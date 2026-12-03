@@ -100,9 +100,12 @@ class ParallelTasks(unittest.TestCase):
             binary = home / 'godot.bin'
             binary.write_bytes(b'pinned')
             (home / '._sc_').touch()
-            with patch.dict(os.environ, {'GODOT_BIN': str(binary)}):
-                workers = prepare_workers(Path(temporary) / 'out', 2)
-            self.assertEqual(len({w['GODOT_BIN'] for w in workers}), 2)
+            with patch.dict(os.environ, {'GODOT_BIN': str(binary), 'CARGO_TARGET_DIR': '/cache/target'}):
+                workers = prepare_workers(Path(temporary) / 'out', 3)
+            # Worker 0 keeps the warm cache; every worker has its own target dir.
+            self.assertEqual([w['CARGO_TARGET_DIR'] for w in workers],
+                             ['/cache/target', '/cache/target-w1', '/cache/target-w2'])
+            self.assertEqual(len({w['GODOT_BIN'] for w in workers}), 3)
             for env in workers:
                 copy = Path(env['GODOT_BIN'])
                 self.assertEqual(copy.read_bytes(), b'pinned')
@@ -111,7 +114,7 @@ class ParallelTasks(unittest.TestCase):
                 templates = copy.parent / 'editor_data' / 'export_templates'
                 self.assertTrue(templates.is_symlink())
                 self.assertEqual(templates.resolve(), (home / 'editor_data' / 'export_templates').resolve())
-                self.assertEqual(set(env), {'GODOT_BIN'})
+                self.assertEqual(set(env), {'GODOT_BIN', 'CARGO_TARGET_DIR'})
 
 
 if __name__ == '__main__':

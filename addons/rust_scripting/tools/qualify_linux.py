@@ -93,13 +93,18 @@ def prepare_workers(root, count):
     export templates are shared read-only. Concurrent editors therefore never
     write the same editor settings, including the user's own editor.
 
-    Cargo keeps the one shared CARGO_TARGET_DIR: editor and export builds take
-    the plug-in's artifact lock for compile and promotion. A shared build-dir
-    is not used, because unhashed cdylib outputs of different projects would
-    overwrite each other there.
+    Each worker also gets its own persistent Cargo target dir. Cargo derives a
+    local crate's identity from its workspace-relative path, so every fixture's
+    plug-in crate maps to the same artifacts; interleaved fixtures in one
+    target dir would reuse each other's build scripts and libraries. A worker
+    runs its fixtures one after another, which is the serial guarantee.
+    Worker 0 keeps the configured (warm) CARGO_TARGET_DIR; others use
+    `<CARGO_TARGET_DIR>-w<N>` so they stay warm across runs. A shared build-dir
+    is not used either: unhashed cdylib outputs would overwrite each other.
     """
     godot = Path(os.environ['GODOT_BIN']).resolve()
     home = godot.parent
+    target = os.environ.get('CARGO_TARGET_DIR')
     workers = []
     for index in range(count):
         base = root/'workers'/f'w{index}'
@@ -114,7 +119,12 @@ def prepare_workers(root, count):
         templates = home/'editor_data'/'export_templates'
         if templates.is_dir():
             (base/'editor_data'/'export_templates').symlink_to(templates, target_is_directory=True)
-        workers.append({'GODOT_BIN': str(binary)})
+        env = {'GODOT_BIN': str(binary)}
+        if target:
+            env['CARGO_TARGET_DIR'] = target if index == 0 else f'{target}-w{index}'
+        else:
+            env['CARGO_TARGET_DIR'] = str(base/'cargo-target')
+        workers.append(env)
     return workers
 
 
