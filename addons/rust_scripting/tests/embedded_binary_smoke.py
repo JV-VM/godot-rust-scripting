@@ -60,7 +60,7 @@ def main():
     f.build()
     text=f.run('binary-only',[f.godot,'--headless','--path',str(f.project),'--script','res://probe.gd'])
     if 'BINARY_ONLY_BUILD_PASS' not in text or 'SCRIPT ERROR' in text or '\nERROR:' in text:raise RuntimeError(text)
-    mapping=json.loads((f.addon/'rust/script_map.json').read_text())
+    mapping=json.loads((f.addon/'rust/script_map.json').read_text(encoding='utf-8'))
     if len(mapping)!=4 or any(not ('.scn::' in path or path.endswith('.res')) for path in mapping):raise RuntimeError('Binary-only source mapping is incomplete: '+str(mapping))
     frozen=(f.addon/'rust/src/bridge/generated.rs').read_bytes()
     index=f.project/'.godot/rust_scripting/script-inputs.json';index_stat=index.stat().st_mtime_ns
@@ -74,7 +74,7 @@ def main():
     (f.project/'broken.res').write_bytes(b'RSRC\0')
     import subprocess
     result=subprocess.run([sys.executable,str(f.addon/'rust/build_editor.py'),'--activate'],env=f.env,capture_output=True,text=True,timeout=30)
-    (f.root/'invalid-input.log').write_text(result.stdout+result.stderr)
+    (f.root/'invalid-input.log').write_text(result.stdout+result.stderr, encoding='utf-8')
     if result.returncode==0 or (f.addon/'rust/src/bridge/generated.rs').read_bytes()!=frozen:raise RuntimeError('Corrupt binary input was accepted or changed generated factory')
     if any(not (active/name).is_file() or hashlib.sha256((active/name).read_bytes()).hexdigest()!=value for name,value in digest.items()):raise RuntimeError('Corrupt source discovery replaced working native code')
     write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['binary-only-first-build','binary-scene-callback','binary-root-resource','compressed-binary-discovery','uncompressed-binary-discovery','author-files-unchanged','no-change-build','corrupt-input-preserves-native'],'source_mapping':mapping,'contract_assertions':[{'id':'feature.embedded-rust-scripts','status':'pass','delivery':'workflow','checks':['binary-only-first-build','binary-scene-callback','binary-root-resource','compressed-binary-discovery','uncompressed-binary-discovery','author-files-unchanged','no-change-build','corrupt-input-preserves-native']}]})

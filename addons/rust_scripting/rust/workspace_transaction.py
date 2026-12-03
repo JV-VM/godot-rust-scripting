@@ -62,7 +62,7 @@ def fingerprint(plan):
 
 def load(project,path):
     if path.is_symlink():raise ValueError('Workspace journal cannot be a symlink')
-    record=json.loads(path.read_text())
+    record=json.loads(path.read_text(encoding='utf-8'))
     if record.get('schema')!=1 or fingerprint(record['plan'])!=record.get('sha256'):raise ValueError('Workspace journal integrity failure')
     check_plan(project,record['plan'])
     return record
@@ -94,7 +94,7 @@ def recover(project):
     rows=['native:'+identity for identity in native_recover(project)]
     for path in sorted(storage(project).glob('*.json')):
         if path.is_symlink():raise ValueError('Workspace journal cannot be a symlink')
-        summary=json.loads(path.read_text())
+        summary=json.loads(path.read_text(encoding='utf-8'))
         # Completed history is not a pending filesystem transaction. Later
         # folder moves must not make ordinary builds depend on old undo paths.
         if summary.get('schema')==1 and summary.get('state') in ['applied','undone']:continue
@@ -157,7 +157,7 @@ def main():
             recovered=recover(project)
             if a.action=='apply':
                 if not a.request:raise ValueError('Workspace request missing')
-                plan=json.loads(a.request.read_text())
+                plan=json.loads(a.request.read_text(encoding='utf-8'))
                 if a.native:
                     from native_workspace_transaction import apply as native_apply
                     from build_editor import godot_executable

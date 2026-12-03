@@ -88,7 +88,7 @@ def main():
   f.build()
   if os.name=='nt' and not symbol_search_paths(f.project):raise RuntimeError('MSVC PDB was not retained alongside the native generation')
   result=exercise(f)
-  f.editor_probe((Path(__file__).parent/'native_debugger_probe.gd').read_text())
+  f.editor_probe((Path(__file__).parent/'native_debugger_probe.gd').read_text(encoding='utf-8'))
   display=['--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
   dock=f.run('native-dock',[f.godot,*display,'--editor','--path',str(f.project)],env={**f.env,'RUST_SCRIPTING_DEBUGGER_BACKEND':'lldb'},timeout=240)
   if 'NATIVE_DOCK_JSON:' not in dock or 'SCRIPT ERROR:' in dock or '\nERROR:' in dock:raise RuntimeError('Native LLDB dock failed: '+dock[-5000:])

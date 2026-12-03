@@ -13,11 +13,11 @@ class CustomExportGuard(unittest.TestCase):
  def test_wrapper_passes_selected_editor_to_helper(self):
   with tempfile.TemporaryDirectory() as temporary:
    project=Path(temporary);helper=project/'addons/rust_scripting/rust/build_export.py';helper.parent.mkdir(parents=True)
-   helper.write_text('import os,pathlib,sys;pathlib.Path(__file__).parents[3].joinpath("selected.json").write_text(os.environ["GODOT_BIN"]);sys.exit(1)')
-   (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\n[preset.0.options]\nbinary_format/architecture="x86_64"\n')
+   helper.write_text('import os,pathlib,sys;pathlib.Path(__file__).parents[3].joinpath("selected.json").write_text(os.environ["GODOT_BIN"]);sys.exit(1)', encoding='utf-8')
+   (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\n[preset.0.options]\nbinary_format/architecture="x86_64"\n', encoding='utf-8')
    wrapper=Path(__file__).resolve().parents[1]/'tools/export_game.py'
    result=subprocess.run([sys.executable,str(wrapper),'--godot','/selected-editor','--project',str(project),'--os','linux','--arch','x86_64','--preset','Linux','--output',str(project/'game.x86_64')],env={**os.environ,'GODOT_BIN':'/unrelated-editor'},capture_output=True,text=True)
    self.assertNotEqual(result.returncode,0)
-   self.assertEqual((project/'selected.json').read_text(),'/selected-editor')
+   self.assertEqual((project/'selected.json').read_text(encoding='utf-8'),'/selected-editor')
    self.assertFalse((project/'game.x86_64').exists())
 if __name__=='__main__':unittest.main()

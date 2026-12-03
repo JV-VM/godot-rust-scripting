@@ -15,7 +15,7 @@ class CustomEngine(unittest.TestCase):
   with tarfile.open(archive,'w:gz') as package:
    info=tarfile.TarInfo('../escaped' if unsafe else 'root/core/test.cpp');info.size=len(before);package.addfile(info,io.BytesIO(before))
   text=''.join(difflib.unified_diff(before.decode().splitlines(True),after.decode().splitlines(True),fromfile='a/core/test.cpp',tofile='b/core/test.cpp'))
-  (folder/'change.patch').write_text(text)
+  (folder/'change.patch').write_text(text, encoding='utf-8')
   spec={'source_url':'unused','source_sha256':engine.digest(archive),'patch':'change.patch','patch_sha256':sha(text.encode()),'files':{'core/test.cpp':{'before_sha256':sha(before),'after_sha256':sha(after)}}}
   return cache,folder,spec
  def test_cached_hash_mismatch_never_uses_network_or_overwrites(self):
@@ -32,16 +32,16 @@ class CustomEngine(unittest.TestCase):
  def test_pinned_patch_is_idempotent_and_local_edits_are_preserved(self):
   cache,folder,spec=self.spec()
   with patch.object(engine,'SPEC',folder):
-   source=engine.source_tree(cache,spec);path=source/'core/test.cpp';self.assertEqual(path.read_text(),'patched\n')
+   source=engine.source_tree(cache,spec);path=source/'core/test.cpp';self.assertEqual(path.read_text(encoding='utf-8'),'patched\n')
    stamp=path.stat().st_mtime_ns;engine.source_tree(cache,spec);self.assertEqual(path.stat().st_mtime_ns,stamp)
-   path.write_text('user edit\n')
+   path.write_text('user edit\n', encoding='utf-8')
    with self.assertRaisesRegex(RuntimeError,'preserved'):engine.source_tree(cache,spec)
-   self.assertEqual(path.read_text(),'user edit\n')
+   self.assertEqual(path.read_text(encoding='utf-8'),'user edit\n')
  def test_unreviewed_patch_is_refused_before_apply(self):
-  cache,folder,spec=self.spec();(folder/'change.patch').write_text('tampered')
+  cache,folder,spec=self.spec();(folder/'change.patch').write_text('tampered', encoding='utf-8')
   with patch.object(engine,'SPEC',folder):
    with self.assertRaisesRegex(RuntimeError,'Patch hash mismatch'):engine.source_tree(cache,spec)
-  self.assertEqual((cache/'source/core/test.cpp').read_text(),'original\n')
+  self.assertEqual((cache/'source/core/test.cpp').read_text(encoding='utf-8'),'original\n')
  def test_edit_outside_patch_targets_is_detected_and_preserved(self):
   cache,folder,spec=self.spec()
   # Add a second pinned file that is not changed by the profile patch.
@@ -52,9 +52,9 @@ class CustomEngine(unittest.TestCase):
     item=tarfile.TarInfo(name);item.size=len(data);tar.addfile(item,io.BytesIO(data))
   spec['source_sha256']=engine.digest(archive)
   with patch.object(engine,'SPEC',folder):
-   source=engine.source_tree(cache,spec);(source/'core/other.cpp').write_text('local change')
+   source=engine.source_tree(cache,spec);(source/'core/other.cpp').write_text('local change', encoding='utf-8')
    with self.assertRaisesRegex(RuntimeError,'Modified pinned source preserved'):engine.source_tree(cache,spec)
-  self.assertEqual((source/'core/other.cpp').read_text(),'local change')
+  self.assertEqual((source/'core/other.cpp').read_text(encoding='utf-8'),'local change')
  def test_unsafe_source_archive_cannot_escape_cache(self):
   cache,folder,spec=self.spec(unsafe=True)
   with patch.object(engine,'SPEC',folder):

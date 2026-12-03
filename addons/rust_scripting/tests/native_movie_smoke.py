@@ -83,7 +83,7 @@ movie_writer/script="res://capture.rs"
     f.write('project.godot', f.config)
     try:
         writer = f.addon/'rust/src/native_movie.rs'
-        original = writer.read_text()
+        original = writer.read_text(encoding='utf-8')
         observed = original
         for hook in ('get_audio_mix_rate', 'get_audio_speaker_mode', 'get_supported_extensions'):
             observed, count = re.subn(
@@ -91,10 +91,10 @@ movie_writer/script="res://capture.rs"
                 rf'\1        godot::prelude::godot_print!("MOVIE_NATIVE {hook}");\n', observed)
             if count != 1:
                 raise RuntimeError(f'Missing unique MovieWriter callback: {hook}')
-        writer.write_text(observed)
+        writer.write_text(observed, encoding='utf-8')
         patch = ''.join(difflib.unified_diff(original.splitlines(True), observed.splitlines(True),
                                              'archive/native_movie.rs', 'fixture/native_movie.rs'))
-        (f.root/'audio-observation.patch').write_text(patch)
+        (f.root/'audio-observation.patch').write_text(patch, encoding='utf-8')
         f.build()
         checks = ['rendered-image', 'bounded-stereo-pcm', 'failed-frame-stops-delivery',
                   'finalization', 'native-write-begin-parameters', 'case-insensitive-writer-selection',
@@ -106,7 +106,7 @@ movie_writer/script="res://capture.rs"
                 log = f.run(case,[f.godot,'--display-driver','x11','--rendering-method','gl_compatibility',
                             '--path',str(f.project),'--fixed-fps','59','--quit-after','6',
                             '--write-movie',str(path)],env=env,timeout=90)
-                lines = path.read_text().splitlines()
+                lines = path.read_text(encoding='utf-8').splitlines()
                 frames = lines[1:-1]
                 if lines[0] != 'begin 96 64 59 48000 0' or lines[-1] != 'end':
                     raise RuntimeError(f'{case}: invalid movie lifecycle: {lines}')
@@ -130,7 +130,7 @@ movie_writer/script="res://capture.rs"
         write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':checks,
                    'observation_patch_sha256':hashlib.sha256(patch.encode()).hexdigest(),
                    'contract_assertions':[{'id':'MovieWriter._write_frame','delivery':'engine','status':'pass',
-                                           'observed_calls':len((f.root/'normal.RGBTEST').read_text().splitlines())-2,
+                                           'observed_calls':len((f.root/'normal.RGBTEST').read_text(encoding='utf-8').splitlines())-2,
                                            'checks':['rendered-image','bounded-stereo-pcm','failed-frame-stops-delivery','finalization']},
                        *[{'id':'MovieWriter.'+hook,'delivery':'engine','status':'pass','checks':[check]}
                          for hook,check in {

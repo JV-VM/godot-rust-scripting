@@ -35,7 +35,7 @@ def main():
     if target.is_file() and os.name!='nt':target.chmod(mode&0o777 or 0o644)
  adapter=root/'extension/adapter'/('codelldb.exe' if os.name=='nt' else 'codelldb')
  if not adapter.is_file():raise RuntimeError('Pinned debugger executable missing')
- (root/'debugger-sdk.json').write_text(json.dumps({'version':VERSION,'sha256':expected,'asset':name,'adapter':str(adapter),'host':platform.platform()},indent=2)+'\n')
+ (root/'debugger-sdk.json').write_text(json.dumps({'version':VERSION,'sha256':expected,'asset':name,'adapter':str(adapter),'host':platform.platform()},indent=2)+'\n', encoding='utf-8')
  if os.environ.get('GITHUB_ENV'):
   with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as f:f.write('RUST_SCRIPTING_LLDB='+str(adapter)+'\n')
  print(adapter)

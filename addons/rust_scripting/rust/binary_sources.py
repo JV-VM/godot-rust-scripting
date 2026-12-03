@@ -105,12 +105,12 @@ def decompress(data:bytes,godot:str|None=None)->bytes:
     executable=godot or os.environ.get('GODOT_BIN') or shutil.which('godot') or shutil.which('godot4')
     if not executable:raise ValueError('Set GODOT_BIN for bounded compressed .res/.scn source discovery')
     with tempfile.TemporaryDirectory(prefix='rust-binary-codec-') as directory:
-        root=Path(directory);(root/'project.godot').write_text('config_version=5\n')
-        (root/'decode.gd').write_text(DECOMPRESS);(root/'request.json').write_text(json.dumps(blocks))
+        root=Path(directory);(root/'project.godot').write_text('config_version=5\n', encoding='utf-8')
+        (root/'decode.gd').write_text(DECOMPRESS, encoding='utf-8');(root/'request.json').write_text(json.dumps(blocks), encoding='utf-8')
         from workspace_control import run as controlled_run
         result=controlled_run([executable,'--headless','--path',str(root),'--script','res://decode.gd','--',str(root/'request.json'),str(root/'result.json')],capture_output=True,text=True,timeout=30)
         if result.returncode or not (root/'result.json').is_file():raise ValueError('Isolated Godot binary codec failed: '+(result.stdout+result.stderr)[-1500:])
-        output=json.loads((root/'result.json').read_text())
+        output=json.loads((root/'result.json').read_text(encoding='utf-8'))
         if not isinstance(output,list) or len(output)!=len(blocks):raise ValueError('Invalid binary codec result')
         decoded=[]
         for block,text in zip(blocks,output):

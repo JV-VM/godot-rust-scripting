@@ -22,7 +22,7 @@ def main():
     if audit['status']!='pass':p.error('Source archive audit failed: '+str(audit['errors']))
     if a.run_prepared:
         if not a.serial:p.error('--serial is required for physical execution')
-        frozen=json.loads((root/'android-fixture.json').read_text())
+        frozen=json.loads((root/'android-fixture.json').read_text(encoding='utf-8'))
         if frozen['source_sha']!=a.source_sha or frozen['archive_sha256']!=audit['sha256']:p.error('Foreign prepared source/archive')
     else:
         root.mkdir(parents=True)
@@ -37,14 +37,14 @@ def main():
         sys.path.insert(0,str(addon/'tests'))
         from object_export_smoke import SOURCE,PROBE
         project=root/'project'
-        (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust validation F09"\nrun/main_scene="res://main.tscn"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
-        (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript=ExtResource("1")\n')
-        (project/'probe.gd').write_text(PROBE)
-        (project/'export_presets.cfg').write_text('[preset.0]\nname="Unused desktop"\nplatform="Linux"\nrunnable=false\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\n')
+        (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust validation F09"\nrun/main_scene="res://main.tscn"\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n', encoding='utf-8')
+        (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript=ExtResource("1")\n', encoding='utf-8')
+        (project/'probe.gd').write_text(PROBE, encoding='utf-8')
+        (project/'export_presets.cfg').write_text('[preset.0]\nname="Unused desktop"\nplatform="Linux"\nrunnable=false\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\n', encoding='utf-8')
         for name,base in [('reference','RefCounted'),('data','Resource'),('invalid','MissingRustBase')]:
-            (project/(name+'.rs')).write_text(SOURCE.replace('BASE',base))
-        (project/'node.rs').write_text(SOURCE.replace('BASE','Node').replace('impl RustObjectScript for Script {','impl RustObjectScript for Script {\nfn process(&mut self,_owner:&mut Gd<Object>,_delta:f64){self.value+=1;}'))
-        (root/'android-fixture.json').write_text(json.dumps({'schema':1,'source_sha':a.source_sha,'archive_sha256':audit['sha256'],'status':'preparing-not-qualified'},indent=2)+'\n')
+            (project/(name+'.rs')).write_text(SOURCE.replace('BASE',base), encoding='utf-8')
+        (project/'node.rs').write_text(SOURCE.replace('BASE','Node').replace('impl RustObjectScript for Script {','impl RustObjectScript for Script {\nfn process(&mut self,_owner:&mut Gd<Object>,_delta:f64){self.value+=1;}'), encoding='utf-8')
+        (root/'android-fixture.json').write_text(json.dumps({'schema':1,'source_sha':a.source_sha,'archive_sha256':audit['sha256'],'status':'preparing-not-qualified'},indent=2)+'\n', encoding='utf-8')
     command=[sys.executable,str(root/'project/addons/rust_scripting/tests/android_device_campaign.py'),
              '--fixture',str(root),'--sdk',str(a.sdk.resolve()),'--godot',str(a.godot.resolve()),
              '--templates',str(a.templates.resolve()),'--source-sha',a.source_sha,

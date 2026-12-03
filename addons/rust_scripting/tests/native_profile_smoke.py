@@ -63,9 +63,9 @@ def main():
  record=None
  if a.profile!='official':
   if not a.engine_record:p.error('--engine-record is required for the optional engine')
-  record=json.loads(a.engine_record.read_text())
+  record=json.loads(a.engine_record.read_text(encoding='utf-8'))
   digest=hashlib.sha256(Path(f.godot).read_bytes()).hexdigest()
-  manifest=json.loads((f.addon/('engine/4.7.2-'+a.profile+'/manifest.json')).read_text())
+  manifest=json.loads((f.addon/('engine/4.7.2-'+a.profile+'/manifest.json')).read_text(encoding='utf-8'))
   if record.get('binary_sha256')!=digest or record.get('patch_sha256')!=manifest['patch_sha256'] or record.get('source_commit')!=manifest['upstream_commit']:raise RuntimeError('Optional engine record/source/binary mismatch')
   shutil.copy2(a.engine_record,f.root/'engine-build.json')
   f.provenance.update(engine_profile=manifest['profile'],engine_source_commit=manifest['upstream_commit'],engine_patch_sha256=manifest['patch_sha256'],engine_sha256=digest)
@@ -101,9 +101,9 @@ def main():
     'sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),
     'receipt_sha256':hashlib.sha256(receipt.read_bytes()).hexdigest()}
    preset=f.project/'export_presets.cfg'
-   original=preset.read_text()
+   original=preset.read_text(encoding='utf-8')
    alternate=record['templates']['release' if mode=='debug' else 'debug']['binary']
-   preset.write_text(original.replace(json.dumps(template['binary']),json.dumps(alternate),1))
+   preset.write_text(original.replace(json.dumps(template['binary']),json.dumps(alternate),1), encoding='utf-8')
    try:
     f.run(mode+'-wrong-template',[sys.executable,str(f.addon/'tools/export_game.py'),
              '--godot',f.godot,'--project',str(f.project),'--os','linux','--arch','x86_64',
@@ -113,7 +113,7 @@ def main():
    else:
     raise RuntimeError(mode+' unexpectedly accepted the wrong template')
    finally:
-    preset.write_text(original)
+    preset.write_text(original, encoding='utf-8')
    if hashlib.sha256(binary.read_bytes()).hexdigest()!=export_artifacts[mode]['sha256']:
     raise RuntimeError(mode+' rejected export modified an existing binary')
    checks.append('wrong-template-preserves-existing-'+mode)

@@ -49,7 +49,7 @@ def main():
                         raise RuntimeError(name+': panic diagnostics did not match injected failures')
                     if len(rows)!=1 or rows[0]['iterations']!=args.iterations or not rows[0]['pool_drained'] or rows[0].get('seed')!=args.seed+repeat or len(rows[0].get('trace',[]))!=args.iterations:
                         raise RuntimeError(name+': missing campaign evidence')
-                    if not shutdown.exists() or shutdown.read_text()!='joined-cancelled':raise RuntimeError(name+': shutdown did not cancel/join worker')
+                    if not shutdown.exists() or shutdown.read_text(encoding='utf-8')!='joined-cancelled':raise RuntimeError(name+': shutdown did not cancel/join worker')
                     records.append({'profile':profile,'mode':batch,'repeat':repeat,**rows[0],'shutdown_joined':True})
                     print(name,'PASS',flush=True)
         write_json(fixture.root/'result.json',{'status':'pass','provenance':fixture.provenance,'iterations':args.iterations,'repetitions':args.repetitions,'records':records})

@@ -90,7 +90,7 @@ func run():
 '''
 def main():
  p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--engine-record',type=Path,required=True);a=p.parse_args();f=Fixture(a.output)
- record=json.loads(a.engine_record.read_text());manifest=json.loads((f.addon/'engine/4.7.2-contracts-v2/manifest.json').read_text());engine_sha=hashlib.sha256(Path(f.godot).read_bytes()).hexdigest()
+ record=json.loads(a.engine_record.read_text(encoding='utf-8'));manifest=json.loads((f.addon/'engine/4.7.2-contracts-v2/manifest.json').read_text(encoding='utf-8'));engine_sha=hashlib.sha256(Path(f.godot).read_bytes()).hexdigest()
  if record.get('binary_sha256')!=engine_sha or record.get('patch_sha256')!=manifest['patch_sha256'] or record.get('source_commit')!=manifest['upstream_commit']:raise RuntimeError('Native engine/source/patch record mismatch')
  shutil.copy2(a.engine_record,f.root/'engine-build.json');f.provenance.update(engine_profile=manifest['profile'],engine_source_commit=manifest['upstream_commit'],engine_patch_sha256=manifest['patch_sha256'],engine_sha256=engine_sha)
  f.write('adapter.rs',SOURCE);f.write('unused.rs',SOURCE.replace('RustMovable','RustUnused').replace('fn is_editor_tool(&self)->bool{true}','fn is_editor_tool(&self)->bool{false}'))

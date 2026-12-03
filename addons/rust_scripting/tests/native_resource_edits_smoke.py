@@ -123,7 +123,7 @@ func run():
 '''
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',required=True,type=Path);p.add_argument('--engine-record',required=True,type=Path);a=p.parse_args();f=Fixture(a.output)
- record=json.loads(a.engine_record.read_text());manifest=json.loads((f.addon/'engine/4.7.2-contracts-v2/manifest.json').read_text())
+ record=json.loads(a.engine_record.read_text(encoding='utf-8'));manifest=json.loads((f.addon/'engine/4.7.2-contracts-v2/manifest.json').read_text(encoding='utf-8'))
  engine_sha=hashlib.sha256(Path(f.godot).read_bytes()).hexdigest()
  if record.get('binary_sha256')!=engine_sha or record.get('patch_sha256')!=manifest['patch_sha256'] or record.get('source_commit')!=manifest['upstream_commit']:raise RuntimeError('Native engine/source/patch record mismatch')
  shutil.copy2(a.engine_record,f.root/'engine-build.json')

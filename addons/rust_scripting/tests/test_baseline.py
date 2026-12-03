@@ -30,7 +30,7 @@ class BaselineTests(unittest.TestCase):
             baseline.fetch(self.manifest, '1.2.3', self.output)
         api.assert_called_once_with('repos/owner/plugin/releases/tags/baseline-v1')
         self.assertEqual(self.output.read_bytes(), self.contents)
-        self.assertEqual(json.loads(self.output.with_suffix('.provenance.json').read_text())['source_sha'], 'abc')
+        self.assertEqual(json.loads(self.output.with_suffix('.provenance.json').read_text(encoding='utf-8'))['source_sha'], 'abc')
 
     def test_version_can_pin_its_own_immutable_release_tag(self):
         self.manifest['versions']['1.2.3']['tag']='v1.2.3'

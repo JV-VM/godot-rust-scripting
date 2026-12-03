@@ -95,7 +95,7 @@ def main():
     if a.build and shutil.disk_usage(cache).free<12*1024**3:p.error('At least 12 GiB free is required before building the optional editor')
     sys.path.insert(0,str(SPEC.parents[1]/'rust'))
     from build_editor import file_lock
-    spec=json.loads((SPEC/'manifest.json').read_text())
+    spec=json.loads((SPEC/'manifest.json').read_text(encoding='utf-8'))
     with file_lock(cache/'.engine-build.lock',wait=False):
         source=source_tree(cache,spec)
         record={'profile':spec['profile'],'status':'prepared-not-qualified','source_commit':spec['upstream_commit'],'source_sha256':spec['source_sha256'],'patch_sha256':spec['patch_sha256'],'cache':str(cache),'features':spec['features']}
@@ -104,8 +104,8 @@ def main():
             env={**os.environ,'PYTHONPATH':str(tool),'BUILD_NAME':spec.get('build_name','rust_contracts_v1')}
             command=[sys.executable,'-m','SCons','-C',str(source),'platform=linuxbsd','target=editor','arch=x86_64','dev_build=no','debug_symbols=no','optimize=size','lto=none','vulkan=no','opengl3=yes','wayland=no','dbus=no','-j'+str(a.jobs)]
             record['command']=command;record['renderer_scope']='OpenGL/X11; Vulkan/Wayland/D-Bus disabled in this recipe'
-            (cache/'build-attempt.json').write_text(json.dumps(record,indent=2)+'\n')
-            with (cache/'build.log').open('w') as log:
+            (cache/'build-attempt.json').write_text(json.dumps(record,indent=2)+'\n', encoding='utf-8')
+            with (cache/'build.log').open('w', encoding='utf-8') as log:
                 result=subprocess.run(command,env=env,stdout=log,stderr=subprocess.STDOUT)
             if result.returncode:raise RuntimeError('Optional editor build failed; see '+str(cache/'build.log'))
             for name,row in spec['files'].items():
@@ -123,7 +123,7 @@ def main():
                 for mode in ('debug', 'release'):
                     target = 'template_' + mode
                     args = [arg if arg != 'target=editor' else 'target='+target for arg in command]
-                    with (cache/(target+'.log')).open('w') as log:
+                    with (cache/(target+'.log')).open('w', encoding='utf-8') as log:
                         subprocess.run(args, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
                     candidate = source/'bin'/('godot.linuxbsd.'+target+'.x86_64')
                     checksum = digest(candidate)
@@ -140,7 +140,7 @@ def main():
                                        'version': version, 'command': args}
                 audit_source(source,cache/'godot-source.tar.gz',spec)
                 record['templates'] = templates
-        (cache/('build-record.json' if a.build else 'prepare-record.json')).write_text(json.dumps(record,indent=2)+'\n')
+        (cache/('build-record.json' if a.build else 'prepare-record.json')).write_text(json.dumps(record,indent=2)+'\n', encoding='utf-8')
         print(json.dumps(record,indent=2))
     return 0
 if __name__=='__main__':raise SystemExit(main())

@@ -26,13 +26,13 @@ class ContractProofs(unittest.TestCase):
    else:self.report['checks']=[]
    result=self.build();self.assertEqual(result['status'],'blocked');self.report=report
  def test_report_or_proof_tampering_fails_verification(self):
-  result=self.build();proof=self.root/result['validated_contracts'][0]['evidence_file'];proof.write_text('{}')
+  result=self.build();proof=self.root/result['validated_contracts'][0]['evidence_file'];proof.write_text('{}', encoding='utf-8')
   with self.assertRaises(ValueError):verify(self.output,SOURCE,ARCHIVE,'linux-x86_64',self.matrix,self.probes,self.policy)
-  self.build();self.path.write_text('{}')
+  self.build();self.path.write_text('{}', encoding='utf-8')
   with self.assertRaises(ValueError):verify(self.output,SOURCE,ARCHIVE,'linux-x86_64',self.matrix,self.probes,self.policy)
  def test_unreviewed_contract_and_unsafe_report_path_cannot_approve(self):
   self.report['contract_assertions'][0]['id']='Invented.contract';self.assertEqual(self.build()['status'],'blocked')
-  value=json.loads(self.output.read_text());value['reports']['probe']['path']='../outside.json';self.output.write_bytes(encoded(value))
+  value=json.loads(self.output.read_text(encoding='utf-8'));value['reports']['probe']['path']='../outside.json';self.output.write_bytes(encoded(value))
   with self.assertRaises(ValueError):verify(self.output,SOURCE,ARCHIVE,'linux-x86_64',self.matrix,self.probes,self.policy)
  def test_workflow_needs_all_reviewed_probe_checks(self):
   self.report['contract_assertions']=self.report['contract_assertions'][:1]
@@ -61,7 +61,7 @@ class ContractProofs(unittest.TestCase):
   self.report['checks'] += ['export-release']
   proof = self.build()['validated_contracts'][0]
   self.assertEqual(proof['id'], 'Native.required')
-  record = json.loads((self.root/proof['evidence_file']).read_text())
+  record = json.loads((self.root/proof['evidence_file']).read_text(encoding='utf-8'))
   self.assertEqual(record['observations']['probe']['checks'], ['export-debug', 'export-release', 'real-event'])
 
  def test_native_observation_is_required_and_not_a_boolean(self):

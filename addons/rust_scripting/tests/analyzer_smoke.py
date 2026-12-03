@@ -73,7 +73,7 @@ def main() -> None:
             log = root / f"{name}.log"
             with log.open("w", encoding="utf-8") as output:
                 result = subprocess.run(args, env=env, stdout=output, stderr=subprocess.STDOUT, timeout=timeout)
-            text = log.read_text(errors="replace")
+            text = log.read_text(errors="replace", encoding='utf-8')
             if result.returncode:
                 raise RuntimeError(f"{name}: exit {result.returncode}\n{text[-5000:]}")
             return text
@@ -87,10 +87,10 @@ def main() -> None:
         shutil.copyfile(addon / "examples/worker.rs.example", project / "Scripts/worker.rs")
         pure = project / "pure_core"
         (pure / "src").mkdir(parents=True)
-        (pure / "Cargo.toml").write_text('[package]\nname="pure_core"\nversion="0.1.0"\nedition="2024"\n')
-        (pure / "src/lib.rs").write_text("pub fn value() -> i64 { 42 }\n")
+        (pure / "Cargo.toml").write_text('[package]\nname="pure_core"\nversion="0.1.0"\nedition="2024"\n', encoding='utf-8')
+        (pure / "src/lib.rs").write_text("pub fn value() -> i64 { 42 }\n", encoding='utf-8')
         config = project / "project.godot"
-        config.write_text('config_version=5\n[application]\nconfig/name="Rust LSP validation"\n')
+        config.write_text('config_version=5\n[application]\nconfig/name="Rust LSP validation"\n', encoding='utf-8')
         shutil.copyfile(addon / "ci/validation.Cargo.lock", addon / "rust/Cargo.lock")
         run("build", [sys.executable, str(addon / "rust/build_editor.py")])
         manifest = addon / "rust/Cargo.toml"
@@ -101,9 +101,9 @@ def main() -> None:
         run("import", [godot, "--headless", "--editor", "--path", str(project), "--import"])
         probe = project / "addons/lsp_probe"
         probe.mkdir()
-        (probe / "plugin.gd").write_text(PROBE)
-        (probe / "plugin.cfg").write_text('[plugin]\nname="LSP Probe"\nscript="plugin.gd"\n')
-        with config.open("a") as settings:
+        (probe / "plugin.gd").write_text(PROBE, encoding='utf-8')
+        (probe / "plugin.cfg").write_text('[plugin]\nname="LSP Probe"\nscript="plugin.gd"\n', encoding='utf-8')
+        with config.open("a", encoding='utf-8') as settings:
             settings.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg", "res://addons/lsp_probe/plugin.cfg")\n')
         output = run("editor", [godot, "--headless", "--editor", "--path", str(project)], timeout=270)
         if "SCRIPT ERROR:" in output or "ERROR:" in output or output.count("LSP_EDITOR_COMPLETION_PASS") != 2:

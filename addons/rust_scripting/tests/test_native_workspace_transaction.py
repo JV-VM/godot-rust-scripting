@@ -11,16 +11,16 @@ AFTER=SCENE.replace(b'a.rs',b'longer.rs')
 class NativeTransactions(unittest.TestCase):
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
-  (self.root/'a.rs').write_text(SOURCE);(self.root/'a.rs.uid').write_text(UID);(self.root/'level.tscn').write_bytes(SCENE)
+  (self.root/'a.rs').write_text(SOURCE, encoding='utf-8');(self.root/'a.rs.uid').write_text(UID, encoding='utf-8');(self.root/'level.tscn').write_bytes(SCENE)
   (self.root/'a.rs').chmod(0o640);(self.root/'a.rs.uid').chmod(0o600)
   self.plan={'before':{'res://a.rs':SOURCE,'res://longer.rs':None},'after':{'res://a.rs':None,'res://longer.rs':SOURCE},'moves':{'res://a.rs':'res://longer.rs'},'dependencies':{'res://level.tscn':native.digest(SCENE)},'uids':{'res://a.rs':UID.strip()},'uid_snapshots':{'res://a.rs.uid':UID,'res://longer.rs.uid':None}}
  def apply(self):
   with patch.object(native,'native_stage',return_value={'res://level.tscn':AFTER}):return native.apply(self.root,self.plan,'/engine')
  def original(self):
-  self.assertEqual((self.root/'a.rs').read_text(),SOURCE);self.assertEqual((self.root/'a.rs.uid').read_text(),UID)
+  self.assertEqual((self.root/'a.rs').read_text(encoding='utf-8'),SOURCE);self.assertEqual((self.root/'a.rs.uid').read_text(encoding='utf-8'),UID)
   self.assertFalse((self.root/'longer.rs').exists());self.assertFalse((self.root/'longer.rs.uid').exists());self.assertEqual((self.root/'level.tscn').read_bytes(),SCENE)
  def test_move_preserves_uid_permissions_and_exact_undo_redo_bytes(self):
-  identity=self.apply();self.assertEqual((self.root/'longer.rs.uid').read_text(),UID)
+  identity=self.apply();self.assertEqual((self.root/'longer.rs.uid').read_text(encoding='utf-8'),UID)
   self.assertEqual(stat.S_IMODE((self.root/'longer.rs').stat().st_mode),0o640);self.assertEqual(stat.S_IMODE((self.root/'longer.rs.uid').stat().st_mode),0o600)
   self.assertEqual((self.root/'level.tscn').read_bytes(),AFTER)
   native.change(self.root,identity,'before');self.original();native.change(self.root,identity,'after')
@@ -38,11 +38,11 @@ class NativeTransactions(unittest.TestCase):
     with self.assertRaises(OSError):native.apply(self.root,self.plan,'/engine')
    self.original()
  def test_mixed_legacy_pure_create_delete_preserves_existing_behavior(self):
-  (self.root/'remove.rs').write_text('pure module')
+  (self.root/'remove.rs').write_text('pure module', encoding='utf-8')
   self.plan['before'].update({'res://remove.rs':'pure module','res://new.rs':None})
   self.plan['after'].update({'res://remove.rs':None,'res://new.rs':'pub fn new() {}'})
   identity=self.apply();self.assertFalse((self.root/'remove.rs').exists());self.assertTrue((self.root/'new.rs').exists())
-  native.change(self.root,identity,'before');self.assertEqual((self.root/'remove.rs').read_text(),'pure module');self.assertFalse((self.root/'new.rs').exists())
+  native.change(self.root,identity,'before');self.assertEqual((self.root/'remove.rs').read_text(encoding='utf-8'),'pure module');self.assertFalse((self.root/'new.rs').exists())
  def test_staging_failure_leaves_authored_files_and_journals_untouched(self):
   with patch.object(native,'native_stage',side_effect=RuntimeError('native failure')):
    with self.assertRaises(RuntimeError):native.apply(self.root,self.plan,'/engine')
@@ -71,9 +71,9 @@ class NativeTransactions(unittest.TestCase):
   self.assertEqual(legacy.recover(self.root),['native:'+identity]);self.original()
  def test_recovery_conflict_retains_foreign_changes_and_journal(self):
   identity=self.apply();path,record=native.load(self.root,identity);record.update(state='applying',rollback_to='before');native.save(path,record)
-  (self.root/'longer.rs.uid').write_text('uid://foreign')
+  (self.root/'longer.rs.uid').write_text('uid://foreign', encoding='utf-8')
   with self.assertRaises(RuntimeError):native.recover(self.root)
-  self.assertEqual((self.root/'longer.rs.uid').read_text(),'uid://foreign');self.assertEqual(json.loads(path.read_text())['state'],'recovery-conflict')
+  self.assertEqual((self.root/'longer.rs.uid').read_text(encoding='utf-8'),'uid://foreign');self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['state'],'recovery-conflict')
  def test_rejects_unsafe_catalog_symlinks_overwrites_and_unsupported_formats(self):
   for value in ['res://../x.rs','res://.godot/x.rs','res://addons/rust_scripting/x.rs','res://target/x.rs']:
    with self.assertRaises(ValueError):native.resource_path(self.root,value,'catalog')
@@ -117,24 +117,24 @@ class NativeTransactions(unittest.TestCase):
   self.plan['after']['res://longer.rs']=None;self.plan['dependencies']={};self.plan['uid_snapshots']={'res://a.rs.uid':UID}
   with patch.object(native,'native_stage',return_value={}):identity=native.apply(self.root,self.plan,'/engine')
   self.assertFalse((self.root/'a.rs').exists());self.assertFalse((self.root/'a.rs.uid').exists());self.assertNotIn(b'Root=',(self.root/'project.godot').read_bytes())
-  native.change(self.root,identity,'before');self.assertEqual((self.root/'project.godot').read_bytes(),config);self.assertEqual((self.root/'a.rs.uid').read_text(),UID)
+  native.change(self.root,identity,'before');self.assertEqual((self.root/'project.godot').read_bytes(),config);self.assertEqual((self.root/'a.rs.uid').read_text(encoding='utf-8'),UID)
  def test_referenced_deletion_is_rejected(self):
   self.plan.update(deletes=['res://a.rs'],moves={},referrers={'res://level.tscn':['res://a.rs']});self.plan['uid_snapshots']={'res://a.rs.uid':UID}
   with self.assertRaisesRegex(ValueError,'reference'):native.source_plan(self.root,self.plan)
  def test_swap_preserves_uid_and_both_file_modes_through_undo(self):
-  (self.root/'longer.rs').write_text('other');(self.root/'longer.rs').chmod(0o600);(self.root/'longer.rs.uid').write_text('uid://other\n')
+  (self.root/'longer.rs').write_text('other', encoding='utf-8');(self.root/'longer.rs').chmod(0o600);(self.root/'longer.rs.uid').write_text('uid://other\n', encoding='utf-8')
   self.plan['before']['res://longer.rs']='other';self.plan['after']={'res://a.rs':'other','res://longer.rs':SOURCE};self.plan['moves']['res://longer.rs']='res://a.rs';self.plan['uid_snapshots']['res://longer.rs.uid']='uid://other\n';self.plan['dependencies']={}
   with patch.object(native,'native_stage',return_value={}):identity=native.apply(self.root,self.plan,'/engine')
-  self.assertEqual((self.root/'a.rs.uid').read_text(),'uid://other\n');self.assertEqual((self.root/'longer.rs.uid').read_text(),UID)
+  self.assertEqual((self.root/'a.rs.uid').read_text(encoding='utf-8'),'uid://other\n');self.assertEqual((self.root/'longer.rs.uid').read_text(encoding='utf-8'),UID)
   self.assertEqual(stat.S_IMODE((self.root/'a.rs').stat().st_mode),0o600)
-  native.change(self.root,identity,'before');self.assertEqual((self.root/'a.rs').read_text(),SOURCE);self.assertEqual(stat.S_IMODE((self.root/'a.rs').stat().st_mode),0o640)
+  native.change(self.root,identity,'before');self.assertEqual((self.root/'a.rs').read_text(encoding='utf-8'),SOURCE);self.assertEqual(stat.S_IMODE((self.root/'a.rs').stat().st_mode),0o640)
  def test_abrupt_process_exit_at_each_publication_is_recovered(self):
   # No exception/finally runs in the child: exercise the persisted journal.
   module=str(Path(native.__file__).parent)
   for position in range(1,6):
    record=native.build_record
    with patch.object(native,'native_stage',return_value={'res://level.tscn':AFTER}):record=record(self.root,self.plan,'/engine')
-   request=self.root/'fault-record.json';request.write_text(json.dumps(record));identity=('%032x'%position)
+   request=self.root/'fault-record.json';request.write_text(json.dumps(record), encoding='utf-8');identity=('%032x'%position)
    code="""import json,os,sys;from pathlib import Path
 sys.path.insert(0,sys.argv[1]);import native_workspace_transaction as n
 root=Path(sys.argv[2]);record=json.loads((root/'fault-record.json').read_text());original=n.publish;count=0

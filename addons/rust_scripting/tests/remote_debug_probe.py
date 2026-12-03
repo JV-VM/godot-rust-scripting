@@ -121,14 +121,14 @@ func _process(_delta):
 '''
 
 def write_sources(project:Path,child_source:str):
-    (project/'remote_base.rs').write_text(SOURCE)
-    (project/'remote_child.rs').write_text(child_source.replace('debug_base.rs','remote_base.rs'))
-    (project/'remote.gd').write_text(PROBE)
+    (project/'remote_base.rs').write_text(SOURCE, encoding='utf-8')
+    (project/'remote_child.rs').write_text(child_source.replace('debug_base.rs','remote_base.rs'), encoding='utf-8')
+    (project/'remote.gd').write_text(PROBE, encoding='utf-8')
 
 def validate(root:Path,project:Path,env:dict):
     godot=env['GODOT_BIN'];server_project=root/'tcp server';server_project.mkdir(exist_ok=True)
-    (server_project/'project.godot').write_text('config_version=5\n')
-    (server_project/'server.gd').write_text(SERVER.replace('BREAK_LINE',str(next(i for i,line in enumerate(SOURCE.splitlines(),1) if 'REMOTE_BREAK' in line))).replace('HELPER_LINE',str(next(i for i,line in enumerate(SOURCE.splitlines(),1) if 'REMOTE_HELPER' in line))))
+    (server_project/'project.godot').write_text('config_version=5\n', encoding='utf-8')
+    (server_project/'server.gd').write_text(SERVER.replace('BREAK_LINE',str(next(i for i,line in enumerate(SOURCE.splitlines(),1) if 'REMOTE_BREAK' in line))).replace('HELPER_LINE',str(next(i for i,line in enumerate(SOURCE.splitlines(),1) if 'REMOTE_HELPER' in line))), encoding='utf-8')
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     ready=root/'remote-ready';ready.unlink(missing_ok=True)
     args=[godot,'--headless','--path',str(server_project),'--script','res://server.gd','--',str(port),str(root/'remote-transcript.json'),str(ready)]
@@ -139,8 +139,8 @@ def validate(root:Path,project:Path,env:dict):
             if server.poll() is not None or time.monotonic()>deadline:raise RuntimeError(server.communicate(timeout=1)[0])
             time.sleep(.02)
         output=run([godot,'--headless','--remote-debug',f'tcp://127.0.0.1:{port}','--ignore-error-breaks','--path',str(project),'--script','res://remote.gd'],env,timeout=25)
-        (root/'remote-client.log').write_text(output)
-        server_output=server.communicate(timeout=22)[0];(root/'remote-server.log').write_text(server_output)
+        (root/'remote-client.log').write_text(output, encoding='utf-8')
+        server_output=server.communicate(timeout=22)[0];(root/'remote-server.log').write_text(server_output, encoding='utf-8')
         if server.returncode or 'REMOTE_DEBUGGER_PASS' not in server_output:raise RuntimeError(server_output)
     finally:
         if server.poll() is None:server.kill();server.communicate()

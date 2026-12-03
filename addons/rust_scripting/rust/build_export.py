@@ -39,8 +39,8 @@ def validate_custom_export(root, editor, version, os_name, arch, debug):
             return hashlib.file_digest(stream, 'sha256').hexdigest()
 
     try:
-        record = json.loads(Path(record_path).read_text())
-        manifest = json.loads((root.parent/'engine/4.7.2-contracts-v2/manifest.json').read_text())
+        record = json.loads(Path(record_path).read_text(encoding='utf-8'))
+        manifest = json.loads((root.parent/'engine/4.7.2-contracts-v2/manifest.json').read_text(encoding='utf-8'))
         mode = 'debug' if debug else 'release'
         template = record['templates'][mode]
         if not (
@@ -104,7 +104,7 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
     status = cargo_with_network(args, env)
     if status: raise subprocess.CalledProcessError(status, args)
     invalid=root/'invalid_scripts.json'
-    if invalid.exists() and json.loads(invalid.read_text()):
+    if invalid.exists() and json.loads(invalid.read_text(encoding='utf-8')):
         raise RuntimeError('Invalid Rust script syntax; previous export library preserved')
     metadata = json.loads(subprocess.check_output(['cargo', 'metadata', '--no-deps', '--format-version', '1', '--manifest-path', str(root / 'Cargo.toml')], env=env, cwd=root))
     source = Path(metadata['target_directory']) / triple / profile / library

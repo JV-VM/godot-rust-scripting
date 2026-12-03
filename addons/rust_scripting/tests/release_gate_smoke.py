@@ -26,8 +26,8 @@ def main():
                '--source-sha', fixture.provenance['source_sha'], '--archive', str(fixture.archive),
                '--profile', 'linux-x86_64', '--stable', '--output', str(actual_report)]
     completed = subprocess.run(command, text=True, capture_output=True, timeout=90)
-    (fixture.root/'candidate-readiness.log').write_text(completed.stdout + completed.stderr)
-    decision = json.loads(actual_report.read_text())
+    (fixture.root/'candidate-readiness.log').write_text(completed.stdout + completed.stderr, encoding='utf-8')
+    decision = json.loads(actual_report.read_text(encoding='utf-8'))
     checks['real-candidate-without-approval-is-blocked'] = (
         completed.returncode == 1 and decision['status'] == 'blocked'
         and 'Traceback' not in completed.stderr and len(decision.get('mandatory_blockers', [])) > 0

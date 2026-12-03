@@ -10,7 +10,7 @@ ADDON=Path(__file__).resolve().parents[1]
 
 def encoded(value):return (json.dumps(value,indent=2,sort_keys=True)+'\n').encode()
 def sha(data):return hashlib.sha256(data).hexdigest()
-def read(path):return json.loads(path.read_text())
+def read(path):return json.loads(path.read_text(encoding='utf-8'))
 
 def safe_file(root,relative):
     path=Path(relative)

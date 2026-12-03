@@ -6,11 +6,11 @@ from engine_profiles import engine_spec,project_matrix,godot_version,check_engin
 from contract_evidence import collect,verify,encoded
 from release_readiness import evaluate
 ADDON=Path(__file__).resolve().parents[1]
-POLICY=json.loads((ADDON/'ci/release-policy.json').read_text())
+POLICY=json.loads((ADDON/'ci/release-policy.json').read_text(encoding='utf-8'))
 PROFILE='linux-x86_64-contracts-v1';SOURCE='a'*40;ARCHIVE='b'*64
 class EngineProfiles(unittest.TestCase):
  def test_projection_preserves_official_inventory_and_requirements(self):
-  matrix=json.loads((ADDON/'ci/script-contract-matrix.json').read_text());before=copy.deepcopy(matrix)
+  matrix=json.loads((ADDON/'ci/script-contract-matrix.json').read_text(encoding='utf-8'));before=copy.deepcopy(matrix)
   self.assertIs(project_matrix(matrix,POLICY,'linux-x86_64'),matrix)
   projected=project_matrix(matrix,POLICY,PROFILE)
   self.assertEqual(matrix,before)
@@ -22,7 +22,7 @@ class EngineProfiles(unittest.TestCase):
    policy=copy.deepcopy(POLICY);policy['engine_profiles'][engine_spec(POLICY,PROFILE)['id']]['contract_implementations']={'known':change}
    with self.assertRaises(ValueError):project_matrix({'rows':[{'id':'known','requirement':'mandatory_workflow'}]},policy,PROFILE)
  def test_record_and_policy_pins_match_authored_patch(self):
-  spec=engine_spec(POLICY,PROFILE);manifest=json.loads((ADDON/'engine/4.7.2-contracts-v1/manifest.json').read_text())
+  spec=engine_spec(POLICY,PROFILE);manifest=json.loads((ADDON/'engine/4.7.2-contracts-v1/manifest.json').read_text(encoding='utf-8'))
   self.assertEqual(spec['patch_sha256'],hashlib.sha256((ADDON/'engine/4.7.2-contracts-v1/script-contracts.patch').read_bytes()).hexdigest())
   self.assertEqual(spec['source_commit'],manifest['upstream_commit'])
   self.assertEqual(godot_version(POLICY,'linux-x86_64'),POLICY['godot'])
@@ -41,7 +41,7 @@ class EngineProfiles(unittest.TestCase):
    book=collect(output,SOURCE,ARCHIVE,PROFILE,{'native-profile':path},matrix,probes,POLICY)
    self.assertEqual(len(book['validated_contracts']),1);self.assertEqual(book['errors'],[])
    self.assertEqual(len(verify(output,SOURCE,ARCHIVE,PROFILE,matrix,probes,POLICY)),1)
-   record_path.write_text('{}')
+   record_path.write_text('{}', encoding='utf-8')
    with self.assertRaises(ValueError):verify(output,SOURCE,ARCHIVE,PROFILE,matrix,probes,POLICY)
    self.assertFalse(check_build_record(spec,provenance,{}))
    provenance['engine_patch_sha256']='d'*64

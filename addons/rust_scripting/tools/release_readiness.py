@@ -98,8 +98,8 @@ def main():
     a=p.parse_args()
     try:
         audit=audit_archive(a.archive)
-        reports={key:json.loads(Path(path).read_text()) for key,path in (v.split('=',1) for v in a.report)}
-        acceptances=[json.loads(path.read_text()) for path in a.acceptance]
+        reports={key:json.loads(Path(path).read_text(encoding='utf-8')) for key,path in (v.split('=',1) for v in a.report)}
+        acceptances=[json.loads(path.read_text(encoding='utf-8')) for path in a.acceptance]
         # The tested archive owns its policy. A newer local checkout cannot weaken
         # the requirements of a previously frozen candidate.
         with zipfile.ZipFile(a.archive) as package:
@@ -109,7 +109,7 @@ def main():
     except (OSError,ValueError,KeyError,zipfile.BadZipFile) as error:
         result={'status':'blocked','stage':'stable' if a.stable else 'candidate','source_sha':a.source_sha,'profiles':a.profile,
                 'failures':['Cannot validate frozen release inputs: '+str(error)],'mandatory_blockers':[]}
-        a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2)+'\n')
+        a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2)+'\n', encoding='utf-8')
         print(json.dumps(result,indent=2));return 1
     for report in reports.values():
         report.pop('validated_contracts',None);report.pop('contract_evidence_verified',None);report.pop('engine_evidence_verified',None)
@@ -122,7 +122,7 @@ def main():
             if not optional:continue
             report=reports[profile];reference=report.get('engine_evidence',{})
             record=safe_file(Path(report_path).resolve().parent,reference['file'])
-            if hashlib.sha256(record.read_bytes()).hexdigest()!=reference['sha256'] or not check_build_record(optional,report.get('provenance',{}),json.loads(record.read_text())):
+            if hashlib.sha256(record.read_bytes()).hexdigest()!=reference['sha256'] or not check_build_record(optional,report.get('provenance',{}),json.loads(record.read_text(encoding='utf-8'))):
                 raise ValueError('Optional engine build record mismatch')
             reports[profile]['engine_evidence_verified']=True
         except (ValueError,KeyError,OSError) as error:proof_errors.append('engine evidence: '+str(error))
@@ -136,7 +136,7 @@ def main():
     result=evaluate(policy,a.source_sha,audit['sha256'],reports,matrix,acceptances,a.profile,a.stable)
     if audit['status']!='pass':result['status']='blocked';result['failures']+=audit['errors']
     if proof_errors:result['status']='blocked';result['failures']+=proof_errors
-    a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2)+'\n')
+    a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(result,indent=2)+'\n', encoding='utf-8')
     print(json.dumps(result,indent=2));return 0 if result['status']=='ready' else 1
 
 if __name__=='__main__':sys.exit(main())

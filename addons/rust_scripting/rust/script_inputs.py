@@ -37,7 +37,7 @@ def prepare(root: Path) -> Path:
             uid = Path(str(path)+'.uid')
             rows.append({'path':path.relative_to(project).as_posix(),
                          'sha256':hashlib.sha256(data).hexdigest(),
-                         'uid':uid.read_text().strip() if uid.is_file() else None})
+                         'uid':uid.read_text(encoding='utf-8').strip() if uid.is_file() else None})
     target = project/'.godot/rust_scripting/script-inputs.json'
     content = (json.dumps(rows, sort_keys=True, indent=2)+'\n').encode()
     if not target.is_file() or target.read_bytes() != content:

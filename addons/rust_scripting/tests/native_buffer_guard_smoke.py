@@ -92,7 +92,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
-    rows = [r for r in json.loads((ADDON / 'ci/script-contract-matrix.json').read_text())['rows']
+    rows = [r for r in json.loads((ADDON / 'ci/script-contract-matrix.json').read_text(encoding='utf-8'))['rows']
             if r['classification'] == 'native_virtual' and r['engine_required'] and any('*' in kind for kind in [a['type'] for a in r['signature'].get('arguments',[])]+[r['signature'].get('return_value',{}).get('type','void')])]
     if len(rows) != 23:
         raise RuntimeError('Review native buffer inventory: expected 23 mandatory interfaces')

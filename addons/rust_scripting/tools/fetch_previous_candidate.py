@@ -56,7 +56,7 @@ def fetch(manifest: dict, version: str, output: Path, repo: str | None = None) -
         temp.replace(output)
     finally:
         temp.unlink(missing_ok=True)
-    output.with_suffix('.provenance.json').write_text(json.dumps(origin, indent=2, sort_keys=True) + '\n')
+    output.with_suffix('.provenance.json').write_text(json.dumps(origin, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     return origin
 
 
@@ -68,7 +68,7 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     try:
-        fetch(json.loads(args.manifest.read_text()), args.version, args.output, args.repo)
+        fetch(json.loads(args.manifest.read_text(encoding='utf-8')), args.version, args.output, args.repo)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         raise SystemExit(f'Baseline unavailable; qualification blocked: {error}') from error
     print(args.output)

@@ -163,10 +163,10 @@ def main():
         addon=next((root/'dist').glob('godot-rust-scripting-v*/addons/rust_scripting'))
         project=root/'project';installed=project/'addons/rust_scripting'
         shutil.copytree(addon,installed)
-        (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust Contracts"\nrun/main_scene="res://main.tscn"\n')
-        (project/'adapter.rs').write_text(SOURCE)
+        (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust Contracts"\nrun/main_scene="res://main.tscn"\n', encoding='utf-8')
+        (project/'adapter.rs').write_text(SOURCE, encoding='utf-8')
         strict=SOURCE.replace('{ vec![VariantType::INT,VariantType::INT] }','{ assert_eq!(_name,"add");vec![VariantType::INT,VariantType::INT] }').replace('{ VariantType::INT }','{ assert_eq!(_name,"add");VariantType::INT }').replace('{ vec![7_i64.to_variant()] }','{ assert_eq!(_name,"add");vec![7_i64.to_variant()] }')
-        (project/'strict.rs').write_text(strict)
+        (project/'strict.rs').write_text(strict, encoding='utf-8')
         inherited='''// godot-rust-script
 HEADER
 use godot::prelude::*;
@@ -183,9 +183,9 @@ impl RustObjectScript for Script {
     fn notification(&mut self,owner:&mut Gd<Object>,what:i32,_reversed:bool) { if what==9002 {log(owner,"LABELnotify");} }
 }
 '''
-        (project/'base.rs').write_text(inherited.replace('HEADER','// godot-rust-base: Node').replace('LABEL','base'))
-        (project/'derived.rs').write_text(inherited.replace('HEADER','// godot-rust-extends: res://base.rs').replace('LABEL','child'))
-        (project/'control.rs').write_text(SOURCE.replace('godot-rust-base: Node','godot-rust-base: Control').replace('    fn input(&mut self,','    fn gui_input(&mut self, _owner:&mut Gd<Object>, _event:Gd<InputEvent>) { self.inputs+=1; }\n    fn input(&mut self,'))
+        (project/'base.rs').write_text(inherited.replace('HEADER','// godot-rust-base: Node').replace('LABEL','base'), encoding='utf-8')
+        (project/'derived.rs').write_text(inherited.replace('HEADER','// godot-rust-extends: res://base.rs').replace('LABEL','child'), encoding='utf-8')
+        (project/'control.rs').write_text(SOURCE.replace('godot-rust-base: Node','godot-rust-base: Control').replace('    fn input(&mut self,','    fn gui_input(&mut self, _owner:&mut Gd<Object>, _event:Gd<InputEvent>) { self.inputs+=1; }\n    fn input(&mut self,'), encoding='utf-8')
         scoped = '''// godot-rust-script
 use godot::prelude::*;
 use godot::classes::{Object, Node};
@@ -204,16 +204,16 @@ impl RustObjectScript for Script {
     }
 }
 '''
-        (project/'cancel.rs').write_text(scoped.replace('BODY','tree.get_root().set_meta("escaped", &true.to_variant());'))
-        (project/'self_free.rs').write_text(scoped.replace('BODY','if let Ok(owner)=Gd::<Node>::try_from_instance_id(id) { owner.free(); }'))
-        (project/'pending.rs').write_text(scoped.replace('BODY','let timer=tree.create_timer(60.0); timer.signals().timeout().to_future().await;'))
-        (project/'probe.gd').write_text(PROBE)
+        (project/'cancel.rs').write_text(scoped.replace('BODY','tree.get_root().set_meta("escaped", &true.to_variant());'), encoding='utf-8')
+        (project/'self_free.rs').write_text(scoped.replace('BODY','if let Ok(owner)=Gd::<Node>::try_from_instance_id(id) { owner.free(); }'), encoding='utf-8')
+        (project/'pending.rs').write_text(scoped.replace('BODY','let timer=tree.create_timer(60.0); timer.signals().timeout().to_future().await;'), encoding='utf-8')
+        (project/'probe.gd').write_text(PROBE, encoding='utf-8')
         # Official release templates can disable command-line script overrides.
         # Execute through a real main scene instead of relying on --script.
         runner=PROBE.replace('extends SceneTree','extends Node').replace('func _initialize():','func _ready():').replace('root.', 'get_tree().root.').replace('await process_frame','await get_tree().process_frame').replace('await create_timer(', 'await get_tree().create_timer(')
         runner=re.sub(r'(?<![.\w])quit\(', 'get_tree().quit(', runner)
-        (project/'runner.gd').write_text(runner)
-        (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://runner.gd" id="1"]\n[node name="Contracts" type="Node"]\nscript = ExtResource("1")\n')
+        (project/'runner.gd').write_text(runner, encoding='utf-8')
+        (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://runner.gd" id="1"]\n[node name="Contracts" type="Node"]\nscript = ExtResource("1")\n', encoding='utf-8')
         run(['python3',str(installed/'rust/build_editor.py')],env)
         shutil.copy2(installed/'rust_scripting.gdextension.template',installed/'rust_scripting.gdextension')
         run([godot,'--headless','--editor','--path',str(project),'--quit-after','100'],env)
@@ -223,8 +223,8 @@ impl RustObjectScript for Script {
         if env.get('GODOT_EXPORT_RELEASE_TEMPLATE'):
             # The contract probe is a SceneTree script; launch it from the export binary.
             preset='[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/release="'+env['GODOT_EXPORT_RELEASE_TEMPLATE']+'"\n'
-            (project/'export_presets.cfg').write_text(preset)
-            with (project/'project.godot').open('a') as stream:
+            (project/'export_presets.cfg').write_text(preset, encoding='utf-8')
+            with (project/'project.godot').open('a', encoding='utf-8') as stream:
                 stream.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
             binary=root/'export/game.x86_64'
             run(['python3',str(installed/'tools/export_game.py'),'--godot',godot,'--project',str(project),'--os','linux','--arch','x86_64','--preset','Linux','--output',str(binary)],env,timeout=600)
@@ -232,9 +232,9 @@ impl RustObjectScript for Script {
                 output=run([str(binary),'--headless','--quit-after','1000000'],env,timeout=10)
             except subprocess.TimeoutExpired as error:
                 partial=(error.stdout or b'').decode(errors='replace') if isinstance(error.stdout,bytes) else (error.stdout or '')
-                (root/'release.log').write_text(partial)
+                (root/'release.log').write_text(partial, encoding='utf-8')
                 raise RuntimeError('Release timed out:\n'+partial) from error
-            (root/'release.log').write_text(output)
+            (root/'release.log').write_text(output, encoding='utf-8')
             if 'RUST_CONTRACTS_PASS' not in output or 'panicked' in output:raise RuntimeError(output)
             print('Contract fixture in standalone Linux release: OK',flush=True)
 

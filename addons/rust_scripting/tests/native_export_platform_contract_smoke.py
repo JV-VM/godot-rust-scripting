@@ -222,7 +222,7 @@ def main():
     fixture.build()
     fixture.editor_probe(EDITOR)
     project = fixture.project/"project.godot"
-    project.write_text(project.read_text().replace('"res://addons/rust_scripting/plugin.cfg", ', ''))
+    project.write_text(project.read_text(encoding='utf-8').replace('"res://addons/rust_scripting/plugin.cfg", ', ''), encoding='utf-8')
     output = fixture.run('export-platform', [fixture.godot, '--headless', '--language', 'en', '--editor',
                                             '--path', str(fixture.project)], timeout=90,
                          env={**fixture.env, 'RUST_PLATFORM_PROOF': str(fixture.root/'output.rsproof')})

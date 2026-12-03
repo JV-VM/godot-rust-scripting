@@ -158,9 +158,9 @@ def main():
   f.editor_probe(EDITOR)
   text=f.run('editor-native',[f.godot,'--headless','--editor','--path',str(f.project)],env={**f.env,'RUST_LANGUAGE_HITS':str(f.root/'native-language-hits.json')})
   if 'LANGUAGE_NATIVE_CATALOG_PASS' not in text or 'SCRIPT ERROR:' in text or '\nERROR:' in text:raise RuntimeError(text[-6000:])
-  hits=json.loads((f.root/'native-language-hits.json').read_text())
+  hits=json.loads((f.root/'native-language-hits.json').read_text(encoding='utf-8'))
   write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-autoload-global','language-catalogs','named-global-lifecycle','bounded-debug-globals','native-thread-hooks','embedded-scene-callback','embedded-text-resource','embedded-binary-roundtrip','relocated-embedded-factory','no-change-build','plain-scene-no-rebuild','global-destructor-reentry'],'protocol_calls':'Catalog/admin hooks are exercised via the typed binding trait; native lifecycle delivery is asserted independently.'})
-  result=json.loads((f.root/'result.json').read_text());result['native_language_hooks']=hits
+  result=json.loads((f.root/'result.json').read_text(encoding='utf-8'));result['native_language_hooks']=hits
   result['contract_assertions']=[{'id':'feature.embedded-rust-scripts','status':'pass','delivery':'workflow','checks':['embedded-scene-callback','embedded-text-resource','embedded-binary-roundtrip','relocated-embedded-factory']},
     {'id':'ScriptLanguageExtension._add_global_constant','status':'pass','delivery':'engine','checks':['native-autoload-global']},
     {'id':'ScriptLanguageExtension._thread_enter','status':'pass','delivery':'engine','checks':['native-thread-hooks']},

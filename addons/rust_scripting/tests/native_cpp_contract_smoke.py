@@ -281,15 +281,15 @@ def main():
     receipt = build_client(fixture, args.godot_source_archive)
     fixture.env['RUST_CPP_PROBE_LIB_DIR'] = str(fixture.root)
     rust = Path(__file__).with_name('native_cpp_contract_client.rs')
-    fixture.write('addons/rust_scripting/rust/src/native_contract_client.rs', rust.read_text())
+    fixture.write('addons/rust_scripting/rust/src/native_contract_client.rs', rust.read_text(encoding='utf-8'))
     build = fixture.addon/'rust/build.rs'
-    add_fixture_source(fixture, build, build.read_text().replace('fn main() {', '''fn main() {
+    add_fixture_source(fixture, build, build.read_text(encoding='utf-8').replace('fn main() {', '''fn main() {
     println!("cargo:rerun-if-env-changed=RUST_CPP_PROBE_LIB_DIR");
     println!("cargo:rustc-link-search=native={}", env::var("RUST_CPP_PROBE_LIB_DIR").unwrap());
     println!("cargo:rustc-link-lib=static=godot_cpp_probe");
 ''', 1))
     lib = fixture.addon/'rust/src/lib.rs'
-    add_fixture_source(fixture, lib, lib.read_text()+'\nmod native_contract_client;\n')
+    add_fixture_source(fixture, lib, lib.read_text(encoding='utf-8')+'\nmod native_contract_client;\n')
     receipt['editor_observation_patches'] = {
         'script.rs': instrument(fixture, 'script.rs', 'impl IScriptExtension for RustScript {',
                                 ('is_placeholder_fallback_enabled', 'placeholder_instance_create_rawptr')),
@@ -352,12 +352,12 @@ def digest(path):
 
 
 def add_fixture_source(fixture, file, content):
-    original = file.read_text()
+    original = file.read_text(encoding='utf-8')
     if content == original:
         raise RuntimeError(f'Expected a fixture-only change to {file}')
     patch = ''.join(unified_diff(original.splitlines(True), content.splitlines(True), file.name, file.name))
-    (fixture.root/f'cpp-fixture-{file.name}.patch').write_text(patch)
-    file.write_text(content)
+    (fixture.root/f'cpp-fixture-{file.name}.patch').write_text(patch, encoding='utf-8')
+    file.write_text(content, encoding='utf-8')
 
 
 def build_client(fixture, archive):

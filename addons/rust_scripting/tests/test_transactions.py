@@ -17,19 +17,19 @@ class Transactions(unittest.TestCase):
     def fixture(self, temp):
         root=Path(temp)/'addons/rust_scripting/rust';dest=root/'staged/debug/library.so'
         dest.parent.mkdir(parents=True);dest.write_bytes(b'previous-good')
-        (root.parent/'rust_scripting.gdextension').write_text('old descriptor')
-        (dest.parent/'.plugin-version').write_text('old-version\n')
+        (root.parent/'rust_scripting.gdextension').write_text('old descriptor', encoding='utf-8')
+        (dest.parent/'.plugin-version').write_text('old-version\n', encoding='utf-8')
         versions=dest.parent/'.versions';versions.mkdir();key=tx.digest(dest)
-        (versions/(key+'.so')).write_bytes(dest.read_bytes());(versions/'history.json').write_text(json.dumps([key]))
+        (versions/(key+'.so')).write_bytes(dest.read_bytes());(versions/'history.json').write_text(json.dumps([key]), encoding='utf-8')
         candidate=Path(temp)/'candidate.so';candidate.write_bytes(b'new-candidate')
         return root,dest,candidate
 
     def check_old(self, root, dest, descriptor=True):
         self.assertEqual(dest.read_bytes(),b'previous-good')
-        self.assertEqual((dest.parent/'.plugin-version').read_text(),'old-version\n')
-        if descriptor:self.assertEqual((root.parent/'rust_scripting.gdextension').read_text(),'old descriptor')
+        self.assertEqual((dest.parent/'.plugin-version').read_text(encoding='utf-8'),'old-version\n')
+        if descriptor:self.assertEqual((root.parent/'rust_scripting.gdextension').read_text(encoding='utf-8'),'old descriptor')
         else:self.assertFalse((root.parent/'rust_scripting.gdextension').exists())
-        self.assertEqual(json.loads((dest.parent/'.versions/history.json').read_text()),[tx.digest(dest)])
+        self.assertEqual(json.loads((dest.parent/'.versions/history.json').read_text(encoding='utf-8')),[tx.digest(dest)])
 
     def test_candidate_failure_preserves_every_active_file(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -45,7 +45,7 @@ class Transactions(unittest.TestCase):
             with self.subTest(filename=filename),tempfile.TemporaryDirectory() as temp:
                 root,dest,candidate=self.fixture(temp);original=tx.atomic_bytes;failed=False
                 if filename=='rust_scripting.gdextension':
-                    (root.parent/filename).unlink();(root.parent/(filename+'.template')).write_text('new descriptor')
+                    (root.parent/filename).unlink();(root.parent/(filename+'.template')).write_text('new descriptor', encoding='utf-8')
                 def fail_once(path,data):
                     nonlocal failed
                     if path.name==filename and not failed:failed=True;raise OSError('injected write failure')
@@ -110,9 +110,9 @@ t.promote(root,source,dest,version='new-version')
     def test_source_commit_process_death_restores_old_installation(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);old=root/'addons/rust_scripting';old.mkdir(parents=True)
-            (old/'user.rs').write_text('original user content')
+            (old/'user.rs').write_text('original user content', encoding='utf-8')
             token='b'*32;pending=root/'addons'/('.rust_scripting.installing-'+token);pending.mkdir()
-            (pending/'user.rs').write_text('candidate content')
+            (pending/'user.rs').write_text('candidate content', encoding='utf-8')
             code='''import os,sys
 from pathlib import Path
 sys.path.insert(0,sys.argv[1]);import upgrade_installation as u
@@ -128,32 +128,32 @@ u.commit(root,pending,token,None)
             result=subprocess.run([sys.executable,'-c',code,str(ADDON),str(root),token],capture_output=True,text=True)
             self.assertEqual(result.returncode,78,result.stderr)
             upgrade.recover(root)
-            self.assertEqual((old/'user.rs').read_text(),'original user content')
+            self.assertEqual((old/'user.rs').read_text(encoding='utf-8'),'original user content')
             self.assertFalse((root/'.godot/rust_scripting/install-transaction.json').exists())
 
     def test_prepare_preserves_user_files_and_exact_cargo_text(self):
         import shutil
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);vendor=root/'vendor';(vendor/'rust').mkdir(parents=True)
-            (vendor/'plugin.cfg').write_text('new plugin')
-            (vendor/'rust/Cargo.toml').write_text('[dependencies]\ngodot="=0.5.5"\n')
+            (vendor/'plugin.cfg').write_text('new plugin', encoding='utf-8')
+            (vendor/'rust/Cargo.toml').write_text('[dependencies]\ngodot="=0.5.5"\n', encoding='utf-8')
             upgrade.make_receipt(vendor)
             old=root/'old';shutil.copytree(vendor,old)
-            text=(old/'rust/Cargo.toml').read_text()+'# user dependency\nlocal_core={path="../../../core"}\n'
-            (old/'rust/Cargo.toml').write_text(text);(old/'user.rs').write_text('user code')
+            text=(old/'rust/Cargo.toml').read_text(encoding='utf-8')+'# user dependency\nlocal_core={path="../../../core"}\n'
+            (old/'rust/Cargo.toml').write_text(text, encoding='utf-8');(old/'user.rs').write_text('user code', encoding='utf-8')
             pending=root/'pending';expected=upgrade.prepare(old,vendor,pending,lambda d,n:set(),None)
-            self.assertEqual((pending/'rust/Cargo.toml').read_text(),text)
-            self.assertEqual((pending/'user.rs').read_text(),'user code')
+            self.assertEqual((pending/'rust/Cargo.toml').read_text(encoding='utf-8'),text)
+            self.assertEqual((pending/'user.rs').read_text(encoding='utf-8'),'user code')
             self.assertIn('user.rs',expected)
-            (old/'plugin.cfg').write_text('user changed managed file')
+            (old/'plugin.cfg').write_text('user changed managed file', encoding='utf-8')
             with self.assertRaisesRegex(RuntimeError,'modified'):upgrade.prepare(old,vendor,root/'rejected',lambda d,n:set(),None)
 
     def test_source_restore_failure_retains_backup_and_journal(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);token='c'*32;addons=root/'addons'
             dest=addons/'rust_scripting';dest.mkdir(parents=True)
-            (dest/upgrade.GENERATION).write_text(token);(dest/'user.rs').write_text('new')
-            backup=addons/('.rust_scripting.previous-'+token);backup.mkdir();(backup/'user.rs').write_text('old')
+            (dest/upgrade.GENERATION).write_text(token, encoding='utf-8');(dest/'user.rs').write_text('new', encoding='utf-8')
+            backup=addons/('.rust_scripting.previous-'+token);backup.mkdir();(backup/'user.rs').write_text('old', encoding='utf-8')
             journal=root/'.godot/rust_scripting/install-transaction.json'
             upgrade.atomic(journal,{'format':1,'token':token,'had_previous':True,'committed':False})
             rename=Path.rename
@@ -162,21 +162,21 @@ u.commit(root,pending,token,None)
                 return rename(path,target)
             with patch.object(Path,'rename',blocked):
                 with self.assertRaises(OSError):upgrade.recover(root)
-            self.assertEqual((backup/'user.rs').read_text(),'old');self.assertTrue(journal.exists())
-            upgrade.recover(root);self.assertEqual((dest/'user.rs').read_text(),'old');self.assertFalse(journal.exists())
+            self.assertEqual((backup/'user.rs').read_text(encoding='utf-8'),'old');self.assertTrue(journal.exists())
+            upgrade.recover(root);self.assertEqual((dest/'user.rs').read_text(encoding='utf-8'),'old');self.assertFalse(journal.exists())
 
     def test_legacy_baseline_and_changed_vendor_cargo_requirements(self):
         import shutil
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);baseline=root/'baseline';(baseline/'rust').mkdir(parents=True)
-            (baseline/'plugin.cfg').write_text('old plugin')
-            (baseline/'rust/Cargo.toml').write_text('[dependencies]\ngodot="=0.5.5"\n')
+            (baseline/'plugin.cfg').write_text('old plugin', encoding='utf-8')
+            (baseline/'rust/Cargo.toml').write_text('[dependencies]\ngodot="=0.5.5"\n', encoding='utf-8')
             old=root/'old';shutil.copytree(baseline,old)
             vendor=root/'vendor';shutil.copytree(baseline,vendor);upgrade.make_receipt(vendor)
             with self.assertRaisesRegex(RuntimeError,'baseline'):upgrade.prepare(old,vendor,root/'no-baseline',lambda d,n:set(),None)
             upgrade.prepare(old,vendor,root/'accepted',lambda d,n:set(),baseline)
-            manifest=vendor/'rust/Cargo.toml';manifest.write_text(manifest.read_text().replace('0.5.5','0.5.6'));upgrade.make_receipt(vendor)
+            manifest=vendor/'rust/Cargo.toml';manifest.write_text(manifest.read_text(encoding='utf-8').replace('0.5.5','0.5.6'), encoding='utf-8');upgrade.make_receipt(vendor)
             with self.assertRaisesRegex(RuntimeError,'Upstream Cargo.toml changed'):upgrade.prepare(old,vendor,root/'rejected',lambda d,n:set(),baseline)
-            self.assertEqual((old/'rust/Cargo.toml').read_text(),(baseline/'rust/Cargo.toml').read_text())
+            self.assertEqual((old/'rust/Cargo.toml').read_text(encoding='utf-8'),(baseline/'rust/Cargo.toml').read_text(encoding='utf-8'))
 
 if __name__=='__main__':unittest.main()

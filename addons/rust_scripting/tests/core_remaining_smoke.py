@@ -49,13 +49,13 @@ def main():
         f.write('language.gd',LANGUAGE_PROBE)
         f.build()
         remote.validate(f.root,f.project,f.env)
-        output=(f.root/'remote-client.log').read_text()
+        output=(f.root/'remote-client.log').read_text(encoding='utf-8')
         if 'REMOTE_CLIENT_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-6000:])
         language=f.run('language',[f.godot,'--headless','--path',str(f.project),'--script','res://language.gd'],timeout=20)
         if 'NATIVE_LANGUAGE_DISCRIMINATION_PASS' not in language or 'Not a script with an instance.' not in language or 'CORE_LANGUAGE RustScriptLanguage' not in language:
             raise RuntimeError(language[-6000:])
         observed=Counter(re.findall(r'^CORE_ABI (\w+)$',output+'\n'+language,re.M))
-        transcript=json.loads((f.root/'remote-transcript.json').read_text())
+        transcript=json.loads((f.root/'remote-transcript.json').read_text(encoding='utf-8'))
         if not any(packet[0]=='stack_frame_var' and packet[2][0]=='self' for packet in transcript):
             raise RuntimeError('Debugger did not consume owner identity')
         assertions=[]

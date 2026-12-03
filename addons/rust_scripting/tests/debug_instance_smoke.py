@@ -139,7 +139,7 @@ def main():
     output=f.run('lifetime',[f.godot,'--headless','--debug','--path',str(f.project),'--script','res://instance.gd'],timeout=30)
     if 'DEBUG_INSTANCE_LIFETIME_PASS' not in output or 'SCRIPT ERROR' in output or '\nERROR:' in output:raise RuntimeError(output)
     remote.validate(f.root,f.project,f.env)
-    packets=json.loads((f.root/'remote-transcript.json').read_text())
+    packets=json.loads((f.root/'remote-transcript.json').read_text(encoding='utf-8'))
     variables=[packet[2] for packet in packets if packet[0]=='stack_frame_var']
     dumps=[packet[2] for packet in packets if packet[0]=='stack_dump']
     calls=sum(data[0]=='self' for data in variables)
@@ -150,7 +150,7 @@ def main():
                      '--script', 'res://remote.gd']
     local = subprocess.run(local_command, input='print captured\ncontinue\n', text=True,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30, env=f.env)
-    (f.root/'local-debugger.log').write_text(local.stdout)
+    (f.root/'local-debugger.log').write_text(local.stdout, encoding='utf-8')
     if (local.returncode != 0 or 'REMOTE_CLIENT_PASS' not in local.stdout
             or not re.search(r'^debug> 7$', local.stdout, re.MULTILINE)):
         raise RuntimeError(f'Native local debugger did not evaluate scoped Rust data: {local.stdout}')

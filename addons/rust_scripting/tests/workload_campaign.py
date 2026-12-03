@@ -68,7 +68,7 @@ def main():
         if args.repetitions>=2:checks.append('early-late-entry')
         checks+=['worker-equivalence','equivalent-gdscript','individual-batch-equivalence','frame-budgets']
         cpu=platform.processor()
-        if Path('/proc/cpuinfo').is_file():cpu=next((line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text().splitlines() if line.startswith('model name')),cpu)
+        if Path('/proc/cpuinfo').is_file():cpu=next((line.split(':',1)[1].strip() for line in Path('/proc/cpuinfo').read_text(encoding='utf-8').splitlines() if line.startswith('model name')),cpu)
         comparisons=[]
         for profile,_ in profiles:
             for name in NAMES:

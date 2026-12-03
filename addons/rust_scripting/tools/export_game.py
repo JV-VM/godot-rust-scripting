@@ -96,16 +96,16 @@ def main():
                 binary=stage/name
                 hook=staging/'hook-result.json'
                 subprocess.run([a.godot,'--headless','--path',str(project),'--export-debug' if a.debug else '--export-release',a.preset,str(binary)],check=True,env={**export_env,'RUST_EXPORT_STATUS_FILE':str(hook)})
-                if not hook.is_file() or json.loads(hook.read_text()).get('rust_ready') is not True:
+                if not hook.is_file() or json.loads(hook.read_text(encoding='utf-8')).get('rust_ready') is not True:
                     raise RuntimeError('Rust export hook missing or failed; enable Rust Scripting and rebuild before exporting')
                 if not binary.exists():raise RuntimeError('Godot returned success without the requested output')
                 receipt={'schema':1,'platform':a.os,'architectures':architectures,'profile':'debug' if a.debug else 'release','preset':a.preset,'files':[{'path':str(f.relative_to(stage)),'sha256':digest(f),'bytes':f.stat().st_size} for f in sorted(stage.rglob('*')) if f.is_file() and not f.is_symlink()]}
                 if not receipt['files']:raise RuntimeError('Export produced an empty artifact')
                 if a.bundle:
-                    (stage/'rust-export-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+                    (stage/'rust-export-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n', encoding='utf-8')
                     archive=staging/'candidate.zip';bundle_tree(stage,archive);os.replace(archive,output)
                 else:
-                    (stage/(output.name+'.rust-export.json')).write_text(json.dumps(receipt,indent=2)+'\n')
+                    (stage/(output.name+'.rust-export.json')).write_text(json.dumps(receipt,indent=2)+'\n', encoding='utf-8')
                     publish(stage,staging,output)
             finally:
                 # A failed rollback keeps backups/journal for the next invocation.

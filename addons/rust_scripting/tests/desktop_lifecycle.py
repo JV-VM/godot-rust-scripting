@@ -85,14 +85,14 @@ func run():
 
 
 def installation_upgrade(f,previous):
-    project=f.root/'upgrade';project.mkdir();(project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Native upgrade fixture"\n')
+    project=f.root/'upgrade';project.mkdir();(project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Native upgrade fixture"\n', encoding='utf-8')
     old=f.root/'previous-source';old.mkdir()
     with zipfile.ZipFile(previous) as z:z.extractall(old)
     f.run('install-previous',[sys.executable,str(old/'install_rust_scripting.py'),str(project)],timeout=900)
     installed=project/'addons/rust_scripting';rust=installed/'rust';core=project/'custom_core/src';core.mkdir(parents=True)
-    (core.parent/'Cargo.toml').write_text('[package]\nname="custom_core"\nversion="0.1.0"\nedition="2024"\n');(core/'lib.rs').write_text('pub fn answer()->i64{42}\n')
-    manifest=rust/'Cargo.toml';manifest.write_text(manifest.read_text().replace('[build-dependencies]','custom_core={path="../../../custom_core"}\n\n[build-dependencies]'));original=manifest.read_bytes()
-    notes=installed/'user_notes.md';notes.write_text('preserve user text\n');(project/'adapter.rs').write_text(UPGRADE_ADAPTER);(project/'probe.gd').write_text(UPGRADE_PROBE)
+    (core.parent/'Cargo.toml').write_text('[package]\nname="custom_core"\nversion="0.1.0"\nedition="2024"\n', encoding='utf-8');(core/'lib.rs').write_text('pub fn answer()->i64{42}\n', encoding='utf-8')
+    manifest=rust/'Cargo.toml';manifest.write_text(manifest.read_text(encoding='utf-8').replace('[build-dependencies]','custom_core={path="../../../custom_core"}\n\n[build-dependencies]'), encoding='utf-8');original=manifest.read_bytes()
+    notes=installed/'user_notes.md';notes.write_text('preserve user text\n', encoding='utf-8');(project/'adapter.rs').write_text(UPGRADE_ADAPTER, encoding='utf-8');(project/'probe.gd').write_text(UPGRADE_PROBE, encoding='utf-8')
     helper=[sys.executable,str(rust/'build_editor.py'),'--activate'];f.run('previous-user-build',helper,timeout=600)
     def runtime(label):
         text=f.run(label,[f.godot,'--headless','--path',str(project),'--script','res://probe.gd'])
@@ -101,14 +101,14 @@ def installation_upgrade(f,previous):
     runtime('previous-user-runtime')
     native=rust/'staged/debug'/library_name();before=sha(native);cfg=(installed/'plugin.cfg').read_bytes()
     failed=f.root/('cargo-fail.cmd' if os.name=='nt' else 'cargo-fail')
-    failed.write_text('@echo off\nif "%~1"=="--version" (echo cargo qualification&exit /b 0)\necho injected upgrade failure 1>&2\nexit /b 37\n' if os.name=='nt' else '#!/bin/sh\nif [ "$1" = "--version" ]; then echo cargo qualification; exit 0; fi\necho injected upgrade failure >&2\nexit 37\n');failed.chmod(0o755)
+    failed.write_text('@echo off\nif "%~1"=="--version" (echo cargo qualification&exit /b 0)\necho injected upgrade failure 1>&2\nexit /b 37\n' if os.name=='nt' else '#!/bin/sh\nif [ "$1" = "--version" ]; then echo cargo qualification; exit 0; fi\necho injected upgrade failure >&2\nexit 37\n', encoding='utf-8');failed.chmod(0o755)
     installer=f.root/'canonical-source/addons/rust_scripting/install_rust_scripting.py'
     result=subprocess.run([sys.executable,str(installer),str(project),'--upgrade'],env={**f.env,'CARGO':str(failed)},capture_output=True,text=True,timeout=600)
-    (f.root/'upgrade-failure.log').write_text(result.stdout+result.stderr)
+    (f.root/'upgrade-failure.log').write_text(result.stdout+result.stderr, encoding='utf-8')
     if result.returncode==0 or 'injected upgrade failure' not in result.stdout+result.stderr:raise RuntimeError('Upgrade failure was not exercised')
     if sha(native)!=before or manifest.read_bytes()!=original or (installed/'plugin.cfg').read_bytes()!=cfg:raise RuntimeError('Rejected upgrade modified the working installation')
     f.run('upgrade-current',[sys.executable,str(installer),str(project),'--upgrade'],timeout=900)
-    if manifest.read_bytes()!=original or notes.read_text()!='preserve user text\n':raise RuntimeError('Upgrade changed user Cargo/files')
+    if manifest.read_bytes()!=original or notes.read_text(encoding='utf-8')!='preserve user text\n':raise RuntimeError('Upgrade changed user Cargo/files')
     runtime('upgraded-user-runtime')
     held=f.root/'upgraded-installation';installed.rename(held);(project/'addons/.rust_scripting.previous').rename(installed)
     if sha(native)!=before or manifest.read_bytes()!=original:raise RuntimeError('Full installation rollback did not restore old binary/Cargo')

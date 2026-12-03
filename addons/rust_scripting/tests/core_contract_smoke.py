@@ -226,10 +226,10 @@ def instrument_sdk(f: Fixture, sdk: Path, *, observe_language_return=False) -> d
     """Copy one exact SDK crate; trace only foreign ABI entries, never trait calls."""
     # Parse normalized Cargo metadata without adding a third-party dependency.
     import tomllib
-    metadata = tomllib.loads((sdk / 'Cargo.toml').read_text())
+    metadata = tomllib.loads((sdk / 'Cargo.toml').read_text(encoding='utf-8'))
     if metadata['package']['name'] != 'godot-core' or metadata['package']['version'] != '0.5.5':
         raise ValueError('Expected the pinned godot-core 0.5.5 source')
-    lock = tomllib.loads((f.addon / 'ci/validation.Cargo.lock').read_text())
+    lock = tomllib.loads((f.addon / 'ci/validation.Cargo.lock').read_text(encoding='utf-8'))
     pinned = next(p for p in lock['package'] if p['name'] == 'godot-core' and p['version'] == '0.5.5')
     archive = sdk.parents[2] / 'cache' / sdk.parent.name / 'godot-core-0.5.5.crate'
     checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
@@ -244,7 +244,7 @@ def instrument_sdk(f: Fixture, sdk: Path, *, observe_language_return=False) -> d
     target = f.root / 'instrumented-sdk' / 'godot-core'
     shutil.copytree(sdk, target)
     path = target / 'src/obj/script.rs'
-    original = path.read_text()
+    original = path.read_text(encoding='utf-8')
     pattern = r'(pub\(super\) unsafe extern "C" fn (\w+)(?:<T: ScriptInstance>)?\([\s\S]*?\n    (?:\) [^{\n]*\{|\) \{))'
     functions = []
     def trace(match):
@@ -259,12 +259,12 @@ def instrument_sdk(f: Fixture, sdk: Path, *, observe_language_return=False) -> d
         needle='if let Ok(language) = language {\n            language.obj_sys().cast()'
         if patched.count(needle)!=1:raise RuntimeError('Pinned language return instrumentation drift')
         patched=patched.replace(needle,'if let Ok(language) = language {\n            eprintln!("CORE_LANGUAGE {}", language.get_class());\n            language.obj_sys().cast()')
-    path.write_text(patched)
+    path.write_text(patched, encoding='utf-8')
     diff = ''.join(difflib.unified_diff(original.splitlines(True), patched.splitlines(True),
                                        fromfile='godot-core-0.5.5/src/obj/script.rs', tofile='instrumented/src/obj/script.rs'))
-    (f.root / 'sdk-entry-trace.patch').write_text(diff)
+    (f.root / 'sdk-entry-trace.patch').write_text(diff, encoding='utf-8')
     manifest = f.addon / 'rust/Cargo.toml'
-    with manifest.open('a') as output:
+    with manifest.open('a', encoding='utf-8') as output:
         output.write('\n[patch.crates-io]\ngodot-core = { path = ' + json.dumps(str(target)) + ' }\n')
     result = {'sdk': 'godot-core 0.5.5', 'crate_checksum': checksum,
               'original_sha256': hashlib.sha256(original.encode()).hexdigest(),
@@ -283,7 +283,7 @@ def instrument_protocol(f: Fixture) -> dict:
     by the probe; trace only their entry in the disposable authored source copy.
     """
     path = f.addon / 'rust/src/script.rs'
-    original = path.read_text()
+    original = path.read_text(encoding='utf-8')
     start = original.index('impl IScriptExtension for RustScript {')
     end = original.index('\nstruct MetadataNotification', start)
     patched = original[start:end]
@@ -297,10 +297,10 @@ def instrument_protocol(f: Fixture) -> dict:
         if count != 1:
             raise RuntimeError('Pinned extension virtual instrumentation drift: ' + name)
     patched = original[:start] + patched + original[end:]
-    path.write_text(patched)
+    path.write_text(patched, encoding='utf-8')
     diff = ''.join(difflib.unified_diff(original.splitlines(True), patched.splitlines(True),
                                        fromfile='archive/rust/src/script.rs', tofile='fixture/rust/src/script.rs'))
-    (f.root / 'protocol-entry-trace.patch').write_text(diff)
+    (f.root / 'protocol-entry-trace.patch').write_text(diff, encoding='utf-8')
     result = {'original_sha256': hashlib.sha256(original.encode()).hexdigest(),
               'instrumented_sha256': hashlib.sha256(patched.encode()).hexdigest(),
               'patch_sha256': hashlib.sha256(diff.encode()).hexdigest()}

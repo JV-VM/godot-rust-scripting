@@ -70,7 +70,7 @@ def main():
         verified.append({'name':native.name,'derived_from_sha256':hashlib.sha256(original.read_bytes()).hexdigest(),'sha256':hashlib.sha256(native.read_bytes()).hexdigest(),'arch':arch,'transformation':'Apple lipo -thin; only debug/release executable entries renamed'})
         debug=release=native
     values={'GODOT_BIN':str(binary),'GODOT_EXPORT_DEBUG_TEMPLATE':str(debug),'GODOT_EXPORT_RELEASE_TEMPLATE':str(release),'CARGO_TARGET_DIR':str(root/'cargo-target')}
-    (root/'tools.json').write_text(json.dumps({'godot':VERSION,'host':platform.platform(),'official_assets':verified,'env':values},indent=2)+'\n')
+    (root/'tools.json').write_text(json.dumps({'godot':VERSION,'host':platform.platform(),'official_assets':verified,'env':values},indent=2)+'\n', encoding='utf-8')
     if os.environ.get('GITHUB_ENV'):
         with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as output:
             for key,value in values.items():output.write(key+'='+value+'\n')

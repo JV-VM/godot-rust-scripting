@@ -30,14 +30,14 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     fixture = Fixture(parser.parse_args().output)
     source = fixture.addon/'rust/src/lib.rs'
-    original = source.read_text()
+    original = source.read_text(encoding='utf-8')
     if original.count(SEED) != 1:
         raise RuntimeError('The catalog fixture needs a unique language initialization point')
     changed = original.replace(SEED, SEED + '\n' + CONSTANTS)
-    source.write_text(changed)
+    source.write_text(changed, encoding='utf-8')
     patch = ''.join(difflib.unified_diff(original.splitlines(True), changed.splitlines(True),
                                        'archive/rust/src/lib.rs', 'fixture/rust/src/lib.rs'))
-    (fixture.root/'catalog-input.patch').write_text(patch)
+    (fixture.root/'catalog-input.patch').write_text(patch, encoding='utf-8')
     fixture.build()
     docs = fixture.root/'doc-output'
     docs.mkdir()

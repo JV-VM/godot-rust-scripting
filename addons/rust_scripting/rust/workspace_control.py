@@ -24,7 +24,7 @@ def birth(pid):
   finally:kernel.CloseHandle(handle)
  if os.name=='posix'  and Path('/proc').is_dir():
   try:
-   fields=Path(f'/proc/{pid}/stat').read_text().rsplit(')',1)[1].split()
+   fields=Path(f'/proc/{pid}/stat').read_text(encoding='utf-8').rsplit(')',1)[1].split()
    return None if fields[0]=='Z' else fields[19]
   except (OSError,IndexError):return None
  try:os.kill(pid,0);return str(pid)

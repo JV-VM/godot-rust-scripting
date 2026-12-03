@@ -24,7 +24,7 @@ def relative_path(value):
 def restore(staging,output):
     journal=staging/'publication.json'
     if not journal.exists():return
-    record=json.loads(journal.read_text())
+    record=json.loads(journal.read_text(encoding='utf-8'))
     if record.get('schema')!=1 or record.get('output')!=str(output):raise ValueError('Export recovery journal belongs to another output')
     output_root=output.parent.resolve()
     rows=record['files']
@@ -50,7 +50,7 @@ def recover(output):
         if staging.is_symlink() or not staging.is_dir():continue
         journal=staging/'publication.json'
         if not journal.is_file():continue
-        if json.loads(journal.read_text()).get('output')!=str(output):continue
+        if json.loads(journal.read_text(encoding='utf-8')).get('output')!=str(output):continue
         restore(staging,output);shutil.rmtree(staging)
 
 

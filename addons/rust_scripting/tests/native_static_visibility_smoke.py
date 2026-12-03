@@ -56,8 +56,8 @@ def main():
     fixture.write('visibility.rs', SOURCE)
     receipt = {}
     if args.engine_record:
-        build = json.loads(args.engine_record.read_text())
-        manifest = json.loads((fixture.addon/'engine/4.7.2-contracts-v2/manifest.json').read_text())
+        build = json.loads(args.engine_record.read_text(encoding='utf-8'))
+        manifest = json.loads((fixture.addon/'engine/4.7.2-contracts-v2/manifest.json').read_text(encoding='utf-8'))
         digest = hashlib.sha256(Path(fixture.godot).read_bytes()).hexdigest()
         if (build['binary_sha256'] != digest or build['patch_sha256'] != manifest['patch_sha256']
                 or build['source_commit'] != manifest['upstream_commit'] or build['profile'] != manifest['profile']

@@ -174,7 +174,7 @@ def synchronize(project: Path) -> dict:
 
 def unlink_removed(project: Path, selected: str) -> dict:
     manifest=project/'addons/rust_scripting/rust/Cargo.toml'
-    original=manifest.read_text()
+    original=manifest.read_text(encoding='utf-8')
     auto=block(original,AUTO_BEGIN,AUTO_END)
     without=original if not auto else original[:auto[0]]+original[auto[1]:]
     absolute=(project/selected.removeprefix('res://')).resolve()

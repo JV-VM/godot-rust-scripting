@@ -22,7 +22,7 @@ def main():
     f=Fixture(a.output);os_name={'win32':'windows','darwin':'macos'}.get(sys.platform,'linux');arch='arm64' if platform.machine().lower() in ['arm64','aarch64'] else 'x86_64'
     checks={};artifacts=[]
     try:
-        policy=json.loads((f.addon/'ci/release-policy.json').read_text())
+        policy=json.loads((f.addon/'ci/release-policy.json').read_text(encoding='utf-8'))
         profile=os_name+'-'+arch
         if a.engine_record:
             if profile!='linux-x86_64':
@@ -30,7 +30,7 @@ def main():
             sys.path.insert(0,str(f.addon/'tools'))
             from engine_profiles import engine_spec, check_build_record
             a.engine_record=a.engine_record.resolve()
-            record=json.loads(a.engine_record.read_text())
+            record=json.loads(a.engine_record.read_text(encoding='utf-8'))
             profile+='-contracts-v2'
             f.provenance.update(
                 engine_profile=record.get('profile'),engine_source_commit=record.get('source_commit'),
@@ -81,7 +81,7 @@ func run():
             print('DESKTOP',name,flush=True)
             f.run(name,[sys.executable,str(Path(__file__).parent/script),'--output',str(f.root/name),*extra],
                   timeout=1200,env=canonical_env)
-            report=json.loads((f.root/name/'result.json').read_text())
+            report=json.loads((f.root/name/'result.json').read_text(encoding='utf-8'))
             if report.get('status')!='pass' or report.get('provenance',{}).get('archive_sha256')!=f.provenance['archive_sha256']:raise RuntimeError(name+': source-bound checks did not pass')
             if name=='native-debugger':checks[name]=True
             else:checks.update(report['checks'])
@@ -114,7 +114,7 @@ func run():
             checks['export-'+mode]=True
             artifacts.append({'name':bundle.name,'bytes':bundle.stat().st_size,'sha256':hashlib.sha256(bundle.read_bytes()).hexdigest()})
         print('DESKTOP live-build/upgrade/rollback',flush=True)
-        lifecycle=editor_staging(f,(f.project/'node.rs').read_text())
+        lifecycle=editor_staging(f,(f.project/'node.rs').read_text(encoding='utf-8'))
         upgrade=installation_upgrade(f,a.previous_install_zip)
         checks['upgrade']=True;checks['rollback']=True
         required=policy['profiles'][profile]['required']
@@ -124,7 +124,7 @@ func run():
         result['provenance'] = f.provenance
         if profile in ('windows-x86_64', 'macos-arm64'):
             identity = f'feature.{os_name}-qualification'
-            probes = json.loads((f.addon/'ci/contract-probes.json').read_text())
+            probes = json.loads((f.addon/'ci/contract-probes.json').read_text(encoding='utf-8'))
             contract_checks = probes['contracts'][identity]['checks']
             if any(checks.get(check) is not True for check in contract_checks):
                 raise RuntimeError('Incomplete desktop contract: '+identity)

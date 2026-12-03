@@ -16,7 +16,7 @@ def virtual_display(output: Path, executable: str | None = None):
     if env.get('QUALIFICATION_XVFB_LIBRARY_PATH'):env['LD_LIBRARY_PATH']=env['QUALIFICATION_XVFB_LIBRARY_PATH']
     process=None
     try:
-        with (output/'xvfb.log').open('w') as log:
+        with (output/'xvfb.log').open('w', encoding='utf-8') as log:
             process=subprocess.Popen([binary,'-displayfd',str(write_fd),'-screen','0','1280x800x24','-nolisten','tcp'],pass_fds=(write_fd,),env=env,stdout=log,stderr=subprocess.STDOUT)
             os.close(write_fd);write_fd=-1
             if not select.select([read_fd],[],[],10)[0]:raise RuntimeError('Isolated X11 display did not start')

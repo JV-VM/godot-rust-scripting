@@ -87,7 +87,7 @@ DECLARED_LIMITS = {
 
 
 def methods(path: str, trait: str | None = None):
-    source = (ADDON/path).read_text()
+    source = (ADDON/path).read_text(encoding='utf-8')
     if trait:
         match = re.search(r'impl '+trait+r' for \w+\s*\{', source)
         if not match:return {}
@@ -99,7 +99,7 @@ def methods(path: str, trait: str | None = None):
 
 
 def generate():
-    snapshot = json.loads(SNAPSHOT.read_text())
+    snapshot = json.loads(SNAPSHOT.read_text(encoding='utf-8'))
     rows=[]
     for cls in snapshot['classes']:
         role = PROTOCOL.get(cls['name'])
@@ -251,8 +251,8 @@ def main():
         for test in row['tests']:
             if not (ADDON/test).is_file():raise SystemExit('missing probe '+test)
     if args.check:
-        if not MATRIX.exists() or MATRIX.read_text()!=text or not DOC.exists() or DOC.read_text()!=doc:raise SystemExit('contract inventory is stale; regenerate and review it')
-    else:MATRIX.write_text(text);DOC.write_text(doc)
+        if not MATRIX.exists() or MATRIX.read_text(encoding='utf-8')!=text or not DOC.exists() or DOC.read_text(encoding='utf-8')!=doc:raise SystemExit('contract inventory is stale; regenerate and review it')
+    else:MATRIX.write_text(text, encoding='utf-8');DOC.write_text(doc, encoding='utf-8')
     print(len(ids),'contracts classified; source/ABI snapshot',value['snapshot_sha256'])
 
 

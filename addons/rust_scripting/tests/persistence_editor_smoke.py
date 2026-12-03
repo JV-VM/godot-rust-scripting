@@ -49,7 +49,7 @@ def main():
   f.write('editor_scene.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://adapter.rs" id="1"]\n[node name="EditorAdapter" type="Node3D"]\nscript=ExtResource("1")\n')
   hooks=('can_make_function','find_function','make_function')
   patch=instrument(f,'lib.rs','impl IScriptLanguageExtension for RustScriptLanguage {',hooks) if a.gui else None
-  f.build();f.editor_probe((ADDON/'tests/persistence_editor_probe.gd').read_text())
+  f.build();f.editor_probe((ADDON/'tests/persistence_editor_probe.gd').read_text(encoding='utf-8'))
   prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if a.gui else ['--headless']
   output=f.run('editor',[f.godot,*prefix,'--editor','--path',str(f.project)],timeout=180)
   if 'PERSISTENCE_EDITOR_PASS' not in output or 'ERROR:' in output or 'NON_TOOL_' in output:raise RuntimeError(output[-6000:])
@@ -65,15 +65,15 @@ def main():
   # native editor's dependency rewrite was exercised in the previous process.
   old=f.project/'adapter_moved.rs';new=f.project/'adapter_uid.rs';old.rename(new)
   Path(str(old)+'.uid').rename(Path(str(new)+'.uid'))
-  scene=f.project/'editor_scene.tscn';scene.write_text(scene.read_text().replace('adapter_moved.rs','adapter_uid.rs'))
+  scene=f.project/'editor_scene.tscn';scene.write_text(scene.read_text(encoding='utf-8').replace('adapter_moved.rs','adapter_uid.rs'), encoding='utf-8')
   f.run('uid-rescan',[f.godot,'--headless','--editor','--path',str(f.project),'--import'])
   output=f.run('uid-runtime',[f.godot,'--headless','--path',str(f.project),'--script','res://handler_probe.gd'])
   if 'GENERATED_HANDLER_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-6000:])
   native=next((f.addon/'rust/staged/debug').glob('*.so'));digest=hashlib.sha256(native.read_bytes()).hexdigest()
-  f.write('duplicate.rs',new.read_text());f.write('duplicate.rs.uid',Path(str(new)+'.uid').read_text())
+  f.write('duplicate.rs',new.read_text(encoding='utf-8'));f.write('duplicate.rs.uid',Path(str(new)+'.uid').read_text(encoding='utf-8'))
   try:f.run('duplicate-uid-rejected',[sys.executable,str(f.addon/'rust/build_editor.py')])
   except RuntimeError:
-   if f.commands[-1].get('exit')!=101 or 'Duplicate Rust script UID' not in (f.root/'duplicate-uid-rejected.log').read_text():raise
+   if f.commands[-1].get('exit')!=101 or 'Duplicate Rust script UID' not in (f.root/'duplicate-uid-rejected.log').read_text(encoding='utf-8'):raise
   else:raise RuntimeError('Duplicate UID unexpectedly compiled')
   if hashlib.sha256(native.read_bytes()).hexdigest()!=digest:raise RuntimeError('Duplicate UID replaced the working library')
   write_json(f.root/'result.json',{'status':'pass','display':'x11' if a.gui else 'headless','provenance':f.provenance,'checks':['native-inspector-widgets','groups-hints','undo-redo','nil-revert','inert-storage','uid','native-signal-handler','handler-runtime','multi-object','visible-warning','native-file-rename','compiled-uid-new-process','duplicate-uid-rejected'],
@@ -94,7 +94,7 @@ def main():
         'checks': ['inert-storage', 'nil-revert', 'undo-redo', 'multi-object']}]})
   if a.gui:
    report=f.root/'result.json'
-   result=json.loads(report.read_text())
+   result=json.loads(report.read_text(encoding='utf-8'))
    result['observation_patch_sha256']=patch
    for hook in hooks:
     count=editor_output.splitlines().count('EDITOR_NATIVE lib.rs '+hook)

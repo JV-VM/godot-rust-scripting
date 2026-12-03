@@ -76,7 +76,7 @@ tx.os.replace=killed;tx.publish(payload,stage,output)
     @unittest.skipIf(os.name=='nt','symlinks require Windows privileges')
     def test_bundle_rejects_external_links(self):
         with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp);payload=root/'payload';payload.mkdir();(root/'private').write_text('not an artifact')
+            root=Path(temp);payload=root/'payload';payload.mkdir();(root/'private').write_text('not an artifact', encoding='utf-8')
             (payload/'escape').symlink_to(root/'private')
             with self.assertRaises(ValueError):bundle_tree(payload,root/'bundle.zip')
 if __name__=='__main__':unittest.main()

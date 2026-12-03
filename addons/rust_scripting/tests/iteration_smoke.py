@@ -103,7 +103,7 @@ def main():
         # A new debugger owns a fresh process; no stale variable handles survive.
         events.clear();session=Session(f.project,f.godot,os.environ.get('RUST_SCRIPTING_GDB','gdb'),emit);session.start()
         session.breakpoint('res://core/src/lib.rs',line);request('launch');stop();session.close();checks.append('new-process-session')
-        f.editor_probe((Path(__file__).parent/'native_debugger_probe.gd').read_text())
+        f.editor_probe((Path(__file__).parent/'native_debugger_probe.gd').read_text(encoding='utf-8'))
         dock=f.run('native-dock',[f.godot,'--headless','--editor','--path',str(f.project)],timeout=120)
         errors=[line for line in dock.splitlines() if line.startswith(('ERROR:','SCRIPT ERROR:'))]
         if errors or 'NATIVE_DOCK_JSON:' not in dock:raise RuntimeError('Native dock failed: '+str(errors))

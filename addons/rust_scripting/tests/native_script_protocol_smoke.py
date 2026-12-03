@@ -100,7 +100,7 @@ def main():
     try:
         fixture.run('wrong-arity', [*command, '--check-only', '--script', 'res://bad-method.gd'], timeout=30)
     except RuntimeError:
-        invalid = (fixture.root/'wrong-arity.log').read_text()
+        invalid = (fixture.root/'wrong-arity.log').read_text(encoding='utf-8')
         if 'Too many arguments' not in invalid or '"compute()"' not in invalid:
             raise
     else:

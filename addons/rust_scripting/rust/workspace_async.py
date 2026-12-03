@@ -30,7 +30,7 @@ def save_ticket(project,identity,value):
  payload={'payload':value,'sha256':seal(value)};atomic_bytes(path,encoded(payload))
 
 def load_ticket(project,identity):
- value=json.loads(ticket_path(project,identity).read_text());payload=value['payload']
+ value=json.loads(ticket_path(project,identity).read_text(encoding='utf-8'));payload=value['payload']
  if seal(payload)!=value['sha256'] or payload.get('id')!=identity:raise ValueError('Prepared transaction integrity failure')
  if payload['expires']<time.time():raise RuntimeError('Prepared operation expired; request it again')
  return payload
@@ -131,7 +131,7 @@ def cleanup_prepared(project):
  root=folder(project)
  for path in root.glob('*.json'):
   if path.is_symlink():raise ValueError('Prepared journal cannot be a symlink')
-  value=json.loads(path.read_text());payload=value.get('payload',{})
+  value=json.loads(path.read_text(encoding='utf-8'));payload=value.get('payload',{})
   if value.get('sha256')!=seal(payload):raise ValueError('Prepared journal integrity failure')
   owner=payload.get('owner')
   if payload.get('expires',0)<time.time() or (owner and birth(owner['pid'])!=owner['birth']):path.unlink()
@@ -147,7 +147,7 @@ def main():
     os.environ.update(RUST_WORKSPACE_CANCEL_FILE=str(a.cancel_file),RUST_WORKSPACE_OWNER_PID=str(a.owner_pid),RUST_WORKSPACE_OWNER_BIRTH=stamp or '',RUST_WORKSPACE_DEADLINE=str(time.monotonic()+120))
    from build_editor import file_lock
    with file_lock(project/'.godot/rust_scripting/.build-editor.lock',wait=False):legacy.recover(project)
-   request=json.loads(a.request.read_text());identity=prepare(project,request,a.godot,a.identity,{'pid':a.owner_pid,'birth':stamp} if stamp else None,hashlib.sha256(a.request.read_bytes()).hexdigest())
+   request=json.loads(a.request.read_text(encoding='utf-8'));identity=prepare(project,request,a.godot,a.identity,{'pid':a.owner_pid,'birth':stamp} if stamp else None,hashlib.sha256(a.request.read_bytes()).hexdigest())
   elif a.action=='discard':discard(project,a.identity);identity=a.identity
   else:
    from build_editor import file_lock

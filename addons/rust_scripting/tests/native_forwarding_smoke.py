@@ -333,10 +333,10 @@ def main():
     parser.add_argument('--discover-api', type=Path, help='Experimental API intersection; emits observations without contract approval')
     arguments = parser.parse_args()
     fixture = Fixture(arguments.output)
-    matrix = json.loads((fixture.addon/'ci/script-contract-matrix.json').read_text())
+    matrix = json.loads((fixture.addon/'ci/script-contract-matrix.json').read_text(encoding='utf-8'))
     rows = {row['id']:row for row in matrix['rows']}
-    cases = (discover(rows.values(), json.loads(arguments.discover_api.read_text()))
-             if arguments.discover_api else json.loads((fixture.addon/'ci/native-forwarding-probes.json').read_text()))
+    cases = (discover(rows.values(), json.loads(arguments.discover_api.read_text(encoding='utf-8')))
+             if arguments.discover_api else json.loads((fixture.addon/'ci/native-forwarding-probes.json').read_text(encoding='utf-8')))
     write_cases(fixture, rows, cases)
     fixture.build()
     output = fixture.run('native-forwarding', [fixture.godot, '--headless', '--fixed-fps', '1000', '--path', str(fixture.project),

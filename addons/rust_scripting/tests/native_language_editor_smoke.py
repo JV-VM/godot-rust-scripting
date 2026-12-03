@@ -254,7 +254,7 @@ impl Script {
 def instrument(fixture, relative, implementation, hooks):
     """Add entry-only observations in the disposable copy while retaining a diff."""
     source = fixture.addon/'rust/src'/relative
-    original = source.read_text()
+    original = source.read_text(encoding='utf-8')
     before, after = original.split(implementation, 1)
     for hook in hooks:
         after, count = re.subn(rf'(?m)^(    (?:unsafe )?fn {hook}\([^{{]*\{{\n)',
@@ -262,10 +262,10 @@ def instrument(fixture, relative, implementation, hooks):
         if count != 1:
             raise RuntimeError(f'Callback {hook} missing in {relative}')
     changed = before + implementation + after
-    source.write_text(changed)
+    source.write_text(changed, encoding='utf-8')
     patch = ''.join(difflib.unified_diff(original.splitlines(True), changed.splitlines(True),
                                          'archive/'+relative, 'fixture/'+relative))
-    (fixture.root/(relative+'.patch')).write_text(patch)
+    (fixture.root/(relative+'.patch')).write_text(patch, encoding='utf-8')
     return hashlib.sha256(patch.encode()).hexdigest()
 
 
@@ -284,7 +284,7 @@ def main():
     fixture.build()
     fixture.editor_probe(EDITOR)
     config = fixture.project/'project.godot'
-    config.write_text(config.read_text().replace('"res://addons/rust_scripting/plugin.cfg", ', ''))
+    config.write_text(config.read_text(encoding='utf-8').replace('"res://addons/rust_scripting/plugin.cfg", ', ''), encoding='utf-8')
     output = fixture.run('editor', [fixture.godot, '--headless', '--language', 'en', '--editor',
                                    '--path', str(fixture.project)], timeout=120)
     if any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in output.splitlines()):

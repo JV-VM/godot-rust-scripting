@@ -302,7 +302,7 @@ def main():
     fixture.build()
     fixture.editor_probe(EDITOR)
     config = fixture.project/'project.godot'
-    config.write_text(config.read_text().replace('"res://addons/rust_scripting/plugin.cfg", ', ''))
+    config.write_text(config.read_text(encoding='utf-8').replace('"res://addons/rust_scripting/plugin.cfg", ', ''), encoding='utf-8')
     with virtual_display(fixture.root, arguments.xvfb) as display:
         env = {**fixture.env, 'DISPLAY': display, 'LIBGL_ALWAYS_SOFTWARE': '1',
                '__GLX_VENDOR_LIBRARY_NAME': 'mesa'}

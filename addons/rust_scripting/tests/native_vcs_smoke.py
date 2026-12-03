@@ -453,18 +453,18 @@ def main():
     fixture.write('tracked.gd', 'extends Node\nconst TRACKED_SOURCE = 5\n')
     fixture.write('addons/rust_scripting/rust/src/vcs_fixture.rs', HOST)
     library = fixture.addon/'rust/src/lib.rs'
-    with library.open('a') as file:
+    with library.open('a', encoding='utf-8') as file:
         file.write('\nmod vcs_fixture;\n')
     fixture.build()
     settings = isolated/'editor_data/editor_settings-4.7.tres'
     settings.write_text('[gd_resource type="EditorSettings" format=3]\n\n[resource]\n'
                         'version_control/username = "fixture-user"\n'
                         'version_control/ssh_public_key_path = "/fixture/public"\n'
-                        'version_control/ssh_private_key_path = "/fixture/private"\n')
+                        'version_control/ssh_private_key_path = "/fixture/private"\n', encoding='utf-8')
     fixture.config += '\n[editor]\nversion_control/plugin_name="RustVcsContractHost"\nversion_control/autoload_on_startup=true\n'
     fixture.editor_probe(EDITOR)
     config = fixture.project/'project.godot'
-    config.write_text(config.read_text().replace('"res://addons/rust_scripting/plugin.cfg", ', ''))
+    config.write_text(config.read_text(encoding='utf-8').replace('"res://addons/rust_scripting/plugin.cfg", ', ''), encoding='utf-8')
     output = fixture.run('editor', [fixture.godot, '--headless', '--language', 'en', '--editor',
                                    '--path', str(fixture.project)], timeout=100)
     checks = json.loads(next(line.removeprefix('VCS_PROBE ') for line in output.splitlines()

@@ -93,7 +93,7 @@ def main():
   f.write('adapter.rs',SOURCE)
   f.write('pure_domain/Cargo.toml','[package]\nname="pure_domain"\nversion="0.1.0"\nedition="2024"\n')
   f.write('pure_domain/src/lib.rs','pub fn multiply(a:i64,b:i64)->i64{a*b}\n#[test]fn independent(){assert_eq!(multiply(3,2),6);}\n')
-  manifest=f.addon/'rust/Cargo.toml';s=manifest.read_text().replace('[dependencies]','[dependencies]\npure_domain={path="../../../pure_domain"}');manifest.write_text(s)
+  manifest=f.addon/'rust/Cargo.toml';s=manifest.read_text(encoding='utf-8').replace('[dependencies]','[dependencies]\npure_domain={path="../../../pure_domain"}');manifest.write_text(s, encoding='utf-8')
   f.run('pure-core',['cargo','test','--offline','--manifest-path',str(f.project/'pure_domain/Cargo.toml')])
   f.build();f.write('probe.gd',PROBE)
   output=f.run('runtime',[f.godot,'--headless','--path',str(f.project),'--script','res://probe.gd'])
@@ -101,21 +101,21 @@ def main():
   native=next((f.addon/'rust/staged/debug').glob('*.so'));digest=hashlib.sha256(native.read_bytes()).hexdigest()
   original=f.project/'adapter.rs'
   bad=SOURCE.replace('self.count=count;Ok(())','let wrong:i64="invalid";self.count=count;Ok(())')
-  original.write_text(bad)
+  original.write_text(bad, encoding='utf-8')
   try:f.run('rejected-type-build',[sys.executable,str(f.addon/'rust/build_editor.py'),'--json'])
   except RuntimeError:
    if f.commands[-1].get('exit')!=101 or f.commands[-1].get('timeout'):raise
   else:raise RuntimeError('Invalid typed source unexpectedly compiled')
   messages=[]
-  for line in (f.root/'rejected-type-build.log').read_text().splitlines():
+  for line in (f.root/'rejected-type-build.log').read_text(encoding='utf-8').splitlines():
    try:item=json.loads(line)
    except ValueError:continue
    if item.get('reason')=='compiler-message' and item['message']['level']=='error':messages.append(item['message'])
-  mapping=json.loads((f.addon/'rust/script_map.json').read_text());mirror=mapping['res://adapter.rs'].split('/')[-1]
+  mapping=json.loads((f.addon/'rust/script_map.json').read_text(encoding='utf-8'));mirror=mapping['res://adapter.rs'].split('/')[-1]
   expected_line=next(i for i,line in enumerate(bad.splitlines(),1) if 'let wrong:i64=' in line)
   if not any(span['file_name'].endswith(mirror) and span['line_start']==expected_line for message in messages for span in message['spans']):raise RuntimeError('Type error lost original line/script-map mapping')
   if hashlib.sha256(native.read_bytes()).hexdigest()!=digest:raise RuntimeError('Rejected source replaced the last working library')
-  original.write_text(SOURCE)
+  original.write_text(SOURCE, encoding='utf-8')
   write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'checks':['native-rust-source-loader','typed-metadata','default-arguments','constructor','statics','constants','signals','appended-handlers','typed-owner','nil-and-container-properties','pure-cargo-library','original-source-error-mapping','failed-build-preserves-binary'],
       'contract_assertions': [{'id': 'feature.typed-authoring',
         'status': 'pass',

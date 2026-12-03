@@ -64,7 +64,7 @@ class Fixture:
         started = time.monotonic()
         log = self.root / (name + ".log")
         record = {"name": name, "command": args, "log": log.name}
-        with log.open("w") as output:
+        with log.open("w", encoding='utf-8') as output:
             process = subprocess.Popen(args, env=env or self.env, stdout=output,
                                        stderr=subprocess.STDOUT, start_new_session=True)
             try:
@@ -77,7 +77,7 @@ class Fixture:
         record["seconds"] = round(time.monotonic() - started, 3)
         self.commands.append(record)
         write_json(self.root / "commands.json", {"commands": self.commands})
-        text = log.read_text(errors="replace")
+        text = log.read_text(errors="replace", encoding='utf-8')
         if record["exit"]:
             raise RuntimeError(f"{name}: exit {record['exit']}\n{text[-5000:]}")
         return text

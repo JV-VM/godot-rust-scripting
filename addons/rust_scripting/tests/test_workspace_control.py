@@ -24,11 +24,11 @@ class WorkerControl(unittest.TestCase):
    thread=threading.Thread(target=cancel);thread.start()
    with patch.dict(os.environ,env):
     with self.assertRaises(control.Cancelled):control.run([sys.executable,'-c',code,str(pids)],timeout=5)
-   thread.join();ids=json.loads(pids.read_text())
+   thread.join();ids=json.loads(pids.read_text(encoding='utf-8'))
    for pid in ids:
     stat=Path(f'/proc/{pid}/stat')
     try:
-     state=stat.read_text().split(') ',1)[1][0]
+     state=stat.read_text(encoding='utf-8').split(') ',1)[1][0]
     except FileNotFoundError:
      continue
     self.assertEqual(state,'Z')

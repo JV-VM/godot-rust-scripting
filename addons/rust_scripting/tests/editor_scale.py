@@ -33,7 +33,7 @@ def main():
         config={'files':args.files,'samples':args.samples,'burst':args.burst,'recoveries':args.recoveries}
         fixture.write('scale.json',json.dumps(config))
         fixture.build()
-        fixture.editor_probe((ADDON/'tests/editor_scale_probe.gd').read_text())
+        fixture.editor_probe((ADDON/'tests/editor_scale_probe.gd').read_text(encoding='utf-8'))
         prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if args.gui else ['--headless']
         output=fixture.run('editor',[fixture.godot,*prefix,'--editor','--path',str(fixture.project)],timeout=600)
         lines=[line.split(':',1)[1] for line in output.splitlines() if line.startswith('EDITOR_SCALE_JSON:')]

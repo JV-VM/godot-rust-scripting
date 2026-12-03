@@ -81,13 +81,13 @@ func run():
 '''
 def main():
  p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--engine-record',type=Path,required=True);a=p.parse_args();f=Fixture(a.output)
- record=json.loads(a.engine_record.read_text());manifest=json.loads((f.addon/'engine/4.7.2-contracts-v2/manifest.json').read_text());engine_sha=hashlib.sha256(Path(f.godot).read_bytes()).hexdigest()
+ record=json.loads(a.engine_record.read_text(encoding='utf-8'));manifest=json.loads((f.addon/'engine/4.7.2-contracts-v2/manifest.json').read_text(encoding='utf-8'));engine_sha=hashlib.sha256(Path(f.godot).read_bytes()).hexdigest()
  if record.get('binary_sha256')!=engine_sha or record.get('patch_sha256')!=manifest['patch_sha256'] or record.get('source_commit')!=manifest['upstream_commit']:raise RuntimeError('Native engine/source/patch record mismatch')
  shutil.copy2(a.engine_record,f.root/'engine-build.json');f.provenance.update(engine_profile=manifest['profile'],engine_source_commit=manifest['upstream_commit'],engine_patch_sha256=manifest['patch_sha256'],engine_sha256=engine_sha)
  f.write('adapter.rs',SOURCE);f.build()
  f.write('seeds.gd','extends SceneTree\nfunc _initialize():\n if ResourceSaver.save(load("res://adapter.rs"),"res://adapter.rs")!=OK:quit(1);return\n quit(0)\n')
  f.run('seeds',[f.godot,'--headless','--path',str(f.project),'--script','res://seeds.gd']);(f.project/'seeds.gd').unlink();(f.project/'seeds.gd.uid').unlink(missing_ok=True)
- helper=f.addon/'rust/workspace_async.py';original=helper.read_text();helper.write_text(original.replace("if __name__=='__main__':",GATE+"\nif __name__=='__main__':"))
+ helper=f.addon/'rust/workspace_async.py';original=helper.read_text(encoding='utf-8');helper.write_text(original.replace("if __name__=='__main__':",GATE+"\nif __name__=='__main__':"), encoding='utf-8')
  write_json(f.root/'fault-instrumentation.json',{'file':'rust/workspace_async.py','original_sha256':hashlib.sha256(original.encode()).hexdigest(),'instrumented_sha256':hashlib.sha256(helper.read_bytes()).hexdigest(),'purpose':'Hold real staged result to inject cancellation or concurrent user edits before commit.'})
  f.editor_probe(EDITOR);output=f.run('editor',[f.godot,'--headless','--editor','--path',str(f.project)],timeout=180)
  if 'WORKSPACE_ASYNC_PASS' not in output or '\nERROR:' in output or 'SCRIPT ERROR:' in output:raise RuntimeError(output[-7000:])

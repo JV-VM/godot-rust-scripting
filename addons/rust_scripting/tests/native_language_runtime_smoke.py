@@ -195,7 +195,7 @@ def main():
     transcript = fixture.root/'transcript.json'
     ready = fixture.root/'server.ready'
     command = [fixture.godot, '--headless', '--path', str(fixture.project)]
-    with (fixture.root/'server.log').open('w') as log:
+    with (fixture.root/'server.log').open('w', encoding='utf-8') as log:
         server = subprocess.Popen([*command, '--script', 'res://server.gd', '--', str(port),
                                    str(transcript), str(ready)], env=fixture.env, stdout=log,
                                   stderr=subprocess.STDOUT)
@@ -208,14 +208,14 @@ def main():
             client = fixture.run('client', [*command, '--remote-debug', f'tcp://127.0.0.1:{port}',
                                             '--script', 'res://client.gd'], timeout=30)
             if server.wait(timeout=8):
-                raise RuntimeError((fixture.root/'server.log').read_text())
+                raise RuntimeError((fixture.root/'server.log').read_text(encoding='utf-8'))
         finally:
             if server.poll() is None:
                 server.terminate()
                 server.wait(timeout=5)
     if any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in client.splitlines()):
         raise RuntimeError(client[-6000:])
-    packets = json.loads(transcript.read_text())
+    packets = json.loads(transcript.read_text(encoding='utf-8'))
     names = {str(packet[2][0]): int(packet[2][1])
              for packet in packets if packet[0] == 'servers:function_signature'}
     script = next(identifier for name, identifier in names.items() if 'profiled.rs' in name and 'profile_work' in name)

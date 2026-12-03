@@ -174,7 +174,7 @@ def build_and_stage(activate: bool = False, json_messages: bool = False) -> int:
     if build_status:
         return build_status
     invalid = RUST_DIR/'invalid_scripts.json'
-    if invalid.exists() and json.loads(invalid.read_text()):
+    if invalid.exists() and json.loads(invalid.read_text(encoding='utf-8')):
         raise RuntimeError('Invalid Rust script syntax; previous library preserved')
     name = library_name()
     try:
@@ -219,13 +219,13 @@ def main() -> int:
         if options.recover: return 0
         source = options.stage
         if options.rollback:
-            history = json.loads((destination.parent/'.versions/history.json').read_text())
+            history = json.loads((destination.parent/'.versions/history.json').read_text(encoding='utf-8'))
             if len(history) < 2: raise RuntimeError('No earlier Rust library is archived')
             key=history[-2]
             if not isinstance(key,str) or len(key)!=64 or any(c not in '0123456789abcdef' for c in key):raise RuntimeError('Invalid rollback digest')
             info=destination.parent/'.versions'/(key+'.json')
             config=configparser.ConfigParser();config.read(RUST_DIR.parent/'plugin.cfg')
-            if not info.exists() or json.loads(info.read_text()).get('plugin_version') != config['plugin']['version'].strip('"'):
+            if not info.exists() or json.loads(info.read_text(encoding='utf-8')).get('plugin_version') != config['plugin']['version'].strip('"'):
                 raise RuntimeError('Rollback belongs to another/unknown plugin version. Restore the full previous installation instead of mixing native/editor APIs.')
             source = destination.parent/'.versions'/(key+destination.suffix)
             if not source.is_file() or file_hash(source).hex() != history[-2]: raise RuntimeError('Rollback library missing/damaged')

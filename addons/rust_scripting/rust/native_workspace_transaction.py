@@ -185,10 +185,10 @@ def native_stage(project,plan,godot):
   result[name]=candidate
  with tempfile.TemporaryDirectory(prefix='rust-native-dependency-stage-') as temporary:
   root=Path(temporary);plugin=root/'addons/native_dependency_stage';plugin.mkdir(parents=True)
-  plugin.joinpath('plugin.gd').write_text(STAGE_PLUGIN);plugin.joinpath('plugin.cfg').write_text('[plugin]\nname="Native dependency stage"\nscript="plugin.gd"\n')
+  plugin.joinpath('plugin.gd').write_text(STAGE_PLUGIN, encoding='utf-8');plugin.joinpath('plugin.cfg').write_text('[plugin]\nname="Native dependency stage"\nscript="plugin.gd"\n', encoding='utf-8')
   if any(name.endswith('.rustgraph') for name in native_files):
    shutil.copyfile(Path(__file__).resolve().parents[1]/'resource_graph.gd',plugin/'resource_graph.gd')
-  root.joinpath('project.godot').write_text('config_version=5\n[editor_plugins]\nenabled=PackedStringArray("res://addons/native_dependency_stage/plugin.cfg")\n')
+  root.joinpath('project.godot').write_text('config_version=5\n[editor_plugins]\nenabled=PackedStringArray("res://addons/native_dependency_stage/plugin.cfg")\n', encoding='utf-8')
   expanded=0
   for name in sorted(native_files):
    data=(project/name[6:]).read_bytes();expanded+=guard_format(data,name,godot)
@@ -199,12 +199,12 @@ def native_stage(project,plan,godot):
   for old,new in plan['moves'].items():
    uid=plan['uid_snapshots'][old+'.uid']
    if uid is not None:uids[new]=uid.strip()
-  root.joinpath('request.json').write_text(json.dumps({'files':sorted(native_files),'moves':plan['moves'],'uids':uids}))
+  root.joinpath('request.json').write_text(json.dumps({'files':sorted(native_files),'moves':plan['moves'],'uids':uids}), encoding='utf-8')
   from workspace_control import run as controlled_run
   output=controlled_run([godot,'--headless','--editor','--path',str(root)],capture_output=True,text=True,timeout=45)
   combined=output.stdout+output.stderr
   if output.returncode or '\nERROR:' in combined or 'SCRIPT ERROR:' in combined or not root.joinpath('result.json').is_file():raise RuntimeError('Isolated native rewrite failed before publication: '+(output.stdout+output.stderr)[-3000:])
-  observed=json.loads(root.joinpath('result.json').read_text())
+  observed=json.loads(root.joinpath('result.json').read_text(encoding='utf-8'))
   if observed.get('author_loads')!=0 or set(observed.get('files',{}))!=native_files:raise RuntimeError('Incomplete/native unsafe staging result')
   for name,observations in observed['files'].items():
    # Native metadata includes UID::type::fallback. Compare the full dependency
@@ -282,7 +282,7 @@ def legacy_guard(project,identity,create=False):
  root.mkdir(exist_ok=True)
  path=root/('native-pending-'+identity+'.json')
  value={'schema':2,'kind':'native-workspace-pending','state':'applying','transaction':identity}
- if path.is_symlink() or (path.exists() and json.loads(path.read_text())!=value):raise RuntimeError('Native compatibility guard changed; preserved')
+ if path.is_symlink() or (path.exists() and json.loads(path.read_text(encoding='utf-8'))!=value):raise RuntimeError('Native compatibility guard changed; preserved')
  if create:save(path,value)
  else:path.unlink(missing_ok=True)
 
@@ -340,7 +340,7 @@ def load(project,identity):
  if not re.fullmatch('[a-f0-9]{32}',identity):raise ValueError('Invalid native transaction identity')
  path=storage(project)/(identity+'.json')
  if path.is_symlink():raise ValueError('Native journal symlink rejected')
- record=json.loads(path.read_text());validate_record(project,record);return path,record
+ record=json.loads(path.read_text(encoding='utf-8'));validate_record(project,record);return path,record
 
 def change(project,identity,side):
  path,record=load(project,identity)
@@ -351,7 +351,7 @@ def recover(project):
  result=[];root=storage(project)
  for path in sorted(root.glob('*.json')):
   if path.is_symlink():raise ValueError('Native journal symlink rejected')
-  record=json.loads(path.read_text())
+  record=json.loads(path.read_text(encoding='utf-8'))
   if record.get('state') in ['applied','undone']:
    legacy_guard(project,path.stem);continue
   validate_record(project,record)

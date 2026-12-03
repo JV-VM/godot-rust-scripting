@@ -67,7 +67,7 @@ def symbol_search_paths(project):
     with library.open('rb') as file:key=hashlib.file_digest(file,'sha256').hexdigest()
     folder=library.parent/'.versions/symbols'/key;receipt=folder/'symbols.json'
     if not receipt.is_file():return []
-    value=json.loads(receipt.read_text());name=value.get('pdb','')
+    value=json.loads(receipt.read_text(encoding='utf-8'));name=value.get('pdb','')
     if value.get('schema')!=1 or value.get('library_sha256')!=key or Path(name).name!=name or not name.endswith('.pdb'):raise ValueError('Invalid native debug-symbol receipt')
     pdb=folder/name
     with pdb.open('rb') as file:actual=hashlib.file_digest(file,'sha256').hexdigest()
@@ -107,15 +107,15 @@ class LldbSession:
         self.process=None;self.job=None;self.epoch=0;self.stopped=False;self.launched=False
         self.sequence=0;self.events=queue.Queue(maxsize=1024);self.responses={};self.breakpoints={};self.panic=False
         self.initialized=False;self.thread=1;self.frame_ids={};self.variables={};self.backend_version='not started'
-        path=self.project/'addons/rust_scripting/rust/script_map.json';self.mapping=json.loads(path.read_text()) if path.is_file() else {};self.reverse={v:k for k,v in self.mapping.items()}
+        path=self.project/'addons/rust_scripting/rust/script_map.json';self.mapping=json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {};self.reverse={v:k for k,v in self.mapping.items()}
         self.inferior=None;self.tcp=None;self.read_stream=None;self.write_stream=None
     def start(self):
         if self.process:raise RuntimeError('Session already started')
-        if not re.search(r'(?m)^run/main_scene\s*=\s*"[^"]+"',(self.project/'project.godot').read_text()):raise ValueError('Configure a main scene before native debugging')
+        if not re.search(r'(?m)^run/main_scene\s*=\s*"[^"]+"',(self.project/'project.godot').read_text(encoding='utf-8')):raise ValueError('Configure a main scene before native debugging')
         self.is_codelldb=Path(self.adapter).stem=='codelldb'
         if self.is_codelldb:
             package=Path(self.adapter).resolve().parents[1]/'package.json'
-            self.backend_version='CodeLLDB '+json.loads(package.read_text())['version']
+            self.backend_version='CodeLLDB '+json.loads(package.read_text(encoding='utf-8'))['version']
         else:self.backend_version=subprocess.check_output([self.adapter,'--version'],text=True,stderr=subprocess.STDOUT,timeout=15).strip()
         listener=None;arguments=[self.adapter]
         if self.is_codelldb:

@@ -309,15 +309,15 @@ environment/defaults/default_clear_color=Color(0.04, 0.04, 0.04, 1)
 def install_factory(fixture):
     fixture.write('addons/rust_scripting/rust/src/physics_fixture.rs', FACTORY)
     lib = fixture.addon/'rust/src/lib.rs'
-    original = lib.read_text()
+    original = lib.read_text(encoding='utf-8')
     startup = '            native_movie::start();'
     if original.count(startup) != 1:
         raise RuntimeError('Expected exactly one scene-level registration site')
     modified = original.replace(startup, startup + '\n            physics_fixture::register();') + '\nmod physics_fixture;\n'
-    lib.write_text(modified)
+    lib.write_text(modified, encoding='utf-8')
     patch = ''.join(unified_diff(original.splitlines(True), modified.splitlines(True), 'lib.rs', 'lib.rs'))
-    (fixture.root/'manager-registration.patch').write_text(patch)
-    (fixture.root/'manager-factory.rs').write_text(FACTORY)
+    (fixture.root/'manager-registration.patch').write_text(patch, encoding='utf-8')
+    (fixture.root/'manager-factory.rs').write_text(FACTORY, encoding='utf-8')
     return patch
 
 

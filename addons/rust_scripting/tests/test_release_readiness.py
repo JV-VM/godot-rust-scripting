@@ -7,7 +7,7 @@ import subprocess,tempfile,zipfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 from release_readiness import evaluate
 from engine_profiles import godot_version,engine_spec
-POLICY=json.loads((Path(__file__).resolve().parents[1]/'ci/release-policy.json').read_text())
+POLICY=json.loads((Path(__file__).resolve().parents[1]/'ci/release-policy.json').read_text(encoding='utf-8'))
 SHA='a'*40;ARCHIVE='b'*64
 class Readiness(unittest.TestCase):
     def report(self,name):
@@ -65,11 +65,11 @@ class Readiness(unittest.TestCase):
                 failures=evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[],[name],True)['failures']
                 self.assertIn('contracts: declared limit without an explicit decision record: limited',failures)
     def test_owner_declared_limits_in_the_inventory(self):
-        matrix = json.loads((Path(__file__).resolve().parents[1]/'ci/script-contract-matrix.json').read_text())
+        matrix = json.loads((Path(__file__).resolve().parents[1]/'ci/script-contract-matrix.json').read_text(encoding='utf-8'))
         limited = {row['id'] for row in matrix['rows'] if row['requirement'] == 'declared_limit'}
         self.assertEqual(limited, {'EditorVCSInterface._get_line_diff', 'feature.arbitrary-reentrancy'})
     def test_desktop_qualification_contracts_are_required_on_their_own_profiles(self):
-        matrix = json.loads((Path(__file__).resolve().parents[1]/'ci/script-contract-matrix.json').read_text())
+        matrix = json.loads((Path(__file__).resolve().parents[1]/'ci/script-contract-matrix.json').read_text(encoding='utf-8'))
         desktop = {'feature.windows-qualification', 'feature.macos-qualification'}
         matrix['rows'] = [row for row in matrix['rows'] if row['id'] in desktop]
         self.assertEqual({row['id'] for row in matrix['rows']}, desktop)
@@ -98,7 +98,7 @@ class Readiness(unittest.TestCase):
                 result=subprocess.run([sys.executable,str(Path(__file__).resolve().parents[1]/'tools/release_readiness.py'),
                     '--source-sha',SHA,'--archive',str(archive),'--profile','linux-x86_64','--output',str(output)],capture_output=True,text=True)
                 self.assertEqual(result.returncode,1);self.assertNotIn('Traceback',result.stderr)
-                self.assertEqual(json.loads(output.read_text())['status'],'blocked')
+                self.assertEqual(json.loads(output.read_text(encoding='utf-8'))['status'],'blocked')
     def test_empty_profiles_cannot_approve_a_release(self):
         self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,{}, {}, [], [])['status'],'blocked')
 if __name__=='__main__':unittest.main()

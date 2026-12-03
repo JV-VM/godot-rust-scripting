@@ -52,7 +52,7 @@ def main():
         fixture.write('000_notes.txt','ordinary text must not become Rust source\n')
         fixture.write('scratch.rs','pub fn scratch()->usize{0}\n')
         fixture.write('icon_scene.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://adapter.rs" id="1"]\n[node name="IconNode3D" type="Node3D"]\nscript=ExtResource("1")\n[connection signal="ready" from="." to="." method="on_ready_signal"]\n')
-        fixture.build();fixture.editor_probe((ADDON/'tests/editor_actions_probe.gd').read_text())
+        fixture.build();fixture.editor_probe((ADDON/'tests/editor_actions_probe.gd').read_text(encoding='utf-8'))
         prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if args.gui else ['--headless']
         output=fixture.run('editor',[fixture.godot,*prefix,'--editor','--path',str(fixture.project)],timeout=600)
         lines=[s.split(':',1)[1] for s in output.splitlines() if s.startswith('EDITOR_ACTIONS_JSON:')]
@@ -77,7 +77,7 @@ def main():
                 'CRLF + UTF-16 + overlap/path/marker guards',
             ],
         }
-        policy = json.loads((fixture.addon/'ci/linux-release-policy.json').read_text())
+        policy = json.loads((fixture.addon/'ci/linux-release-policy.json').read_text(encoding='utf-8'))
         latency_limits = {
             'call_p99_ms':'max_editor_action_call_p99_ms',
             'heartbeat_p99_ms':'max_editor_heartbeat_p99_ms',
