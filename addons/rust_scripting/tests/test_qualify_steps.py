@@ -93,6 +93,18 @@ class ParallelTasks(unittest.TestCase):
                   workers=[{'GODOT_BIN': 'w0'}, {'GODOT_BIN': 'w1'}])
         self.assertEqual(sorted(row['step'] for row in steps.failures), ['a', 'c'])
 
+    def test_windows_console_launcher_keeps_its_gui_executable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / 'Godot'
+            home.mkdir()
+            console = home / 'Godot_win64_console.exe'
+            console.write_bytes(b'launcher')
+            (home / 'Godot_win64.exe').write_bytes(b'engine')
+            with patch.dict(os.environ, {'GODOT_BIN': str(console)}):
+                worker = prepare_workers(Path(temporary) / 'out', 1)[0]
+            base = Path(worker['GODOT_BIN']).parent
+            self.assertEqual((base / 'Godot_win64.exe').read_bytes(), b'engine')
+
     def test_workers_share_the_pinned_binary_but_not_editor_data(self):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary) / 'Godot'

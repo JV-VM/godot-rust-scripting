@@ -110,10 +110,17 @@ def prepare_workers(root, count):
         base = root/'workers'/f'w{index}'
         (base/'editor_data').mkdir(parents=True)
         binary = base/godot.name
-        try:
-            os.link(godot, binary)
-        except OSError:
-            shutil.copy2(godot, binary)
+        # Windows' *_console.exe is a launcher for the sibling GUI executable.
+        companions = [godot]
+        if '_console' in godot.stem:
+            gui = godot.with_name(godot.name.replace('_console', ''))
+            if gui.is_file():
+                companions.append(gui)
+        for source in companions:
+            try:
+                os.link(source, base/source.name)
+            except OSError:
+                shutil.copy2(source, base/source.name)
         # Windows Godot otherwise shares %APPDATA% settings between workers; its
         # probes pass export templates explicitly, so a private profile is safe.
         if os.name == 'nt' or (home/'._sc_').exists() or (home/'_sc_').exists():
