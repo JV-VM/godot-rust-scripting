@@ -129,13 +129,6 @@ impl Script {
     #[virtual_method]
     fn _body_set_mode(&self, _body: Rid, _mode: i64) {}
 
-    // A real pointer moving over the window drives physics picking; this server
-    // has no direct space state, which Godot accepts as null.
-    #[virtual_method]
-    fn _space_get_direct_state(&mut self, _space: Rid) -> Option<Gd<godot::classes::PhysicsDirectSpaceStateDIMD>> {
-        None
-    }
-
     #[virtual_method]
     fn _free_rid(&self, rid: Rid) {
         if rid.is_valid() {
@@ -196,6 +189,17 @@ METHODS_2D = r'''#[virtual_method]
     #[func]
     fn pickability(&self) -> Vector2i {
         Vector2i::new(self.area_pickable.into(), self.body_pickable.into())
+    }
+'''
+
+# Only this probe's servers answer picking with null; other probes reusing
+# SOURCE provide their own direct space state.
+NULL_DIRECT_STATE = r'''
+    // A real pointer moving over the window drives physics picking; this server
+    // has no direct space state, which Godot accepts as null.
+    #[virtual_method]
+    fn _space_get_direct_state(&mut self, _space: Rid) -> Option<Gd<godot::classes::PhysicsDirectSpaceStateDIMD>> {
+        None
     }
 '''
 
@@ -341,7 +345,8 @@ def main():
     ):
         source = SOURCE.replace('DIM', dimension).replace('VectorD', f'Vector{dimension}')
         source = source.replace('FIRST_POINT', first).replace('SECOND_POINT', second)
-        source = source.replace('BACKEND_METHODS', METHODS_2D if dimension == '2' else METHODS_3D)
+        source = source.replace('BACKEND_METHODS', (METHODS_2D if dimension == '2' else METHODS_3D)
+                                + NULL_DIRECT_STATE.replace('DIM', dimension))
         if dimension == '3':
             source = source.replace('    area_pickable: bool,\n    body_pickable: bool,\n',
                                     '    soft_body: Option<Rid>,\n    body_object: i64,\n')
