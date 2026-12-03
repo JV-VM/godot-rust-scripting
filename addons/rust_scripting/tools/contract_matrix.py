@@ -55,6 +55,15 @@ for cls, method, api in [('AudioEffectInstance','_process','process_rawptr'), ('
         'rust/src/native_audio.rs',api,'tests/native_audio_smoke.py',
         'Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.')
 
+SERVER_NOTE = ('Dedicated RustPhysicsServer{d}D proxy with an Arc<Send + Sync> ServerQueries{d}D endpoint and '
+               'callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null '
+               'result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on '
+               'the attached script, with generated fallbacks that report a missing required method.')
+for dimension, method, api in [(2, '_body_test_motion', 'test_motion'), (2, '_body_collide_shape', 'collide_body_shape'),
+                               (2, '_shape_collide', 'collide_shapes'), (3, '_body_test_motion', 'test_motion')]:
+    NATIVE_BUFFERS[(f'PhysicsServer{dimension}DExtension', method)] = (
+        'rust/src/native_physics_server.rs', api, 'tests/native_cpp_contract_smoke.py', SERVER_NOTE.format(d=dimension))
+
 NATIVE_BUFFERS[('MovieWriter', '_write_frame')] = (
     'rust/src/native_movie.rs', 'write_frame_rawptr', 'tests/native_movie_smoke.py',
     'Startup-registered MovieWriter with scoped initialized stereo PCM and native rendered Image. '

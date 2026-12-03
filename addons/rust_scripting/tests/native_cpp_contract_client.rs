@@ -59,6 +59,20 @@ unsafe extern "C" {
         a: sys::GDExtensionConstTypePtr,
         b: sys::GDExtensionConstTypePtr,
     );
+    fn probe_2d_body_collide_shape(
+        server: sys::GDExtensionObjectPtr,
+        body: sys::GDExtensionConstTypePtr,
+        shape: sys::GDExtensionConstTypePtr,
+        pairs: *mut f32,
+        max: i32,
+    ) -> i32;
+    fn probe_2d_shape_collide(
+        server: sys::GDExtensionObjectPtr,
+        a: sys::GDExtensionConstTypePtr,
+        b: sys::GDExtensionConstTypePtr,
+        pairs: *mut f32,
+        max: i32,
+    ) -> i32;
     fn probe_has_placeholder(owner: sys::GDExtensionObjectPtr) -> i32;
     fn probe_placeholder_fallback(script: sys::GDExtensionObjectPtr) -> bool;
     fn probe_external_editor(
@@ -198,6 +212,31 @@ impl RustNativeContractClient {
                 b.sys(),
             )
         }
+    }
+
+    /// Returns [count, pair floats...] using a 2-pair capacity; count < 0 means no hit.
+    #[func]
+    fn body_collide_shape_2d(&self, object: Gd<Object>, body: Rid, shape: Rid) -> PackedFloat32Array {
+        let mut pairs = [f32::NAN; 8];
+        let count = unsafe {
+            probe_2d_body_collide_shape(
+                native(&object, "RustPhysicsServer2D"),
+                body.sys(),
+                shape.sys(),
+                pairs.as_mut_ptr(),
+                2,
+            )
+        };
+        std::iter::once(count as f32).chain(pairs).collect()
+    }
+
+    #[func]
+    fn shape_collide_2d(&self, object: Gd<Object>, a: Rid, b: Rid) -> PackedFloat32Array {
+        let mut pairs = [f32::NAN; 8];
+        let count = unsafe {
+            probe_2d_shape_collide(native(&object, "RustPhysicsServer2D"), a.sys(), b.sys(), pairs.as_mut_ptr(), 2)
+        };
+        std::iter::once(count as f32).chain(pairs).collect()
     }
 
     #[func]

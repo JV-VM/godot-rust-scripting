@@ -10108,6 +10108,50 @@
       "checks": [
         "public-cpp:WebRTCDataChannelExtension._get_max_packet_size"
       ]
+    },
+    "PhysicsServer2DExtension._body_test_motion": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-api:PhysicsServer2DExtension._body_test_motion"
+      ]
+    },
+    "PhysicsServer2DExtension._body_collide_shape": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer2DExtension._body_collide_shape"
+      ]
+    },
+    "PhysicsServer2DExtension._shape_collide": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-cpp:PhysicsServer2DExtension._shape_collide"
+      ]
+    },
+    "PhysicsServer3DExtension._body_test_motion": {
+      "probes": {
+        "linux-x86_64": [
+          "native-cpp-consumer"
+        ]
+      },
+      "delivery": "engine",
+      "checks": [
+        "public-api:PhysicsServer3DExtension._body_test_motion"
+      ]
     }
   }
 }

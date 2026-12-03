@@ -23507,11 +23507,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsServer2DExtension._shape_collide",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_physics_server.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsServer2D proxy with an Arc<Send + Sync> ServerQueries2D endpoint and callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on the attached script, with generated fallbacks that report a missing required method.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "collide_shapes",
       "signature": {
         "arguments": [
           {
@@ -23563,15 +23563,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_physics_server.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_cpp_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._shape_collide",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_cpp_contract_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -27632,11 +27632,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsServer2DExtension._body_collide_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_physics_server.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsServer2D proxy with an Arc<Send + Sync> ServerQueries2D endpoint and callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on the attached script, with generated fallbacks that report a missing required method.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "collide_body_shape",
       "signature": {
         "arguments": [
           {
@@ -27685,15 +27685,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_physics_server.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_cpp_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._body_collide_shape",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_cpp_contract_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -27790,11 +27790,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsServer2DExtension._body_test_motion",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_physics_server.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsServer2D proxy with an Arc<Send + Sync> ServerQueries2D endpoint and callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on the attached script, with generated fallbacks that report a missing required method.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "test_motion",
       "signature": {
         "arguments": [
           {
@@ -27838,15 +27838,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_physics_server.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_cpp_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._body_test_motion",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_cpp_contract_smoke.py"
         ],
         "phase": "F04",
         "steps": [
@@ -33616,11 +33616,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsServer3DExtension._body_test_motion",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_physics_server.rs",
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
+      "note": "Dedicated RustPhysicsServer3D proxy with an Arc<Send + Sync> ServerQueries3D endpoint and callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on the attached script, with generated fallbacks that report a missing required method.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "test_motion",
       "signature": {
         "arguments": [
           {
@@ -33669,15 +33669,15 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
+      "source": "rust/src/native_physics_server.rs",
+      "status": "implemented",
       "tests": [
-        "tests/native_buffer_guard_smoke.py"
+        "tests/native_cpp_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer3DExtension._body_test_motion",
         "existing_probes": [
-          "tests/native_buffer_guard_smoke.py"
+          "tests/native_cpp_contract_smoke.py"
         ],
         "phase": "F04",
         "steps": [

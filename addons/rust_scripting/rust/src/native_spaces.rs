@@ -515,9 +515,41 @@ fn set_endpoint<T: ?Sized>(slot: &std::sync::Mutex<Option<Arc<T>>>, endpoint: Op
     drop(previous); // Author destructors never run while the slot lock is held.
 }
 
+type Server2DSlot = std::sync::Mutex<Option<Arc<dyn crate::native_physics_server::ServerQueries2D>>>;
+type Server3DSlot = std::sync::Mutex<Option<Arc<dyn crate::native_physics_server::ServerQueries3D>>>;
 enum AttachmentSlot {
     Space2D(std::sync::Weak<std::sync::Mutex<Option<Arc<dyn Space2D>>>>),
     Space3D(std::sync::Weak<std::sync::Mutex<Option<Arc<dyn crate::native_spaces_3d::Space3D>>>>),
+    Server2D(std::sync::Weak<Server2DSlot>),
+    Server3D(std::sync::Weak<Server3DSlot>),
+}
+
+/// Native endpoints a behavior offers; exactly the one matching its proxy base may be set.
+struct Offered {
+    space_2d: Option<Arc<dyn Space2D>>,
+    space_3d: Option<Arc<dyn crate::native_spaces_3d::Space3D>>,
+    server_2d: Option<Arc<dyn crate::native_physics_server::ServerQueries2D>>,
+    server_3d: Option<Arc<dyn crate::native_physics_server::ServerQueries3D>>,
+}
+
+impl Offered {
+    fn of(behavior: &dyn crate::bridge::RustObjectScript, active: bool) -> Self {
+        if !active {
+            return Self { space_2d: None, space_3d: None, server_2d: None, server_3d: None };
+        }
+        Self {
+            space_2d: behavior.native_space_2d(),
+            space_3d: behavior.native_space_3d(),
+            server_2d: behavior.native_physics_server_2d(),
+            server_3d: behavior.native_physics_server_3d(),
+        }
+    }
+    fn count(&self) -> usize {
+        [self.space_2d.is_some(), self.space_3d.is_some(), self.server_2d.is_some(), self.server_3d.is_some()]
+            .into_iter()
+            .filter(|offered| *offered)
+            .count()
+    }
 }
 pub(crate) struct Attachment {
     slot: AttachmentSlot,
@@ -535,34 +567,31 @@ impl Attachment {
         active: bool,
     ) -> bool {
         self.armed.set(true);
-        let one = if active {
-            behavior.native_space_2d()
-        } else {
-            None
-        };
-        let three = if active {
-            behavior.native_space_3d()
-        } else {
-            None
-        };
-        match &self.slot {
-            AttachmentSlot::Space2D(slot) if three.is_none() => {
-                if let Some(slot) = slot.upgrade() {
-                    set_endpoint(&slot, one);
-                }
+        let offered = Offered::of(behavior, active);
+        let others = offered.count();
+        let matched = match &self.slot {
+            AttachmentSlot::Space2D(slot) if others == usize::from(offered.space_2d.is_some()) => {
+                slot.upgrade().map(|slot| set_endpoint(&slot, offered.space_2d));
                 true
             }
-            AttachmentSlot::Space3D(slot) if one.is_none() => {
-                if let Some(slot) = slot.upgrade() {
-                    set_endpoint(&slot, three);
-                }
+            AttachmentSlot::Space3D(slot) if others == usize::from(offered.space_3d.is_some()) => {
+                slot.upgrade().map(|slot| set_endpoint(&slot, offered.space_3d));
                 true
             }
-            _ => {
-                godot_error!("Native endpoint does not match its proxy base");
-                false
+            AttachmentSlot::Server2D(slot) if others == usize::from(offered.server_2d.is_some()) => {
+                slot.upgrade().map(|slot| set_endpoint(&slot, offered.server_2d));
+                true
             }
+            AttachmentSlot::Server3D(slot) if others == usize::from(offered.server_3d.is_some()) => {
+                slot.upgrade().map(|slot| set_endpoint(&slot, offered.server_3d));
+                true
+            }
+            _ => false,
+        };
+        if !matched {
+            godot_error!("Native endpoint does not match its proxy base");
         }
+        matched
     }
     pub(crate) fn clear(&self) {
         if !self.armed.replace(false) {
@@ -575,6 +604,16 @@ impl Attachment {
                 }
             }
             AttachmentSlot::Space3D(slot) => {
+                if let Some(slot) = slot.upgrade() {
+                    set_endpoint(&slot, None);
+                }
+            }
+            AttachmentSlot::Server2D(slot) => {
+                if let Some(slot) = slot.upgrade() {
+                    set_endpoint(&slot, None);
+                }
+            }
+            AttachmentSlot::Server3D(slot) => {
                 if let Some(slot) = slot.upgrade() {
                     set_endpoint(&slot, None);
                 }
@@ -604,6 +643,22 @@ pub(crate) fn install(
             slot: AttachmentSlot::Space3D(Arc::downgrade(&proxy.bind().endpoint)),
             armed: std::cell::Cell::new(false),
         })
+    } else if let Ok(proxy) = owner
+        .clone()
+        .try_cast::<crate::native_physics_server::RustPhysicsServer2D>()
+    {
+        Some(Attachment {
+            slot: AttachmentSlot::Server2D(Arc::downgrade(&proxy.bind().endpoint)),
+            armed: std::cell::Cell::new(false),
+        })
+    } else if let Ok(proxy) = owner
+        .clone()
+        .try_cast::<crate::native_physics_server::RustPhysicsServer3D>()
+    {
+        Some(Attachment {
+            slot: AttachmentSlot::Server3D(Arc::downgrade(&proxy.bind().endpoint)),
+            armed: std::cell::Cell::new(false),
+        })
     } else {
         None
     };
@@ -611,10 +666,10 @@ pub(crate) fn install(
         if !slot.replace(behavior, active) {
             return Err(());
         }
-    } else if active
-        && (behavior.native_space_2d().is_some() || behavior.native_space_3d().is_some())
-    {
-        godot_error!("Native space endpoints require RustPhysicsSpace2D/3D as their base");
+    } else if Offered::of(behavior, active).count() > 0 {
+        godot_error!(
+            "Native endpoints require RustPhysicsSpace2D/3D or RustPhysicsServer2D/3D as their base"
+        );
         return Err(());
     }
     Ok(attachment)

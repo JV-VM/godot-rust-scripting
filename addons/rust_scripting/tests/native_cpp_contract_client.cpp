@@ -62,6 +62,21 @@ void probe_3d_simple_hinge(PhysicsServer3D *server, const RID *joint, const RID 
     server->joint_make_hinge_simple(*joint, *a, Vector3(1, 2, 3), Vector3(0, 1, 0),
             *b, Vector3(4, 5, 6), Vector3(0, 0, 1));
 }
+// Contact-buffer callbacks of a script-backed physics server. These server
+// methods are C++-only; the virtual call needs no engine symbols. Only
+// constexpr transform constructors are used so the fixture stays self-contained.
+int probe_2d_body_collide_shape(PhysicsServer2D *server, const RID *body, const RID *shape, real_t *pairs, int max) {
+    int count = -1;
+    bool hit = server->body_collide_shape(*body, 1, *shape, Transform2D(1, 0, 0, 1, 4, 0), Vector2(3, 0),
+            reinterpret_cast<Vector2 *>(pairs), max, count);
+    return hit ? count : -1 - count;
+}
+int probe_2d_shape_collide(PhysicsServer2D *server, const RID *a, const RID *b, real_t *pairs, int max) {
+    int count = -1;
+    bool hit = server->shape_collide(*a, Transform2D(1, 0, 0, 1, 0, 0), Vector2(1, 0), *b, Transform2D(1, 0, 0, 1, 2, 0),
+            Vector2(), reinterpret_cast<Vector2 *>(pairs), max, count);
+    return hit ? count : -1 - count;
+}
 int probe_has_placeholder(const Object *object) {
     ScriptInstance *instance = object->get_script_instance();
     return instance ? (instance->is_placeholder() ? 2 : 1) : 0;

@@ -32,6 +32,8 @@ pub mod language_support;
 pub mod native_audio;
 pub mod native_movie;
 mod native_profile;
+pub mod native_physics_server;
+mod native_physics_server_generated;
 pub mod native_spaces;
 pub mod native_spaces_3d;
 mod native_virtuals;

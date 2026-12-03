@@ -134,6 +134,17 @@ pub trait RustObjectScript {
     fn native_space_3d(&self) -> Option<std::sync::Arc<dyn crate::native_spaces_3d::Space3D>> {
         None
     }
+    /// Install typed buffer callbacks on RustPhysicsServer2D/3D.
+    fn native_physics_server_2d(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::native_physics_server::ServerQueries2D>> {
+        None
+    }
+    fn native_physics_server_3d(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::native_physics_server::ServerQueries3D>> {
+        None
+    }
     /// Metadata/conversion-only validation for inert editor storage; never a setter.
     fn validate_property_value(&self, _name: &str, _value: &Variant) -> Option<bool> {
         None
@@ -385,6 +396,22 @@ impl RustNodeScript for CompositeScript {
             .iter()
             .rev()
             .find_map(|layer| layer.native_space_2d())
+    }
+    fn native_physics_server_2d(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::native_physics_server::ServerQueries2D>> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.native_physics_server_2d())
+    }
+    fn native_physics_server_3d(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::native_physics_server::ServerQueries3D>> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.native_physics_server_3d())
     }
     fn reentrant_property_snapshot(&self) -> bool {
         self.layers
