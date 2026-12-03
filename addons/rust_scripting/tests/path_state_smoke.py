@@ -24,11 +24,9 @@ impl RustNodeScript for Script {
   "begin_profile"=>{crate::profiling::start();Variant::nil()},
   "profile_destination"=>{
    crate::profiling::stop();
-   use godot::classes::native::ScriptLanguageExtensionProfilingInfo;
-   let mut buffer=(0..32).map(|_|ScriptLanguageExtensionProfilingInfo{signature:StringName::default(),call_count:0,total_time:0,self_time:0}).collect::<Vec<_>>();
-   // SAFETY: this is our own initialized typed buffer, alive for the entire copy.
-   let count=unsafe{crate::profiling::copy_to(buffer.as_mut_ptr(),32,false)};
-   buffer[..count as usize].iter().any(|sample|sample.signature.to_string()=="res://destination.rs::_process").to_variant()
+   // copy_to only accepts the engine's native ProfilingInfo array; a binding-typed
+   // buffer has a smaller stride and was corrupted by it.
+   crate::profiling::recorded_signatures(false).iter().any(|signature|signature=="res://destination.rs::_process").to_variant()
   },_=>return None})}
 }
 '''

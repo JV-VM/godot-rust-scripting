@@ -133,7 +133,25 @@ fn native_layout_verified() -> bool {
     })
 }
 
+/// Signatures recorded since profiling started (`frame == false`) or during the
+/// last completed frame, ordered by descending time. Safe Rust callers use this
+/// instead of `copy_to`, whose buffer layout belongs to the engine.
+pub fn recorded_signatures(frame: bool) -> Vec<String> {
+    let Ok(state) = state().lock() else { return Vec::new() };
+    let map = if frame { &state.completed_frame } else { &state.accumulated };
+    let mut entries: Vec<_> = map.iter().collect();
+    entries.sort_by(|a, b| b.1.micros.cmp(&a.1.micros));
+    entries.into_iter().map(|(name, _)| name.clone()).collect()
+}
+
 /// Writes only as many entries as Godot allocated and returns that count.
+///
+/// # Safety
+/// `buffer` must be the initialized `ScriptLanguage::ProfilingInfo` array that
+/// the pinned engine lends to `_profiling_get_*_data`, with at least `max`
+/// entries. Its native stride is larger than the binding's
+/// `ScriptLanguageExtensionProfilingInfo`; a buffer of that binding type is
+/// too small and is corrupted by this call.
 pub unsafe fn copy_to(
     buffer: *mut ScriptLanguageExtensionProfilingInfo,
     max: i32,
