@@ -442,7 +442,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     arguments = parser.parse_args()
     fixture = Fixture(arguments.output)
-    fixture.godot = isolated_godot(fixture.godot, fixture.root/'engine')
+    isolated = fixture.root/'engine'
+    fixture.godot = isolated_godot(fixture.godot, isolated)
     fixture.env['GODOT_BIN'] = fixture.godot
     fixture.write('vcs_backend.rs', BACKEND)
     fixture.write('tracked.gd', 'extends Node\nconst TRACKED_SOURCE = 5\n')
