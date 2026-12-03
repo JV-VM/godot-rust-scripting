@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.24 — safe profiler signature reads
+
+- Add `profiling::recorded_signatures` for Rust callers and document that `copy_to` accepts only the engine's native `ProfilingInfo` array. The path-state probe passed a smaller binding-typed buffer and crashed the editor.
+
 ## 0.1.12-dev.23 — UTF-8 file operations on Windows
 
 - Read and write every text file as UTF-8 instead of the Windows ANSI code page. Cargo manifests, scripts, workspace plans, journals and receipts with non-ASCII text no longer fail or decode incorrectly on Windows. A static test rejects new locale-dependent text I/O.
