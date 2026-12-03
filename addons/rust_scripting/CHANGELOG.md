@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.33 — scoped physics picking fixture
+
+- The physics-manager probe alone answers pointer picking with a null direct space state; probes reusing its server source keep their own.
+
 ## 0.1.12-dev.32 — Windows-portable qualification probes
 
 - Probes run on the Windows desktop: host export targets, LF fixtures, isolated editors keep the console launcher's GUI executable, host library suffixes and path separators, null direct space state for real pointer picking.
