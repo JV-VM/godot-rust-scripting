@@ -93,6 +93,8 @@ def main():
   dock=f.run('native-dock',[f.godot,*display,'--editor','--path',str(f.project)],env={**f.env,'RUST_SCRIPTING_DEBUGGER_BACKEND':'lldb'},timeout=240)
   if 'NATIVE_DOCK_JSON:' not in dock or 'SCRIPT ERROR:' in dock or '\nERROR:' in dock:raise RuntimeError('Native LLDB dock failed: '+dock[-5000:])
   result['checks'].append('native-dock')
+  # The LLDB/DAP backend proves native debug locals on platforms without GDB.
+  result['contract_assertions']=[{'id':'feature.native-debug-locals','status':'pass','delivery':'workflow','checks':list(result['checks'])}]
   write_json(f.root/'result.json',result);print('NATIVE_DAP_PASS',result['backend'],result['checks'],flush=True)
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','provenance':f.provenance,'error':str(error)});raise
 if __name__=='__main__':main()

@@ -3,7 +3,7 @@
 import argparse
 import json
 from pathlib import Path
-from qualification_common import ADDON,Fixture,write_json
+from qualification_common import ADDON,Fixture,write_json, display_args, driver_args, DISPLAY_NAME
 
 ADAPTER='''// godot-rust-script
 use godot::prelude::*;use godot::classes::Object;use crate::bridge::RustNodeScript;
@@ -53,7 +53,7 @@ def main():
         fixture.write('scratch.rs','pub fn scratch()->usize{0}\n')
         fixture.write('icon_scene.tscn','[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://adapter.rs" id="1"]\n[node name="IconNode3D" type="Node3D"]\nscript=ExtResource("1")\n[connection signal="ready" from="." to="." method="on_ready_signal"]\n')
         fixture.build();fixture.editor_probe((ADDON/'tests/editor_actions_probe.gd').read_text(encoding='utf-8'))
-        prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if args.gui else ['--headless']
+        prefix=[*display_args(), '--rendering-method','gl_compatibility',*driver_args(), '--audio-driver','Dummy'] if args.gui else ['--headless']
         output=fixture.run('editor',[fixture.godot,*prefix,'--editor','--path',str(fixture.project)],timeout=600)
         lines=[s.split(':',1)[1] for s in output.splitlines() if s.startswith('EDITOR_ACTIONS_JSON:')]
         errors=[]
@@ -93,7 +93,7 @@ def main():
             if not set(expected).issubset(scenarios):
                 raise RuntimeError(f'Missing measured editor scenarios for {identity}')
         write_json(fixture.root/'result.json', {
-            'status':'pass','display':'x11' if args.gui else 'headless',
+            'status':'pass','display':DISPLAY_NAME if args.gui else 'headless',
             'provenance':fixture.provenance,'metrics':metrics,'checks':scenarios,
             'contract_assertions':[{'id':identity,'status':'pass','delivery':'workflow','checks':expected}
                                    for identity, expected in workflows.items()],

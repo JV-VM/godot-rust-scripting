@@ -7,7 +7,7 @@ import shutil
 import sys
 
 from native_language_editor_smoke import instrument
-from qualification_common import ADDON, Fixture, write_json
+from qualification_common import ADDON, Fixture, write_json, display_args
 
 sys.path.insert(0, str(ADDON/"tools"))
 from qualification_display import virtual_display
@@ -306,8 +306,7 @@ def main():
     with virtual_display(fixture.root, arguments.xvfb) as display:
         env = {**fixture.env, 'DISPLAY': display, 'LIBGL_ALWAYS_SOFTWARE': '1',
                '__GLX_VENDOR_LIBRARY_NAME': 'mesa'}
-        output = fixture.run('native-navigation', [fixture.godot, '--display-driver', 'x11',
-            '--rendering-method', 'gl_compatibility', '--language', 'en', '--editor',
+        output = fixture.run('native-navigation', [fixture.godot, *display_args(), '--rendering-method', 'gl_compatibility', '--language', 'en', '--editor',
             '--path', str(fixture.project)], timeout=90, env=env)
     if any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in output.splitlines()):
         raise RuntimeError(output[-7000:])

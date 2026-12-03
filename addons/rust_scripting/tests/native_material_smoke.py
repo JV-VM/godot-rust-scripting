@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sys
 
-from qualification_common import ADDON, Fixture, write_json
+from qualification_common import ADDON, Fixture, write_json, display_args
 
 sys.path.insert(0, str(ADDON/'tools'))
 from qualification_display import virtual_display
@@ -110,8 +110,7 @@ def main():
     fixture.build()
     with virtual_display(fixture.root, arguments.xvfb) as display:
         env = {**fixture.env, 'DISPLAY':display, 'LIBGL_ALWAYS_SOFTWARE':'1'}
-        output = fixture.run('material', [fixture.godot, '--display-driver','x11',
-                                         '--rendering-method','gl_compatibility','--audio-driver','Dummy',
+        output = fixture.run('material', [fixture.godot, *display_args(), '--rendering-method','gl_compatibility','--audio-driver','Dummy',
                                          '--path',str(fixture.project),'--script','res://probe.gd'],
                              env=env,timeout=40)
     if any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in output.splitlines()):

@@ -117,5 +117,36 @@ class ParallelTasks(unittest.TestCase):
                 self.assertEqual(set(env), {'GODOT_BIN', 'CARGO_TARGET_DIR'})
 
 
+
+class ContractBookPolicy(unittest.TestCase):
+    def setUp(self):
+        import json
+        self.rules = json.loads((Path(__file__).resolve().parents[1]/'ci/contract-probes.json').read_text(encoding='utf-8'))['contracts']
+
+    def test_every_linux_proven_contract_has_windows_probes(self):
+        for key, rule in self.rules.items():
+            linux = rule['probes'].get('linux-x86_64')
+            if linux:
+                with self.subTest(key=key):
+                    self.assertEqual(rule['probes']['windows-x86_64'],
+                                     ['native-dap' if name == 'iteration' else name for name in linux])
+
+    def test_windows_debug_locals_use_the_lldb_probe_checks(self):
+        rule = self.rules['feature.native-debug-locals']
+        self.assertEqual(rule['probes']['windows-x86_64'], ['native-dap'])
+        self.assertIn('locals', rule['profile_checks']['windows-x86_64'])
+
+    def test_the_book_runner_knows_every_policy_probe(self):
+        from qualify_contracts import EXTERNAL_BOOK_PROBES, SERIAL_BOOK_PROBES, required_probes
+        from qualify_linux import AUTHORING_PROBES, RENDERED_PROBES
+        import re
+        source = (Path(__file__).resolve().parents[1]/'tools/qualify_linux.py').read_text(encoding='utf-8')
+        contract = set(re.findall(r"\('([\w-]+)', '[\w]+\.py'", source.split('def run_contract_cases', 1)[1].split('def run_probe', 1)[0]))
+        known = contract | {n for n, *_ in AUTHORING_PROBES} | {n for n, _ in RENDERED_PROBES} | SERIAL_BOOK_PROBES.keys() | EXTERNAL_BOOK_PROBES
+        for profile in ('linux-x86_64', 'windows-x86_64'):
+            with self.subTest(profile=profile):
+                self.assertEqual(required_probes({'contracts': self.rules}, profile) - known, set())
+
+
 if __name__ == '__main__':
     unittest.main()

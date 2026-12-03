@@ -20,6 +20,20 @@ def write_json(path: Path, value: dict) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+
+# Rendered probes: X11 with desktop OpenGL on Linux; on Windows the session's
+# own desktop, with Godot choosing its renderer (ANGLE where native GL is absent).
+DISPLAY_NAME = 'native' if os.name == 'nt' else 'x11'
+
+
+def display_args() -> list[str]:
+    return [] if os.name == 'nt' else ['--display-driver', 'x11']
+
+
+def driver_args() -> list[str]:
+    return [] if os.name == 'nt' else ['--rendering-driver', 'opengl3']
+
+
 class Fixture:
     def __init__(self, root: Path):
         self.root = root.resolve()

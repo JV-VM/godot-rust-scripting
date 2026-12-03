@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from qualification_common import Fixture, write_json
+from qualification_common import Fixture, write_json, display_args
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from qualification_display import virtual_display
 
@@ -365,7 +365,7 @@ def main():
             env = {**fixture.env, 'RUST_NATIVE_PHYSICS_STARTUP': dimension,
                    'DISPLAY': display, 'LIBGL_ALWAYS_SOFTWARE': '1', '__GLX_VENDOR_LIBRARY_NAME': 'mesa'}
             output = fixture.run(f'scene-{dimension}d', [fixture.godot, '--path', str(fixture.project),
-                '--display-driver', 'x11', '--rendering-method', 'gl_compatibility', '--debug-collisions',
+                *display_args(), '--rendering-method', 'gl_compatibility', '--debug-collisions',
                 '--fixed-fps', '60', '--script', 'res://scene.gd'], env=env, timeout=30)
             lines = output.splitlines()
             checks = json.loads(next(line.removeprefix('PHYSICS_MANAGER_SCENE ') for line in lines

@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json,os,re,sys,zipfile
 from pathlib import Path
-from qualification_common import Fixture,write_json
+from qualification_common import Fixture,write_json, display_args, DISPLAY_NAME
 
 SOURCE='''// godot-rust-script
 use godot::prelude::*;
@@ -94,7 +94,7 @@ def main():
   f.config+='run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n';f.write('project.godot',f.config)
   f.write('export_presets.cfg','[preset.0]\nname="Desktop"\nplatform="Linux"\nrunnable=false\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/debug='+json.dumps(f.env['GODOT_EXPORT_DEBUG_TEMPLATE'])+'\n[preset.1]\nname="RustBundle"\nplatform="Rust (transactional)"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.1.options]\nrust/native_preset="Desktop"\n')
   f.build();f.editor_probe(EDITOR)
-  bundle=f.root/'native-game.zip';display=['--display-driver','x11','--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
+  bundle=f.root/'native-game.zip';display=[*display_args(), '--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
   text=f.run('native-dialog',[f.godot,*display,'--language','en','--editor','--path',str(f.project)],env={**f.env,'RUST_NATIVE_BUNDLE':str(bundle)},timeout=900)
   errors=re.findall(r'^ERROR:.*$',text,re.MULTILINE)
   if 'NATIVE_PROJECT_EXPORT_CONTRACT_PASS' not in text or 'SCRIPT ERROR:' in text or errors!=['ERROR: Rust export: Export failed; previous bundle preserved.']:raise RuntimeError(text[-7000:])
@@ -107,7 +107,7 @@ def main():
   text=f.run('exported-runtime',[str(target/'game.x86_64'),'--headless'],env={**f.env,'PATH':'/usr/bin:/bin'})
   if 'NATIVE_PLATFORM_GAME_PASS' not in text or '\nERROR:' in text:raise RuntimeError(text[-6000:])
   checks=['native-dialog-success','native-dialog-failure','native-failure-preserves-bundle','exported-runtime']
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':checks,'contract_assertions':[{'id':'feature.native-export-platform','status':'pass','delivery':'workflow','checks':checks}],'entrypoint':'Project > Export > Rust (transactional); the ordinary native preset is delegated, not patched.'})
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':DISPLAY_NAME if a.gui else 'headless','checks':checks,'contract_assertions':[{'id':'feature.native-export-platform','status':'pass','delivery':'workflow','checks':checks}],'entrypoint':'Project > Export > Rust (transactional); the ordinary native preset is delegated, not patched.'})
  except Exception as e:
   write_json(f.root/'result.json',{'status':'fail','error':str(e),'provenance':f.provenance});raise
 if __name__=='__main__':main()

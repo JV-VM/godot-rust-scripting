@@ -2,7 +2,7 @@
 """Real Inspector widgets, inert storage, UID moves and native signal generation."""
 import argparse,sys,hashlib,json
 from pathlib import Path
-from qualification_common import ADDON,Fixture,write_json
+from qualification_common import ADDON,Fixture,write_json, display_args, driver_args, DISPLAY_NAME
 from native_language_editor_smoke import instrument
 
 TOOL='''// godot-rust-script
@@ -50,7 +50,7 @@ def main():
   hooks=('can_make_function','find_function','make_function')
   patch=instrument(f,'lib.rs','impl IScriptLanguageExtension for RustScriptLanguage {',hooks) if a.gui else None
   f.build();f.editor_probe((ADDON/'tests/persistence_editor_probe.gd').read_text(encoding='utf-8'))
-  prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if a.gui else ['--headless']
+  prefix=[*display_args(), '--rendering-method','gl_compatibility',*driver_args(), '--audio-driver','Dummy'] if a.gui else ['--headless']
   output=f.run('editor',[f.godot,*prefix,'--editor','--path',str(f.project)],timeout=180)
   if 'PERSISTENCE_EDITOR_PASS' not in output or 'ERROR:' in output or 'NON_TOOL_' in output:raise RuntimeError(output[-6000:])
   editor_output=output
@@ -76,7 +76,7 @@ def main():
    if f.commands[-1].get('exit')!=101 or 'Duplicate Rust script UID' not in (f.root/'duplicate-uid-rejected.log').read_text(encoding='utf-8'):raise
   else:raise RuntimeError('Duplicate UID unexpectedly compiled')
   if hashlib.sha256(native.read_bytes()).hexdigest()!=digest:raise RuntimeError('Duplicate UID replaced the working library')
-  write_json(f.root/'result.json',{'status':'pass','display':'x11' if a.gui else 'headless','provenance':f.provenance,'checks':['native-inspector-widgets','groups-hints','undo-redo','nil-revert','inert-storage','uid','native-signal-handler','handler-runtime','multi-object','visible-warning','native-file-rename','compiled-uid-new-process','duplicate-uid-rejected'],
+  write_json(f.root/'result.json',{'status':'pass','display':DISPLAY_NAME if a.gui else 'headless','provenance':f.provenance,'checks':['native-inspector-widgets','groups-hints','undo-redo','nil-revert','inert-storage','uid','native-signal-handler','handler-runtime','multi-object','visible-warning','native-file-rename','compiled-uid-new-process','duplicate-uid-rejected'],
       'contract_assertions': [{'id': 'feature.signal-handler-generation',
         'status': 'pass',
         'delivery': 'workflow',

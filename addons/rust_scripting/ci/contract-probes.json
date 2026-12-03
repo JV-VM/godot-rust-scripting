@@ -6,6 +6,9 @@
       "probes": {
         "linux-x86_64": [
           "language-services"
+        ],
+        "windows-x86_64": [
+          "language-services"
         ]
       },
       "delivery": "engine",
@@ -16,6 +19,9 @@
     "ScriptLanguageExtension._add_global_constant": {
       "probes": {
         "linux-x86_64": [
+          "language-services"
+        ],
+        "windows-x86_64": [
           "language-services"
         ]
       },
@@ -28,6 +34,9 @@
       "probes": {
         "linux-x86_64": [
           "language-services"
+        ],
+        "windows-x86_64": [
+          "language-services"
         ]
       },
       "delivery": "engine",
@@ -38,6 +47,9 @@
     "ScriptLanguageExtension._thread_exit": {
       "probes": {
         "linux-x86_64": [
+          "language-services"
+        ],
+        "windows-x86_64": [
           "language-services"
         ]
       },
@@ -50,6 +62,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-catalogs"
+        ],
+        "windows-x86_64": [
+          "native-language-catalogs"
         ]
       },
       "delivery": "engine",
@@ -60,6 +75,9 @@
     "ScriptLanguageExtension._get_public_constants": {
       "probes": {
         "linux-x86_64": [
+          "native-language-catalogs"
+        ],
+        "windows-x86_64": [
           "native-language-catalogs"
         ]
       },
@@ -72,6 +90,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-catalogs"
+        ],
+        "windows-x86_64": [
+          "native-language-catalogs"
         ]
       },
       "delivery": "engine",
@@ -82,6 +103,12 @@
     "feature.embedded-rust-scripts": {
       "probes": {
         "linux-x86_64": [
+          "language-services",
+          "embedded-binary",
+          "embedded-editor",
+          "embedded-editor-binary"
+        ],
+        "windows-x86_64": [
           "language-services",
           "embedded-binary",
           "embedded-editor",
@@ -164,6 +191,10 @@
         "linux-x86_64": [
           "native-export-headless",
           "native-export-x11"
+        ],
+        "windows-x86_64": [
+          "native-export-headless",
+          "native-export-x11"
         ]
       },
       "delivery": "workflow",
@@ -177,6 +208,9 @@
     "ScriptLanguageExtension._debug_get_stack_level_instance": {
       "probes": {
         "linux-x86_64": [
+          "debug-instance"
+        ],
+        "windows-x86_64": [
           "debug-instance"
         ]
       },
@@ -309,6 +343,9 @@
         ],
         "linux-x86_64": [
           "resource-edits-headless"
+        ],
+        "windows-x86_64": [
+          "resource-edits-headless"
         ]
       },
       "delivery": "workflow",
@@ -423,12 +460,26 @@
           "stale-disk-preservation",
           "startup-crash-recovery",
           "coalesced-safe-filesystem-scan"
+        ],
+        "windows-x86_64": [
+          "create-file",
+          "rename-file",
+          "delete-file",
+          "ordered-new-file-text-edit",
+          "native-editor-undo",
+          "native-editor-redo",
+          "stale-disk-preservation",
+          "startup-crash-recovery",
+          "coalesced-safe-filesystem-scan"
         ]
       }
     },
     "ScriptInstanceInfo3.set_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -444,6 +495,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -458,6 +512,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -471,6 +528,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -483,6 +543,9 @@
     "ScriptInstanceInfo3.property_can_revert_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -498,6 +561,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -510,6 +576,9 @@
     "ScriptInstanceInfo3.get_method_list_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -524,6 +593,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -536,6 +608,9 @@
     "ScriptInstanceInfo3.has_method_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -551,6 +626,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -564,6 +642,9 @@
     "ScriptInstanceInfo3.notification_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -579,6 +660,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -591,6 +675,9 @@
     "ScriptInstanceInfo3.refcount_incremented_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -605,6 +692,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -617,6 +707,9 @@
     "ScriptInstanceInfo3.get_script_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -631,6 +724,9 @@
     "ScriptInstanceInfo3.free_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -648,6 +744,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -660,6 +759,9 @@
     "ScriptInstanceInfo3.get_class_category_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -674,6 +776,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -686,6 +791,9 @@
     "ScriptInstanceInfo3.set_fallback_func": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -700,6 +808,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -712,6 +823,9 @@
     "ScriptExtension._instance_create": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -728,6 +842,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -742,6 +859,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -755,6 +875,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -767,6 +890,9 @@
     "AudioStreamPlayback._mix": {
       "probes": {
         "linux-x86_64": [
+          "native-audio"
+        ],
+        "windows-x86_64": [
           "native-audio"
         ]
       },
@@ -790,6 +916,9 @@
       "probes": {
         "linux-x86_64": [
           "native-audio"
+        ],
+        "windows-x86_64": [
+          "native-audio"
         ]
       },
       "delivery": "engine",
@@ -807,6 +936,9 @@
       "probes": {
         "linux-x86_64": [
           "native-audio"
+        ],
+        "windows-x86_64": [
+          "native-audio"
         ]
       },
       "delivery": "engine",
@@ -821,6 +953,9 @@
     "PhysicsDirectSpaceState2DExtension._intersect_ray": {
       "probes": {
         "linux-x86_64": [
+          "native-spaces"
+        ],
+        "windows-x86_64": [
           "native-spaces"
         ]
       },
@@ -843,6 +978,9 @@
       "probes": {
         "linux-x86_64": [
           "native-spaces"
+        ],
+        "windows-x86_64": [
+          "native-spaces"
         ]
       },
       "delivery": "engine",
@@ -864,6 +1002,9 @@
       "probes": {
         "linux-x86_64": [
           "native-spaces"
+        ],
+        "windows-x86_64": [
+          "native-spaces"
         ]
       },
       "delivery": "engine",
@@ -884,6 +1025,9 @@
       "probes": {
         "linux-x86_64": [
           "native-spaces"
+        ],
+        "windows-x86_64": [
+          "native-spaces"
         ]
       },
       "delivery": "engine",
@@ -902,6 +1046,9 @@
     "PhysicsDirectSpaceState2DExtension._collide_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-spaces"
+        ],
+        "windows-x86_64": [
           "native-spaces"
         ]
       },
@@ -923,6 +1070,9 @@
       "probes": {
         "linux-x86_64": [
           "native-spaces"
+        ],
+        "windows-x86_64": [
+          "native-spaces"
         ]
       },
       "delivery": "engine",
@@ -940,6 +1090,9 @@
     "PhysicsDirectSpaceState3DExtension._intersect_ray": {
       "probes": {
         "linux-x86_64": [
+          "native-spaces"
+        ],
+        "windows-x86_64": [
           "native-spaces"
         ]
       },
@@ -962,6 +1115,9 @@
       "probes": {
         "linux-x86_64": [
           "native-spaces"
+        ],
+        "windows-x86_64": [
+          "native-spaces"
         ]
       },
       "delivery": "engine",
@@ -983,6 +1139,9 @@
       "probes": {
         "linux-x86_64": [
           "native-spaces"
+        ],
+        "windows-x86_64": [
+          "native-spaces"
         ]
       },
       "delivery": "engine",
@@ -1003,6 +1162,9 @@
       "probes": {
         "linux-x86_64": [
           "native-spaces"
+        ],
+        "windows-x86_64": [
+          "native-spaces"
         ]
       },
       "delivery": "engine",
@@ -1021,6 +1183,9 @@
     "PhysicsDirectSpaceState3DExtension._collide_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-spaces"
+        ],
+        "windows-x86_64": [
           "native-spaces"
         ]
       },
@@ -1042,6 +1207,9 @@
       "probes": {
         "linux-x86_64": [
           "native-spaces"
+        ],
+        "windows-x86_64": [
+          "native-spaces"
         ]
       },
       "delivery": "engine",
@@ -1060,6 +1228,9 @@
       "probes": {
         "linux-x86_64": [
           "core-remaining"
+        ],
+        "windows-x86_64": [
+          "core-remaining"
         ]
       },
       "delivery": "engine",
@@ -1071,6 +1242,9 @@
     "ScriptInstanceInfo3.get_property_type_func": {
       "probes": {
         "linux-x86_64": [
+          "core-remaining"
+        ],
+        "windows-x86_64": [
           "core-remaining"
         ]
       },
@@ -1085,6 +1259,9 @@
       "probes": {
         "linux-x86_64": [
           "core-remaining"
+        ],
+        "windows-x86_64": [
+          "core-remaining"
         ]
       },
       "delivery": "engine",
@@ -1098,6 +1275,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -1109,6 +1289,9 @@
     "ScriptExtension._get_base_script": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -1122,6 +1305,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -1133,6 +1319,9 @@
     "ScriptExtension._get_global_name": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -1146,6 +1335,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -1157,6 +1349,9 @@
     "ScriptExtension._can_instantiate": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -1170,6 +1365,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -1182,6 +1380,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -1193,6 +1394,9 @@
     "feature.cyclic-resource-persistence": {
       "probes": {
         "linux-x86_64": [
+          "resource-graph"
+        ],
+        "windows-x86_64": [
           "resource-graph"
         ]
       },
@@ -1212,6 +1416,9 @@
       "probes": {
         "linux-x86_64": [
           "native-movie"
+        ],
+        "windows-x86_64": [
+          "native-movie"
         ]
       },
       "delivery": "engine",
@@ -1227,6 +1434,9 @@
       "probes": {
         "linux-x86_64": [
           "native-audio"
+        ],
+        "windows-x86_64": [
+          "native-audio"
         ]
       },
       "delivery": "engine",
@@ -1238,6 +1448,9 @@
     "AudioStream._instantiate_playback": {
       "probes": {
         "linux-x86_64": [
+          "native-audio"
+        ],
+        "windows-x86_64": [
           "native-audio"
         ]
       },
@@ -1251,6 +1464,9 @@
       "probes": {
         "linux-x86_64": [
           "native-audio"
+        ],
+        "windows-x86_64": [
+          "native-audio"
         ]
       },
       "delivery": "engine",
@@ -1263,6 +1479,9 @@
       "probes": {
         "linux-x86_64": [
           "native-audio"
+        ],
+        "windows-x86_64": [
+          "native-audio"
         ]
       },
       "delivery": "engine",
@@ -1273,6 +1492,9 @@
     "AudioStreamPlayback._is_playing": {
       "probes": {
         "linux-x86_64": [
+          "native-audio"
+        ],
+        "windows-x86_64": [
           "native-audio"
         ]
       },
@@ -1286,6 +1508,9 @@
       "probes": {
         "linux-x86_64": [
           "native-audio"
+        ],
+        "windows-x86_64": [
+          "native-audio"
         ]
       },
       "delivery": "engine",
@@ -1297,6 +1522,9 @@
     "ScriptExtension._set_source_code": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -1310,6 +1538,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -1321,6 +1552,9 @@
     "ScriptExtension._reload": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -1335,6 +1569,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -1346,6 +1583,9 @@
     "ScriptExtension._has_property_default_value": {
       "probes": {
         "linux-x86_64": [
+          "core-native"
+        ],
+        "windows-x86_64": [
           "core-native"
         ]
       },
@@ -1359,6 +1599,9 @@
       "probes": {
         "linux-x86_64": [
           "core-native"
+        ],
+        "windows-x86_64": [
+          "core-native"
         ]
       },
       "delivery": "engine",
@@ -1370,6 +1613,9 @@
     "feature.thread-group-dispatch": {
       "probes": {
         "linux-x86_64": [
+          "parallel-group"
+        ],
+        "windows-x86_64": [
           "parallel-group"
         ]
       },
@@ -1390,6 +1636,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1401,6 +1650,9 @@
     "Mesh._surface_get_arrays": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1414,6 +1666,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1425,6 +1680,9 @@
     "PhysicsDirectBodyState2DExtension._add_constant_central_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1438,6 +1696,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1449,6 +1710,9 @@
     "PhysicsDirectBodyState2DExtension._add_constant_torque": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1462,6 +1726,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1473,6 +1740,9 @@
     "PhysicsDirectBodyState2DExtension._apply_central_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1486,6 +1756,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1497,6 +1770,9 @@
     "PhysicsDirectBodyState2DExtension._apply_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1510,6 +1786,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1521,6 +1800,9 @@
     "PhysicsDirectBodyState2DExtension._apply_torque_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1534,6 +1816,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1545,6 +1830,9 @@
     "PhysicsDirectBodyState2DExtension._get_center_of_mass": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1558,6 +1846,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1569,6 +1860,9 @@
     "PhysicsDirectBodyState2DExtension._get_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1582,6 +1876,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1593,6 +1890,9 @@
     "PhysicsDirectBodyState2DExtension._get_constant_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1606,6 +1906,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1617,6 +1920,9 @@
     "PhysicsDirectBodyState2DExtension._get_contact_collider": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1630,6 +1936,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1641,6 +1950,9 @@
     "PhysicsDirectBodyState2DExtension._get_contact_collider_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1654,6 +1966,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1665,6 +1980,9 @@
     "PhysicsDirectBodyState2DExtension._get_contact_collider_velocity_at_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1678,6 +1996,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1689,6 +2010,9 @@
     "PhysicsDirectBodyState2DExtension._get_contact_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1702,6 +2026,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1713,6 +2040,9 @@
     "PhysicsDirectBodyState2DExtension._get_contact_local_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1726,6 +2056,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1737,6 +2070,9 @@
     "PhysicsDirectBodyState2DExtension._get_contact_local_velocity_at_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1750,6 +2086,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1761,6 +2100,9 @@
     "PhysicsDirectBodyState2DExtension._get_inverse_mass": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1774,6 +2116,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1785,6 +2130,9 @@
     "PhysicsDirectBodyState2DExtension._get_step": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1798,6 +2146,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1809,6 +2160,9 @@
     "PhysicsDirectBodyState2DExtension._get_total_gravity": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1822,6 +2176,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1833,6 +2190,9 @@
     "PhysicsDirectBodyState2DExtension._get_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1846,6 +2206,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1857,6 +2220,9 @@
     "PhysicsDirectBodyState2DExtension._integrate_forces": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1870,6 +2236,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1881,6 +2250,9 @@
     "PhysicsDirectBodyState2DExtension._set_angular_velocity": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1894,6 +2266,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1905,6 +2280,9 @@
     "PhysicsDirectBodyState2DExtension._set_collision_mask": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1918,6 +2296,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1929,6 +2310,9 @@
     "PhysicsDirectBodyState2DExtension._set_constant_torque": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1942,6 +2326,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1953,6 +2340,9 @@
     "PhysicsDirectBodyState2DExtension._set_sleep_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1966,6 +2356,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -1977,6 +2370,9 @@
     "PhysicsDirectBodyState3DExtension._add_constant_central_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -1990,6 +2386,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2001,6 +2400,9 @@
     "PhysicsDirectBodyState3DExtension._add_constant_torque": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2014,6 +2416,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2025,6 +2430,9 @@
     "PhysicsDirectBodyState3DExtension._apply_central_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2038,6 +2446,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2049,6 +2460,9 @@
     "PhysicsDirectBodyState3DExtension._apply_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2062,6 +2476,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2073,6 +2490,9 @@
     "PhysicsDirectBodyState3DExtension._apply_torque_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2086,6 +2506,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2097,6 +2520,9 @@
     "PhysicsDirectBodyState3DExtension._get_center_of_mass": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2110,6 +2536,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2121,6 +2550,9 @@
     "PhysicsDirectBodyState3DExtension._get_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2134,6 +2566,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2145,6 +2580,9 @@
     "PhysicsDirectBodyState3DExtension._get_constant_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2158,6 +2596,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2169,6 +2610,9 @@
     "PhysicsDirectBodyState3DExtension._get_contact_collider": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2182,6 +2626,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2193,6 +2640,9 @@
     "PhysicsDirectBodyState3DExtension._get_contact_collider_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2206,6 +2656,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2217,6 +2670,9 @@
     "PhysicsDirectBodyState3DExtension._get_contact_collider_velocity_at_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2230,6 +2686,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2241,6 +2700,9 @@
     "PhysicsDirectBodyState3DExtension._get_contact_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2254,6 +2716,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2265,6 +2730,9 @@
     "PhysicsDirectBodyState3DExtension._get_contact_local_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2278,6 +2746,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2289,6 +2760,9 @@
     "PhysicsDirectBodyState3DExtension._get_contact_local_velocity_at_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2302,6 +2776,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2313,6 +2790,9 @@
     "PhysicsDirectBodyState3DExtension._get_inverse_mass": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2326,6 +2806,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2337,6 +2820,9 @@
     "PhysicsDirectBodyState3DExtension._get_step": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2350,6 +2836,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2361,6 +2850,9 @@
     "PhysicsDirectBodyState3DExtension._get_total_gravity": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2374,6 +2866,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2385,6 +2880,9 @@
     "PhysicsDirectBodyState3DExtension._get_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2398,6 +2896,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2409,6 +2910,9 @@
     "PhysicsDirectBodyState3DExtension._integrate_forces": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2422,6 +2926,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2433,6 +2940,9 @@
     "PhysicsDirectBodyState3DExtension._set_angular_velocity": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2446,6 +2956,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2457,6 +2970,9 @@
     "PhysicsDirectBodyState3DExtension._set_collision_mask": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2470,6 +2986,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2481,6 +3000,9 @@
     "PhysicsDirectBodyState3DExtension._set_constant_torque": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2494,6 +3016,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2505,6 +3030,9 @@
     "PhysicsDirectBodyState3DExtension._set_sleep_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2518,6 +3046,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2529,6 +3060,9 @@
     "PhysicsServer2DExtension._area_add_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2542,6 +3076,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2553,6 +3090,9 @@
     "PhysicsServer2DExtension._area_attach_object_instance_id": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2566,6 +3106,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2577,6 +3120,9 @@
     "PhysicsServer2DExtension._area_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2590,6 +3136,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2601,6 +3150,9 @@
     "PhysicsServer2DExtension._area_get_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2614,6 +3166,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2625,6 +3180,9 @@
     "PhysicsServer2DExtension._area_get_object_instance_id": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2638,6 +3196,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2649,6 +3210,9 @@
     "PhysicsServer2DExtension._area_get_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2662,6 +3226,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2673,6 +3240,9 @@
     "PhysicsServer2DExtension._area_get_shape_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2686,6 +3256,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2697,6 +3270,9 @@
     "PhysicsServer2DExtension._area_get_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2710,6 +3286,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2721,6 +3300,9 @@
     "PhysicsServer2DExtension._area_set_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2734,6 +3316,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2745,6 +3330,9 @@
     "PhysicsServer2DExtension._area_set_monitorable": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2758,6 +3346,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2769,6 +3360,9 @@
     "PhysicsServer2DExtension._area_set_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2782,6 +3376,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2793,6 +3390,9 @@
     "PhysicsServer2DExtension._area_set_shape_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2806,6 +3406,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2817,6 +3420,9 @@
     "PhysicsServer2DExtension._area_set_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2830,6 +3436,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2841,6 +3450,9 @@
     "PhysicsServer2DExtension._body_add_constant_central_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2854,6 +3466,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2865,6 +3480,9 @@
     "PhysicsServer2DExtension._body_add_constant_torque": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2878,6 +3496,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2889,6 +3510,9 @@
     "PhysicsServer2DExtension._body_apply_central_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2902,6 +3526,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2913,6 +3540,9 @@
     "PhysicsServer2DExtension._body_apply_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2926,6 +3556,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2937,6 +3570,9 @@
     "PhysicsServer2DExtension._body_apply_torque": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2950,6 +3586,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2961,6 +3600,9 @@
     "PhysicsServer2DExtension._body_attach_canvas_instance_id": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2974,6 +3616,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -2985,6 +3630,9 @@
     "PhysicsServer2DExtension._body_clear_shapes": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -2998,6 +3646,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3009,6 +3660,9 @@
     "PhysicsServer2DExtension._body_get_canvas_instance_id": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3022,6 +3676,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3033,6 +3690,9 @@
     "PhysicsServer2DExtension._body_get_collision_mask": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3046,6 +3706,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3057,6 +3720,9 @@
     "PhysicsServer2DExtension._body_get_constant_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3070,6 +3736,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3081,6 +3750,9 @@
     "PhysicsServer2DExtension._body_get_continuous_collision_detection_mode": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3094,6 +3766,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3105,6 +3780,9 @@
     "PhysicsServer2DExtension._body_get_mode": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3118,6 +3796,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3129,6 +3810,9 @@
     "PhysicsServer2DExtension._body_get_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3142,6 +3826,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3153,6 +3840,9 @@
     "PhysicsServer2DExtension._body_get_shape_count": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3166,6 +3856,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3177,6 +3870,9 @@
     "PhysicsServer2DExtension._body_get_space": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3190,6 +3886,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3201,6 +3900,9 @@
     "PhysicsServer2DExtension._body_is_omitting_force_integration": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3214,6 +3916,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3225,6 +3930,9 @@
     "PhysicsServer2DExtension._body_remove_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3238,6 +3946,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3249,6 +3960,9 @@
     "PhysicsServer2DExtension._body_set_axis_velocity": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3262,6 +3976,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3273,6 +3990,9 @@
     "PhysicsServer2DExtension._body_set_collision_mask": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3286,6 +4006,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3297,6 +4020,9 @@
     "PhysicsServer2DExtension._body_set_constant_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3310,6 +4036,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3321,6 +4050,9 @@
     "PhysicsServer2DExtension._body_set_continuous_collision_detection_mode": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3334,6 +4066,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3345,6 +4080,9 @@
     "PhysicsServer2DExtension._body_set_mode": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3358,6 +4096,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3369,6 +4110,9 @@
     "PhysicsServer2DExtension._body_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3382,6 +4126,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3393,6 +4140,9 @@
     "PhysicsServer2DExtension._body_set_shape_as_one_way_collision": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3406,6 +4156,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3417,6 +4170,9 @@
     "PhysicsServer2DExtension._body_set_shape_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3430,6 +4186,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3441,6 +4200,9 @@
     "PhysicsServer2DExtension._body_set_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3454,6 +4216,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3465,6 +4230,9 @@
     "PhysicsServer2DExtension._circle_shape_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3478,6 +4246,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3489,6 +4260,9 @@
     "PhysicsServer2DExtension._convex_polygon_shape_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3502,6 +4276,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3513,6 +4290,9 @@
     "PhysicsServer2DExtension._damped_spring_joint_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3526,6 +4306,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3537,6 +4320,9 @@
     "PhysicsServer2DExtension._get_process_info": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3550,6 +4336,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3561,6 +4350,9 @@
     "PhysicsServer2DExtension._joint_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3574,6 +4366,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3585,6 +4380,9 @@
     "PhysicsServer2DExtension._joint_get_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3598,6 +4396,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3609,6 +4410,9 @@
     "PhysicsServer2DExtension._joint_is_disabled_collisions_between_bodies": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3622,6 +4426,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3633,6 +4440,9 @@
     "PhysicsServer2DExtension._joint_make_groove": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3646,6 +4456,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3657,6 +4470,9 @@
     "PhysicsServer2DExtension._joint_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3670,6 +4486,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3681,6 +4500,9 @@
     "PhysicsServer2DExtension._pin_joint_get_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3694,6 +4516,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3705,6 +4530,9 @@
     "PhysicsServer2DExtension._pin_joint_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3718,6 +4546,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3729,6 +4560,9 @@
     "PhysicsServer2DExtension._segment_shape_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3742,6 +4576,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3753,6 +4590,9 @@
     "PhysicsServer2DExtension._set_active": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3766,6 +4606,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3777,6 +4620,9 @@
     "PhysicsServer2DExtension._shape_get_type": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3790,6 +4636,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3801,6 +4650,9 @@
     "PhysicsServer2DExtension._space_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3814,6 +4666,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3825,6 +4680,9 @@
     "PhysicsServer2DExtension._space_is_active": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3838,6 +4696,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3849,6 +4710,9 @@
     "PhysicsServer2DExtension._space_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3862,6 +4726,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3873,6 +4740,9 @@
     "PhysicsServer3DExtension._area_add_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3886,6 +4756,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3897,6 +4770,9 @@
     "PhysicsServer3DExtension._area_clear_shapes": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3910,6 +4786,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3921,6 +4800,9 @@
     "PhysicsServer3DExtension._area_get_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3934,6 +4816,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3945,6 +4830,9 @@
     "PhysicsServer3DExtension._area_get_object_instance_id": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3958,6 +4846,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3969,6 +4860,9 @@
     "PhysicsServer3DExtension._area_get_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -3982,6 +4876,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -3993,6 +4890,9 @@
     "PhysicsServer3DExtension._area_get_shape_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4006,6 +4906,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4017,6 +4920,9 @@
     "PhysicsServer3DExtension._area_get_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4030,6 +4936,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4041,6 +4950,9 @@
     "PhysicsServer3DExtension._area_set_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4054,6 +4966,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4065,6 +4980,9 @@
     "PhysicsServer3DExtension._area_set_monitorable": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4078,6 +4996,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4089,6 +5010,9 @@
     "PhysicsServer3DExtension._area_set_ray_pickable": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4102,6 +5026,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4113,6 +5040,9 @@
     "PhysicsServer3DExtension._area_set_shape_disabled": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4126,6 +5056,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4137,6 +5070,9 @@
     "PhysicsServer3DExtension._area_set_space": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4150,6 +5086,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4161,6 +5100,9 @@
     "PhysicsServer3DExtension._body_add_collision_exception": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4174,6 +5116,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4185,6 +5130,9 @@
     "PhysicsServer3DExtension._body_add_constant_force": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4198,6 +5146,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4209,6 +5160,9 @@
     "PhysicsServer3DExtension._body_add_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4222,6 +5176,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4233,6 +5190,9 @@
     "PhysicsServer3DExtension._body_apply_central_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4246,6 +5206,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4257,6 +5220,9 @@
     "PhysicsServer3DExtension._body_apply_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4270,6 +5236,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4281,6 +5250,9 @@
     "PhysicsServer3DExtension._body_apply_torque_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4294,6 +5266,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4305,6 +5280,9 @@
     "PhysicsServer3DExtension._body_clear_shapes": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4318,6 +5296,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4329,6 +5310,9 @@
     "PhysicsServer3DExtension._body_get_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4342,6 +5326,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4353,6 +5340,9 @@
     "PhysicsServer3DExtension._body_get_collision_priority": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4366,6 +5356,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4377,6 +5370,9 @@
     "PhysicsServer3DExtension._body_get_constant_torque": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4390,6 +5386,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4401,6 +5400,9 @@
     "PhysicsServer3DExtension._body_get_mode": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4414,6 +5416,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4425,6 +5430,9 @@
     "PhysicsServer3DExtension._body_get_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4438,6 +5446,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4449,6 +5460,9 @@
     "PhysicsServer3DExtension._body_get_shape_count": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4462,6 +5476,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4473,6 +5490,9 @@
     "PhysicsServer3DExtension._body_get_space": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4486,6 +5506,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4497,6 +5520,9 @@
     "PhysicsServer3DExtension._body_is_axis_locked": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4510,6 +5536,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4521,6 +5550,9 @@
     "PhysicsServer3DExtension._body_is_omitting_force_integration": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4534,6 +5566,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4545,6 +5580,9 @@
     "PhysicsServer3DExtension._body_remove_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4558,6 +5596,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4569,6 +5610,9 @@
     "PhysicsServer3DExtension._body_set_axis_lock": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4582,6 +5626,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4593,6 +5640,9 @@
     "PhysicsServer3DExtension._body_set_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4606,6 +5656,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4617,6 +5670,9 @@
     "PhysicsServer3DExtension._body_set_collision_priority": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4630,6 +5686,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4641,6 +5700,9 @@
     "PhysicsServer3DExtension._body_set_constant_torque": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4654,6 +5716,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4665,6 +5730,9 @@
     "PhysicsServer3DExtension._body_set_max_contacts_reported": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4678,6 +5746,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4689,6 +5760,9 @@
     "PhysicsServer3DExtension._body_set_omit_force_integration": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4702,6 +5776,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4713,6 +5790,9 @@
     "PhysicsServer3DExtension._body_set_ray_pickable": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4726,6 +5806,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4737,6 +5820,9 @@
     "PhysicsServer3DExtension._body_set_shape_disabled": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4750,6 +5836,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4761,6 +5850,9 @@
     "PhysicsServer3DExtension._body_set_space": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4774,6 +5866,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4785,6 +5880,9 @@
     "PhysicsServer3DExtension._box_shape_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4798,6 +5896,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4809,6 +5910,9 @@
     "PhysicsServer3DExtension._concave_polygon_shape_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4822,6 +5926,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4833,6 +5940,9 @@
     "PhysicsServer3DExtension._cone_twist_joint_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4846,6 +5956,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4857,6 +5970,9 @@
     "PhysicsServer3DExtension._custom_shape_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4870,6 +5986,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4881,6 +6000,9 @@
     "PhysicsServer3DExtension._free_rid": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4894,6 +6016,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4905,6 +6030,9 @@
     "PhysicsServer3DExtension._heightmap_shape_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4918,6 +6046,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4929,6 +6060,9 @@
     "PhysicsServer3DExtension._hinge_joint_get_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4942,6 +6076,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4953,6 +6090,9 @@
     "PhysicsServer3DExtension._hinge_joint_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4966,6 +6106,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -4977,6 +6120,9 @@
     "PhysicsServer3DExtension._joint_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -4990,6 +6136,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5001,6 +6150,9 @@
     "PhysicsServer3DExtension._joint_get_solver_priority": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5014,6 +6166,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5025,6 +6180,9 @@
     "PhysicsServer3DExtension._joint_is_disabled_collisions_between_bodies": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5038,6 +6196,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5049,6 +6210,9 @@
     "PhysicsServer3DExtension._joint_make_generic_6dof": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5062,6 +6226,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5073,6 +6240,9 @@
     "PhysicsServer3DExtension._joint_make_pin": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5086,6 +6256,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5097,6 +6270,9 @@
     "PhysicsServer3DExtension._joint_set_solver_priority": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5110,6 +6286,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5121,6 +6300,9 @@
     "PhysicsServer3DExtension._pin_joint_get_local_b": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5134,6 +6316,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5145,6 +6330,9 @@
     "PhysicsServer3DExtension._pin_joint_set_local_a": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5158,6 +6346,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5169,6 +6360,9 @@
     "PhysicsServer3DExtension._pin_joint_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5182,6 +6376,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5193,6 +6390,9 @@
     "PhysicsServer3DExtension._set_active": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5206,6 +6406,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5217,6 +6420,9 @@
     "PhysicsServer3DExtension._shape_get_margin": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5230,6 +6436,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5241,6 +6450,9 @@
     "PhysicsServer3DExtension._shape_set_data": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5254,6 +6466,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5265,6 +6480,9 @@
     "PhysicsServer3DExtension._slider_joint_get_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5278,6 +6496,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5289,6 +6510,9 @@
     "PhysicsServer3DExtension._soft_body_add_collision_exception": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5302,6 +6526,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5313,6 +6540,9 @@
     "PhysicsServer3DExtension._soft_body_apply_central_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5326,6 +6556,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5337,6 +6570,9 @@
     "PhysicsServer3DExtension._soft_body_apply_point_impulse": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5350,6 +6586,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5361,6 +6600,9 @@
     "PhysicsServer3DExtension._soft_body_get_collision_layer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5374,6 +6616,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5385,6 +6630,9 @@
     "PhysicsServer3DExtension._soft_body_get_damping_coefficient": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5398,6 +6646,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5409,6 +6660,9 @@
     "PhysicsServer3DExtension._soft_body_get_linear_stiffness": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5422,6 +6676,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5433,6 +6690,9 @@
     "PhysicsServer3DExtension._soft_body_get_pressure_coefficient": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5446,6 +6706,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5457,6 +6720,9 @@
     "PhysicsServer3DExtension._soft_body_get_simulation_precision": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5470,6 +6736,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5481,6 +6750,9 @@
     "PhysicsServer3DExtension._soft_body_get_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5494,6 +6766,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5505,6 +6780,9 @@
     "PhysicsServer3DExtension._soft_body_is_point_pinned": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5518,6 +6796,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5529,6 +6810,9 @@
     "PhysicsServer3DExtension._soft_body_pin_point": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5542,6 +6826,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5553,6 +6840,9 @@
     "PhysicsServer3DExtension._soft_body_remove_collision_exception": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5566,6 +6856,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5577,6 +6870,9 @@
     "PhysicsServer3DExtension._soft_body_set_collision_mask": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5590,6 +6886,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5601,6 +6900,9 @@
     "PhysicsServer3DExtension._soft_body_set_drag_coefficient": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5614,6 +6916,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5625,6 +6930,9 @@
     "PhysicsServer3DExtension._soft_body_set_mesh": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5638,6 +6946,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5649,6 +6960,9 @@
     "PhysicsServer3DExtension._soft_body_set_ray_pickable": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5662,6 +6976,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5673,6 +6990,9 @@
     "PhysicsServer3DExtension._soft_body_set_simulation_precision": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5686,6 +7006,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5697,6 +7020,9 @@
     "PhysicsServer3DExtension._soft_body_set_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5710,6 +7036,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5721,6 +7050,9 @@
     "PhysicsServer3DExtension._soft_body_set_transform": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5734,6 +7066,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5745,6 +7080,9 @@
     "PhysicsServer3DExtension._space_get_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5758,6 +7096,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5769,6 +7110,9 @@
     "PhysicsServer3DExtension._space_set_active": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5782,6 +7126,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5793,6 +7140,9 @@
     "PhysicsServer3DExtension._sphere_shape_create": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5806,6 +7156,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5817,6 +7170,9 @@
     "StreamPeerExtension._get_available_bytes": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5830,6 +7186,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5841,6 +7200,9 @@
     "TextServerExtension._create_font": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5854,6 +7216,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5865,6 +7230,9 @@
     "TextServerExtension._font_clear_glyphs": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5878,6 +7246,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5889,6 +7260,9 @@
     "TextServerExtension._font_clear_textures": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5902,6 +7276,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5913,6 +7290,9 @@
     "TextServerExtension._font_draw_glyph_outline": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5926,6 +7306,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5937,6 +7320,9 @@
     "TextServerExtension._font_get_char_from_glyph_index": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5950,6 +7336,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5961,6 +7350,9 @@
     "TextServerExtension._font_get_fixed_size": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5974,6 +7366,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -5985,6 +7380,9 @@
     "TextServerExtension._font_get_glyph_advance": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -5998,6 +7396,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6009,6 +7410,9 @@
     "TextServerExtension._font_get_glyph_list": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6022,6 +7426,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6033,6 +7440,9 @@
     "TextServerExtension._font_get_glyph_size": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6046,6 +7456,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6057,6 +7470,9 @@
     "TextServerExtension._font_get_glyph_texture_rid": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6070,6 +7486,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6081,6 +7500,9 @@
     "TextServerExtension._font_get_glyph_uv_rect": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6094,6 +7516,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6105,6 +7530,9 @@
     "TextServerExtension._font_get_supported_chars": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6118,6 +7546,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6129,6 +7560,9 @@
     "TextServerExtension._font_get_texture_count": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6142,6 +7576,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6153,6 +7590,9 @@
     "TextServerExtension._font_get_underline_thickness": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6166,6 +7606,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6177,6 +7620,9 @@
     "TextServerExtension._font_remove_glyph": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6190,6 +7636,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6201,6 +7650,9 @@
     "TextServerExtension._font_remove_texture": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6214,6 +7666,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6225,6 +7680,9 @@
     "TextServerExtension._font_set_descent": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6238,6 +7696,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6249,6 +7710,9 @@
     "TextServerExtension._font_set_fixed_size_scale_mode": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6262,6 +7726,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6273,6 +7740,9 @@
     "TextServerExtension._font_set_glyph_offset": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6286,6 +7756,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6297,6 +7770,9 @@
     "TextServerExtension._font_set_glyph_texture_idx": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6310,6 +7786,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6321,6 +7800,9 @@
     "TextServerExtension._font_set_scale": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6334,6 +7816,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6345,6 +7830,9 @@
     "TextServerExtension._font_set_underline_thickness": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6358,6 +7846,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6369,6 +7860,9 @@
     "TextServerExtension._get_features": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6382,6 +7876,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6393,6 +7890,9 @@
     "TextServerExtension._has": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6406,6 +7906,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6417,6 +7920,9 @@
     "TextServerExtension._shaped_get_span_count": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6430,6 +7936,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6441,6 +7950,9 @@
     "TextServerExtension._shaped_get_span_meta": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6454,6 +7966,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6465,6 +7980,9 @@
     "TextServerExtension._shaped_get_span_text": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6478,6 +7996,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6489,6 +8010,9 @@
     "TextServerExtension._shaped_text_add_object": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6502,6 +8026,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6513,6 +8040,9 @@
     "TextServerExtension._shaped_text_duplicate": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6526,6 +8056,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6537,6 +8070,9 @@
     "TextServerExtension._shaped_text_get_descent": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6550,6 +8086,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6561,6 +8100,9 @@
     "TextServerExtension._shaped_text_get_ellipsis_pos": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6574,6 +8116,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6585,6 +8130,9 @@
     "TextServerExtension._shaped_text_get_object_glyph": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6598,6 +8146,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6609,6 +8160,9 @@
     "TextServerExtension._shaped_text_get_object_rect": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6622,6 +8176,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6633,6 +8190,9 @@
     "TextServerExtension._shaped_text_get_parent": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6646,6 +8206,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6657,6 +8220,9 @@
     "TextServerExtension._shaped_text_get_size": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6670,6 +8236,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6681,6 +8250,9 @@
     "TextServerExtension._shaped_text_get_underline_position": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6694,6 +8266,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6705,6 +8280,9 @@
     "TextServerExtension._shaped_text_get_width": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6718,6 +8296,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6729,6 +8310,9 @@
     "TextServerExtension._shaped_text_is_ready": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6742,6 +8326,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6753,6 +8340,9 @@
     "TextServerExtension._shaped_text_shape": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6766,6 +8356,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6777,6 +8370,9 @@
     "Texture2D._get_height": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6790,6 +8386,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6801,6 +8400,9 @@
     "Texture3D._get_depth": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6814,6 +8416,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6825,6 +8430,9 @@
     "Texture3D._get_height": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6838,6 +8446,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6849,6 +8460,9 @@
     "Texture3D._has_mipmaps": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6862,6 +8476,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6873,6 +8490,9 @@
     "TextureLayered._get_height": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6886,6 +8506,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6897,6 +8520,9 @@
     "TextureLayered._get_width": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -6910,6 +8536,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -6921,6 +8550,9 @@
     "feature.typed-authoring": {
       "probes": {
         "linux-x86_64": [
+          "authoring"
+        ],
+        "windows-x86_64": [
           "authoring"
         ]
       },
@@ -6944,6 +8576,9 @@
       "probes": {
         "linux-x86_64": [
           "persistence"
+        ],
+        "windows-x86_64": [
+          "persistence"
         ]
       },
       "delivery": "workflow",
@@ -6957,6 +8592,9 @@
       "probes": {
         "linux-x86_64": [
           "persistence-editor-x11"
+        ],
+        "windows-x86_64": [
+          "persistence-editor-x11"
         ]
       },
       "delivery": "workflow",
@@ -6968,6 +8606,9 @@
     "feature.uid-resource-moves": {
       "probes": {
         "linux-x86_64": [
+          "persistence-editor-x11"
+        ],
+        "windows-x86_64": [
           "persistence-editor-x11"
         ]
       },
@@ -6983,6 +8624,9 @@
       "probes": {
         "linux-x86_64": [
           "persistence-editor-x11"
+        ],
+        "windows-x86_64": [
+          "persistence-editor-x11"
         ]
       },
       "delivery": "workflow",
@@ -6996,6 +8640,9 @@
     "feature.signal-futures": {
       "probes": {
         "linux-x86_64": [
+          "native-x11"
+        ],
+        "windows-x86_64": [
           "native-x11"
         ]
       },
@@ -7013,6 +8660,9 @@
       "probes": {
         "linux-x86_64": [
           "iteration"
+        ],
+        "windows-x86_64": [
+          "native-dap"
         ]
       },
       "delivery": "workflow",
@@ -7025,11 +8675,32 @@
         "panic-source",
         "owned-shutdown",
         "native-dock"
-      ]
+      ],
+      "profile_checks": {
+        "windows-x86_64": [
+          "adapter-breakpoint",
+          "pure-crate-breakpoint",
+          "stepping",
+          "locals",
+          "struct-field",
+          "stack",
+          "modules",
+          "thread-selection",
+          "protocol-output-isolation",
+          "read-only",
+          "stale-handles",
+          "owned-shutdown",
+          "new-process",
+          "native-dock"
+        ]
+      }
     },
     "MovieWriter._handles_file": {
       "probes": {
         "linux-x86_64": [
+          "native-movie"
+        ],
+        "windows-x86_64": [
           "native-movie"
         ]
       },
@@ -7042,6 +8713,9 @@
       "probes": {
         "linux-x86_64": [
           "native-movie"
+        ],
+        "windows-x86_64": [
+          "native-movie"
         ]
       },
       "delivery": "engine",
@@ -7053,6 +8727,9 @@
       "probes": {
         "linux-x86_64": [
           "native-movie"
+        ],
+        "windows-x86_64": [
+          "native-movie"
         ]
       },
       "delivery": "engine",
@@ -7063,6 +8740,9 @@
     "feature.async-editor-actions": {
       "probes": {
         "linux-x86_64": [
+          "editor-actions-x11"
+        ],
+        "windows-x86_64": [
           "editor-actions-x11"
         ]
       },
@@ -7078,6 +8758,10 @@
     "feature.safe-workspace-edits": {
       "probes": {
         "linux-x86_64": [
+          "editor-actions-x11",
+          "resource-edits-headless"
+        ],
+        "windows-x86_64": [
           "editor-actions-x11",
           "resource-edits-headless"
         ]
@@ -7118,6 +8802,9 @@
       "probes": {
         "linux-x86_64": [
           "authoring"
+        ],
+        "windows-x86_64": [
+          "authoring"
         ]
       },
       "delivery": "engine",
@@ -7128,6 +8815,9 @@
     "Mesh._get_aabb": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7141,6 +8831,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7152,6 +8845,9 @@
     "MultiplayerPeerExtension._disconnect_peer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7165,6 +8861,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7176,6 +8875,9 @@
     "MultiplayerPeerExtension._get_connection_status": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7189,6 +8891,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7200,6 +8905,9 @@
     "MultiplayerPeerExtension._get_packet_mode": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7213,6 +8921,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7224,6 +8935,9 @@
     "MultiplayerPeerExtension._get_transfer_channel": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7237,6 +8951,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7248,6 +8965,9 @@
     "MultiplayerPeerExtension._get_unique_id": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7261,6 +8981,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7272,6 +8995,9 @@
     "MultiplayerPeerExtension._set_target_peer": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7285,6 +9011,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7296,6 +9025,9 @@
     "MultiplayerPeerExtension._set_transfer_mode": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7309,6 +9041,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7320,6 +9055,9 @@
     "PhysicsDirectBodyState3DExtension._get_principal_inertia_axes": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7333,6 +9071,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7344,6 +9085,9 @@
     "PhysicsServer2DExtension._area_set_monitor_callback": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7357,6 +9101,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7368,6 +9115,9 @@
     "PhysicsServer2DExtension._body_set_state_sync_callback": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7381,6 +9131,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7392,6 +9145,9 @@
     "PhysicsServer3DExtension._area_set_monitor_callback": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7405,6 +9161,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7416,6 +9175,9 @@
     "PhysicsServer3DExtension._body_set_state_sync_callback": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7429,6 +9191,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7440,6 +9205,9 @@
     "PhysicsServer3DExtension._generic_6dof_joint_get_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7453,6 +9221,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7464,6 +9235,9 @@
     "PhysicsServer3DExtension._generic_6dof_joint_set_param": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7477,6 +9251,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7488,6 +9265,9 @@
     "PhysicsServer3DRenderingServerHandler._set_aabb": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7501,6 +9281,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7512,6 +9295,9 @@
     "PhysicsServer3DRenderingServerHandler._set_vertex": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7525,6 +9311,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7536,6 +9325,9 @@
     "TextServerExtension._shaped_set_span_update_font": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7549,6 +9341,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7560,6 +9355,9 @@
     "WebRTCDataChannelExtension._close": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7573,6 +9371,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7584,6 +9385,9 @@
     "WebRTCDataChannelExtension._get_buffered_amount": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7597,6 +9401,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7608,6 +9415,9 @@
     "WebRTCDataChannelExtension._get_label": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7621,6 +9431,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7632,6 +9445,9 @@
     "WebRTCDataChannelExtension._get_max_retransmits": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7645,6 +9461,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7656,6 +9475,9 @@
     "WebRTCDataChannelExtension._get_ready_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7669,6 +9491,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7680,6 +9505,9 @@
     "WebRTCDataChannelExtension._is_negotiated": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7693,6 +9521,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7704,6 +9535,9 @@
     "WebRTCDataChannelExtension._poll": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7717,6 +9551,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7728,6 +9565,9 @@
     "WebRTCDataChannelExtension._was_string_packet": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7741,6 +9581,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7752,6 +9595,9 @@
     "WebRTCPeerConnectionExtension._close": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7765,6 +9611,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7776,6 +9625,9 @@
     "WebRTCPeerConnectionExtension._get_connection_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7789,6 +9641,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7800,6 +9655,9 @@
     "WebRTCPeerConnectionExtension._get_signaling_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7813,6 +9671,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7824,6 +9685,9 @@
     "WebRTCPeerConnectionExtension._poll": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7837,6 +9701,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7848,6 +9715,9 @@
     "WebRTCPeerConnectionExtension._set_remote_description": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7861,6 +9731,9 @@
       "probes": {
         "linux-x86_64": [
           "authoring"
+        ],
+        "windows-x86_64": [
+          "authoring"
         ]
       },
       "delivery": "engine",
@@ -7872,6 +9745,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-catalogs"
+        ],
+        "windows-x86_64": [
+          "native-language-catalogs"
         ]
       },
       "delivery": "engine",
@@ -7882,6 +9758,9 @@
     "Mesh._surface_get_blend_shape_arrays": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7895,6 +9774,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7906,6 +9788,9 @@
     "Mesh._surface_get_material": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7919,6 +9804,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7930,6 +9818,9 @@
     "PhysicsDirectBodyState2DExtension._get_space_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7943,6 +9834,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7954,6 +9848,9 @@
     "PhysicsDirectBodyState3DExtension._get_space_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7967,6 +9864,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -7978,6 +9878,9 @@
     "PhysicsServer2DExtension._body_get_direct_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -7991,6 +9894,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -8002,6 +9908,9 @@
     "PhysicsServer3DExtension._body_get_direct_state": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -8015,6 +9924,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -8026,6 +9938,9 @@
     "TextServerExtension._font_set_texture_image": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -8039,6 +9954,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -8050,6 +9968,9 @@
     "Texture3D._get_data": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -8063,6 +9984,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -8074,6 +9998,9 @@
     "TextureLayered._get_layer_data": {
       "probes": {
         "linux-x86_64": [
+          "native-forwarding"
+        ],
+        "windows-x86_64": [
           "native-forwarding"
         ]
       },
@@ -8087,6 +10014,9 @@
       "probes": {
         "linux-x86_64": [
           "native-forwarding"
+        ],
+        "windows-x86_64": [
+          "native-forwarding"
         ]
       },
       "delivery": "engine",
@@ -8099,6 +10029,9 @@
       "probes": {
         "linux-x86_64": [
           "debug-instance"
+        ],
+        "windows-x86_64": [
+          "debug-instance"
         ]
       },
       "delivery": "engine",
@@ -8109,6 +10042,9 @@
     "ScriptLanguageExtension._debug_get_stack_level_line": {
       "probes": {
         "linux-x86_64": [
+          "debug-instance"
+        ],
+        "windows-x86_64": [
           "debug-instance"
         ]
       },
@@ -8121,6 +10057,9 @@
       "probes": {
         "linux-x86_64": [
           "debug-instance"
+        ],
+        "windows-x86_64": [
+          "debug-instance"
         ]
       },
       "delivery": "engine",
@@ -8131,6 +10070,9 @@
     "ScriptLanguageExtension._debug_get_stack_level_source": {
       "probes": {
         "linux-x86_64": [
+          "debug-instance"
+        ],
+        "windows-x86_64": [
           "debug-instance"
         ]
       },
@@ -8143,6 +10085,9 @@
       "probes": {
         "linux-x86_64": [
           "debug-instance"
+        ],
+        "windows-x86_64": [
+          "debug-instance"
         ]
       },
       "delivery": "engine",
@@ -8153,6 +10098,9 @@
     "ScriptLanguageExtension._debug_get_stack_level_members": {
       "probes": {
         "linux-x86_64": [
+          "debug-instance"
+        ],
+        "windows-x86_64": [
           "debug-instance"
         ]
       },
@@ -8165,6 +10113,9 @@
       "probes": {
         "linux-x86_64": [
           "debug-instance"
+        ],
+        "windows-x86_64": [
+          "debug-instance"
         ]
       },
       "delivery": "engine",
@@ -8175,6 +10126,9 @@
     "EditorImportPlugin._get_importer_name": {
       "probes": {
         "linux-x86_64": [
+          "native-import"
+        ],
+        "windows-x86_64": [
           "native-import"
         ]
       },
@@ -8188,6 +10142,9 @@
       "probes": {
         "linux-x86_64": [
           "native-import"
+        ],
+        "windows-x86_64": [
+          "native-import"
         ]
       },
       "delivery": "engine",
@@ -8199,6 +10156,9 @@
     "EditorImportPlugin._get_preset_name": {
       "probes": {
         "linux-x86_64": [
+          "native-import"
+        ],
+        "windows-x86_64": [
           "native-import"
         ]
       },
@@ -8212,6 +10172,9 @@
       "probes": {
         "linux-x86_64": [
           "native-import"
+        ],
+        "windows-x86_64": [
+          "native-import"
         ]
       },
       "delivery": "engine",
@@ -8223,6 +10186,9 @@
     "EditorImportPlugin._get_import_options": {
       "probes": {
         "linux-x86_64": [
+          "native-import"
+        ],
+        "windows-x86_64": [
           "native-import"
         ]
       },
@@ -8236,6 +10202,9 @@
       "probes": {
         "linux-x86_64": [
           "native-import"
+        ],
+        "windows-x86_64": [
+          "native-import"
         ]
       },
       "delivery": "engine",
@@ -8247,6 +10216,9 @@
     "EditorImportPlugin._get_resource_type": {
       "probes": {
         "linux-x86_64": [
+          "native-import"
+        ],
+        "windows-x86_64": [
           "native-import"
         ]
       },
@@ -8260,6 +10232,9 @@
       "probes": {
         "linux-x86_64": [
           "native-import"
+        ],
+        "windows-x86_64": [
+          "native-import"
         ]
       },
       "delivery": "engine",
@@ -8272,6 +10247,9 @@
       "probes": {
         "linux-x86_64": [
           "native-media"
+        ],
+        "windows-x86_64": [
+          "native-media"
         ]
       },
       "delivery": "engine",
@@ -8282,6 +10260,9 @@
     "VideoStreamPlayback._update": {
       "probes": {
         "linux-x86_64": [
+          "native-media"
+        ],
+        "windows-x86_64": [
           "native-media"
         ]
       },
@@ -8294,6 +10275,9 @@
       "probes": {
         "linux-x86_64": [
           "native-media"
+        ],
+        "windows-x86_64": [
+          "native-media"
         ]
       },
       "delivery": "engine",
@@ -8304,6 +10288,9 @@
     "MovieWriter._get_audio_mix_rate": {
       "probes": {
         "linux-x86_64": [
+          "native-movie"
+        ],
+        "windows-x86_64": [
           "native-movie"
         ]
       },
@@ -8316,6 +10303,9 @@
       "probes": {
         "linux-x86_64": [
           "native-movie"
+        ],
+        "windows-x86_64": [
+          "native-movie"
         ]
       },
       "delivery": "engine",
@@ -8326,6 +10316,9 @@
     "EditorExportPlugin._get_name": {
       "probes": {
         "linux-x86_64": [
+          "native-export-customization"
+        ],
+        "windows-x86_64": [
           "native-export-customization"
         ]
       },
@@ -8338,6 +10331,9 @@
       "probes": {
         "linux-x86_64": [
           "native-export-customization"
+        ],
+        "windows-x86_64": [
+          "native-export-customization"
         ]
       },
       "delivery": "engine",
@@ -8348,6 +10344,9 @@
     "EditorExportPlugin._customize_scene": {
       "probes": {
         "linux-x86_64": [
+          "native-export-customization"
+        ],
+        "windows-x86_64": [
           "native-export-customization"
         ]
       },
@@ -8360,6 +10359,9 @@
       "probes": {
         "linux-x86_64": [
           "native-export-customization"
+        ],
+        "windows-x86_64": [
+          "native-export-customization"
         ]
       },
       "delivery": "engine",
@@ -8370,6 +10372,9 @@
     "ScriptExtension._inherits_script": {
       "probes": {
         "linux-x86_64": [
+          "native-script-protocol"
+        ],
+        "windows-x86_64": [
           "native-script-protocol"
         ]
       },
@@ -8382,6 +10387,9 @@
       "probes": {
         "linux-x86_64": [
           "native-script-protocol"
+        ],
+        "windows-x86_64": [
+          "native-script-protocol"
         ]
       },
       "delivery": "engine",
@@ -8393,6 +10401,9 @@
       "probes": {
         "linux-x86_64": [
           "native-script-protocol"
+        ],
+        "windows-x86_64": [
+          "native-script-protocol"
         ]
       },
       "delivery": "engine",
@@ -8403,6 +10414,9 @@
     "feature.guarded-export-bundles": {
       "probes": {
         "linux-x86_64": [
+          "guarded-export-x11"
+        ],
+        "windows-x86_64": [
           "guarded-export-x11"
         ]
       },
@@ -8420,6 +10434,9 @@
       "probes": {
         "linux-x86_64": [
           "release-gate"
+        ],
+        "windows-x86_64": [
+          "release-gate"
         ]
       },
       "delivery": "workflow",
@@ -8435,6 +10452,9 @@
       "probes": {
         "linux-x86_64": [
           "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
+          "native-export-platform-contracts"
         ]
       },
       "delivery": "engine",
@@ -8445,6 +10465,9 @@
     "EditorExportPlatformExtension._get_os_name": {
       "probes": {
         "linux-x86_64": [
+          "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
           "native-export-platform-contracts"
         ]
       },
@@ -8457,6 +10480,9 @@
       "probes": {
         "linux-x86_64": [
           "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
+          "native-export-platform-contracts"
         ]
       },
       "delivery": "engine",
@@ -8467,6 +10493,9 @@
     "EditorExportPlatformExtension._get_platform_features": {
       "probes": {
         "linux-x86_64": [
+          "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
           "native-export-platform-contracts"
         ]
       },
@@ -8479,6 +10508,9 @@
       "probes": {
         "linux-x86_64": [
           "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
+          "native-export-platform-contracts"
         ]
       },
       "delivery": "engine",
@@ -8489,6 +10521,9 @@
     "EditorExportPlatformExtension._has_valid_export_configuration": {
       "probes": {
         "linux-x86_64": [
+          "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
           "native-export-platform-contracts"
         ]
       },
@@ -8501,6 +10536,9 @@
       "probes": {
         "linux-x86_64": [
           "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
+          "native-export-platform-contracts"
         ]
       },
       "delivery": "engine",
@@ -8511,6 +10549,9 @@
     "EditorExportPlatformExtension._get_binary_extensions": {
       "probes": {
         "linux-x86_64": [
+          "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
           "native-export-platform-contracts"
         ]
       },
@@ -8523,6 +10564,9 @@
       "probes": {
         "linux-x86_64": [
           "native-export-platform-contracts"
+        ],
+        "windows-x86_64": [
+          "native-export-platform-contracts"
         ]
       },
       "delivery": "engine",
@@ -8533,6 +10577,9 @@
     "AudioStreamPlaybackResampled._get_stream_sampling_rate": {
       "probes": {
         "linux-x86_64": [
+          "native-audio"
+        ],
+        "windows-x86_64": [
           "native-audio"
         ]
       },
@@ -8548,6 +10595,9 @@
       "probes": {
         "linux-x86_64": [
           "native-script-protocol"
+        ],
+        "windows-x86_64": [
+          "native-script-protocol"
         ]
       },
       "delivery": "engine",
@@ -8559,6 +10609,9 @@
       "probes": {
         "linux-x86_64": [
           "debug-instance"
+        ],
+        "windows-x86_64": [
+          "debug-instance"
         ]
       },
       "delivery": "engine",
@@ -8569,6 +10622,9 @@
     "ScriptLanguageExtension._get_type": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8582,6 +10638,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8593,6 +10652,9 @@
     "ScriptLanguageExtension._get_recognized_extensions": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8606,6 +10668,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8617,6 +10682,9 @@
     "ScriptLanguageExtension._get_built_in_templates": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8630,6 +10698,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8641,6 +10712,9 @@
     "ScriptLanguageExtension._make_template": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8654,6 +10728,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8665,6 +10742,9 @@
     "ScriptLanguageExtension._handles_global_class_type": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8678,6 +10758,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8689,6 +10772,9 @@
     "ScriptLanguageExtension._get_string_delimiters": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8702,6 +10788,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8713,6 +10802,9 @@
     "ScriptLanguageExtension._validate": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8726,6 +10818,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8737,6 +10832,9 @@
     "ScriptLanguageExtension._remove_named_global_constant": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8750,6 +10848,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8761,6 +10862,9 @@
     "ScriptExtension._get_member_line": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8774,6 +10878,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8785,6 +10892,9 @@
     "ScriptExtension._is_valid": {
       "probes": {
         "linux-x86_64": [
+          "native-language-editor"
+        ],
+        "windows-x86_64": [
           "native-language-editor"
         ]
       },
@@ -8798,6 +10908,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-editor"
+        ],
+        "windows-x86_64": [
+          "native-language-editor"
         ]
       },
       "delivery": "engine",
@@ -8808,6 +10921,9 @@
     "EditorVCSInterface._initialize": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -8821,6 +10937,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -8832,6 +10951,9 @@
     "EditorVCSInterface._get_previous_commits": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -8845,6 +10967,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -8856,6 +10981,9 @@
     "EditorVCSInterface._get_current_branch_name": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -8869,6 +10997,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -8880,6 +11011,9 @@
     "EditorVCSInterface._checkout_branch": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -8893,6 +11027,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -8904,6 +11041,9 @@
     "EditorVCSInterface._unstage_file": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -8917,6 +11057,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -8928,6 +11071,9 @@
     "EditorVCSInterface._get_diff": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -8941,6 +11087,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -8952,6 +11101,9 @@
     "EditorVCSInterface._set_credentials": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -8965,6 +11117,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -8976,6 +11131,9 @@
     "EditorVCSInterface._remove_branch": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -8989,6 +11147,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -9000,6 +11161,9 @@
     "EditorVCSInterface._remove_remote": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -9013,6 +11177,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -9024,6 +11191,9 @@
     "EditorVCSInterface._pull": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -9037,6 +11207,9 @@
       "probes": {
         "linux-x86_64": [
           "native-vcs"
+        ],
+        "windows-x86_64": [
+          "native-vcs"
         ]
       },
       "delivery": "engine",
@@ -9048,6 +11221,9 @@
     "EditorVCSInterface._shut_down": {
       "probes": {
         "linux-x86_64": [
+          "native-vcs"
+        ],
+        "windows-x86_64": [
           "native-vcs"
         ]
       },
@@ -9061,6 +11237,9 @@
       "probes": {
         "linux-x86_64": [
           "native-scene-editor"
+        ],
+        "windows-x86_64": [
+          "native-scene-editor"
         ]
       },
       "delivery": "engine",
@@ -9072,6 +11251,9 @@
     "EditorSceneFormatImporter._import_scene": {
       "probes": {
         "linux-x86_64": [
+          "native-scene-editor"
+        ],
+        "windows-x86_64": [
           "native-scene-editor"
         ]
       },
@@ -9085,6 +11267,9 @@
       "probes": {
         "linux-x86_64": [
           "native-scene-editor"
+        ],
+        "windows-x86_64": [
+          "native-scene-editor"
         ]
       },
       "delivery": "engine",
@@ -9096,6 +11281,9 @@
     "EditorResourcePreviewGenerator._generate": {
       "probes": {
         "linux-x86_64": [
+          "native-scene-editor"
+        ],
+        "windows-x86_64": [
           "native-scene-editor"
         ]
       },
@@ -9109,6 +11297,9 @@
       "probes": {
         "linux-x86_64": [
           "native-mesh-consumers"
+        ],
+        "windows-x86_64": [
+          "native-mesh-consumers"
         ]
       },
       "delivery": "engine",
@@ -9119,6 +11310,9 @@
     "Mesh._get_blend_shape_name": {
       "probes": {
         "linux-x86_64": [
+          "native-mesh-consumers"
+        ],
+        "windows-x86_64": [
           "native-mesh-consumers"
         ]
       },
@@ -9131,6 +11325,9 @@
       "probes": {
         "linux-x86_64": [
           "native-mesh-consumers"
+        ],
+        "windows-x86_64": [
+          "native-mesh-consumers"
         ]
       },
       "delivery": "engine",
@@ -9141,6 +11338,9 @@
     "Mesh._surface_get_format": {
       "probes": {
         "linux-x86_64": [
+          "native-mesh-consumers"
+        ],
+        "windows-x86_64": [
           "native-mesh-consumers"
         ]
       },
@@ -9153,6 +11353,9 @@
       "probes": {
         "linux-x86_64": [
           "native-mesh-consumers"
+        ],
+        "windows-x86_64": [
+          "native-mesh-consumers"
         ]
       },
       "delivery": "engine",
@@ -9163,6 +11366,9 @@
     "Mesh._surface_get_array_index_len": {
       "probes": {
         "linux-x86_64": [
+          "native-mesh-consumers"
+        ],
+        "windows-x86_64": [
           "native-mesh-consumers"
         ]
       },
@@ -9175,6 +11381,9 @@
       "probes": {
         "linux-x86_64": [
           "native-mesh-consumers"
+        ],
+        "windows-x86_64": [
+          "native-mesh-consumers"
         ]
       },
       "delivery": "engine",
@@ -9185,6 +11394,9 @@
     "ScriptLanguageExtension._profiling_start": {
       "probes": {
         "linux-x86_64": [
+          "native-language-runtime"
+        ],
+        "windows-x86_64": [
           "native-language-runtime"
         ]
       },
@@ -9198,6 +11410,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-runtime"
+        ],
+        "windows-x86_64": [
+          "native-language-runtime"
         ]
       },
       "delivery": "engine",
@@ -9209,6 +11424,9 @@
     "ScriptLanguageExtension._profiling_set_save_native_calls": {
       "probes": {
         "linux-x86_64": [
+          "native-language-runtime"
+        ],
+        "windows-x86_64": [
           "native-language-runtime"
         ]
       },
@@ -9222,6 +11440,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-runtime"
+        ],
+        "windows-x86_64": [
+          "native-language-runtime"
         ]
       },
       "delivery": "engine",
@@ -9233,6 +11454,9 @@
     "ScriptLanguageExtension._profiling_get_accumulated_data": {
       "probes": {
         "linux-x86_64": [
+          "native-language-runtime"
+        ],
+        "windows-x86_64": [
           "native-language-runtime"
         ]
       },
@@ -9246,6 +11470,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-runtime"
+        ],
+        "windows-x86_64": [
+          "native-language-runtime"
         ]
       },
       "delivery": "engine",
@@ -9257,6 +11484,9 @@
     "ScriptLanguageExtension._reload_all_scripts": {
       "probes": {
         "linux-x86_64": [
+          "native-language-runtime"
+        ],
+        "windows-x86_64": [
           "native-language-runtime"
         ]
       },
@@ -9270,6 +11500,9 @@
       "probes": {
         "linux-x86_64": [
           "native-language-runtime"
+        ],
+        "windows-x86_64": [
+          "native-language-runtime"
         ]
       },
       "delivery": "engine",
@@ -9281,6 +11514,9 @@
     "ScriptLanguageExtension._finish": {
       "probes": {
         "linux-x86_64": [
+          "native-language-runtime"
+        ],
+        "windows-x86_64": [
           "native-language-runtime"
         ]
       },
@@ -9294,6 +11530,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-consumers"
+        ],
+        "windows-x86_64": [
+          "native-physics-consumers"
         ]
       },
       "delivery": "engine",
@@ -9304,6 +11543,9 @@
     "PhysicsServer2DExtension._body_get_collision_exceptions": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-consumers"
+        ],
+        "windows-x86_64": [
           "native-physics-consumers"
         ]
       },
@@ -9316,6 +11558,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-consumers"
+        ],
+        "windows-x86_64": [
+          "native-physics-consumers"
         ]
       },
       "delivery": "engine",
@@ -9326,6 +11571,9 @@
     "PhysicsServer2DExtension._flush_queries": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-consumers"
+        ],
+        "windows-x86_64": [
           "native-physics-consumers"
         ]
       },
@@ -9338,6 +11586,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-consumers"
+        ],
+        "windows-x86_64": [
+          "native-physics-consumers"
         ]
       },
       "delivery": "engine",
@@ -9348,6 +11599,9 @@
     "PhysicsServer2DExtension._step": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-consumers"
+        ],
+        "windows-x86_64": [
           "native-physics-consumers"
         ]
       },
@@ -9360,6 +11614,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-consumers"
+        ],
+        "windows-x86_64": [
+          "native-physics-consumers"
         ]
       },
       "delivery": "engine",
@@ -9370,6 +11627,9 @@
     "PhysicsServer3DExtension._body_get_collision_exceptions": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-consumers"
+        ],
+        "windows-x86_64": [
           "native-physics-consumers"
         ]
       },
@@ -9382,6 +11642,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-consumers"
+        ],
+        "windows-x86_64": [
+          "native-physics-consumers"
         ]
       },
       "delivery": "engine",
@@ -9392,6 +11655,9 @@
     "PhysicsServer3DExtension._flush_queries": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-consumers"
+        ],
+        "windows-x86_64": [
           "native-physics-consumers"
         ]
       },
@@ -9404,6 +11670,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-consumers"
+        ],
+        "windows-x86_64": [
+          "native-physics-consumers"
         ]
       },
       "delivery": "engine",
@@ -9415,6 +11684,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-consumers"
+        ],
+        "windows-x86_64": [
+          "native-physics-consumers"
         ]
       },
       "delivery": "engine",
@@ -9425,6 +11697,9 @@
     "ScriptLanguageExtension._lookup_code": {
       "probes": {
         "linux-x86_64": [
+          "native-navigation"
+        ],
+        "windows-x86_64": [
           "native-navigation"
         ]
       },
@@ -9438,6 +11713,9 @@
       "probes": {
         "linux-x86_64": [
           "native-navigation"
+        ],
+        "windows-x86_64": [
+          "native-navigation"
         ]
       },
       "delivery": "engine",
@@ -9449,6 +11727,9 @@
     "ScriptLanguageExtension._get_reserved_words": {
       "probes": {
         "linux-x86_64": [
+          "native-navigation"
+        ],
+        "windows-x86_64": [
           "native-navigation"
         ]
       },
@@ -9462,6 +11743,9 @@
       "probes": {
         "linux-x86_64": [
           "native-navigation"
+        ],
+        "windows-x86_64": [
+          "native-navigation"
         ]
       },
       "delivery": "engine",
@@ -9473,6 +11757,9 @@
     "ScriptLanguageExtension._overrides_external_editor": {
       "probes": {
         "linux-x86_64": [
+          "native-navigation"
+        ],
+        "windows-x86_64": [
           "native-navigation"
         ]
       },
@@ -9486,6 +11773,9 @@
       "probes": {
         "linux-x86_64": [
           "native-navigation"
+        ],
+        "windows-x86_64": [
+          "native-navigation"
         ]
       },
       "delivery": "engine",
@@ -9497,6 +11787,9 @@
     "ScriptLanguageExtension._can_inherit_from_file": {
       "probes": {
         "linux-x86_64": [
+          "native-navigation"
+        ],
+        "windows-x86_64": [
           "native-navigation"
         ]
       },
@@ -9510,6 +11803,9 @@
       "probes": {
         "linux-x86_64": [
           "native-navigation"
+        ],
+        "windows-x86_64": [
+          "native-navigation"
         ]
       },
       "delivery": "engine",
@@ -9521,6 +11817,9 @@
     "ScriptLanguageExtension._reload_tool_script": {
       "probes": {
         "linux-x86_64": [
+          "native-navigation"
+        ],
+        "windows-x86_64": [
           "native-navigation"
         ]
       },
@@ -9534,6 +11833,9 @@
       "probes": {
         "linux-x86_64": [
           "native-navigation"
+        ],
+        "windows-x86_64": [
+          "native-navigation"
         ]
       },
       "delivery": "engine",
@@ -9545,6 +11847,9 @@
     "ScriptExtension._get_doc_class_name": {
       "probes": {
         "linux-x86_64": [
+          "native-navigation"
+        ],
+        "windows-x86_64": [
           "native-navigation"
         ]
       },
@@ -9558,6 +11863,9 @@
       "probes": {
         "linux-x86_64": [
           "native-navigation"
+        ],
+        "windows-x86_64": [
+          "native-navigation"
         ]
       },
       "delivery": "engine",
@@ -9570,6 +11878,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-manager"
+        ],
+        "windows-x86_64": [
+          "native-physics-manager"
         ]
       },
       "delivery": "engine",
@@ -9580,6 +11891,9 @@
     "PhysicsServer2DExtension._finish": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-manager"
+        ],
+        "windows-x86_64": [
           "native-physics-manager"
         ]
       },
@@ -9592,6 +11906,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-manager"
+        ],
+        "windows-x86_64": [
+          "native-physics-manager"
         ]
       },
       "delivery": "engine",
@@ -9602,6 +11919,9 @@
     "PhysicsServer3DExtension._finish": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-manager"
+        ],
+        "windows-x86_64": [
           "native-physics-manager"
         ]
       },
@@ -9614,6 +11934,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-manager"
+        ],
+        "windows-x86_64": [
+          "native-physics-manager"
         ]
       },
       "delivery": "engine",
@@ -9624,6 +11947,9 @@
     "PhysicsServer2DExtension._space_get_contacts": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-manager"
+        ],
+        "windows-x86_64": [
           "native-physics-manager"
         ]
       },
@@ -9636,6 +11962,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-manager"
+        ],
+        "windows-x86_64": [
+          "native-physics-manager"
         ]
       },
       "delivery": "engine",
@@ -9646,6 +11975,9 @@
     "PhysicsServer2DExtension._is_flushing_queries": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-manager"
+        ],
+        "windows-x86_64": [
           "native-physics-manager"
         ]
       },
@@ -9658,6 +11990,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-manager"
+        ],
+        "windows-x86_64": [
+          "native-physics-manager"
         ]
       },
       "delivery": "engine",
@@ -9668,6 +12003,9 @@
     "PhysicsServer2DExtension._body_set_pickable": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-manager"
+        ],
+        "windows-x86_64": [
           "native-physics-manager"
         ]
       },
@@ -9680,6 +12018,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-manager"
+        ],
+        "windows-x86_64": [
+          "native-physics-manager"
         ]
       },
       "delivery": "engine",
@@ -9690,6 +12031,9 @@
     "PhysicsServer3DExtension._space_get_contacts": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-manager"
+        ],
+        "windows-x86_64": [
           "native-physics-manager"
         ]
       },
@@ -9702,6 +12046,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-manager"
+        ],
+        "windows-x86_64": [
+          "native-physics-manager"
         ]
       },
       "delivery": "engine",
@@ -9712,6 +12059,9 @@
     "PhysicsServer3DExtension._is_flushing_queries": {
       "probes": {
         "linux-x86_64": [
+          "native-physics-manager"
+        ],
+        "windows-x86_64": [
           "native-physics-manager"
         ]
       },
@@ -9724,6 +12074,9 @@
       "probes": {
         "linux-x86_64": [
           "native-physics-manager"
+        ],
+        "windows-x86_64": [
+          "native-physics-manager"
         ]
       },
       "delivery": "engine",
@@ -9734,6 +12087,9 @@
     "ScriptLanguageExtension._can_make_function": {
       "probes": {
         "linux-x86_64": [
+          "persistence-editor-x11"
+        ],
+        "windows-x86_64": [
           "persistence-editor-x11"
         ]
       },
@@ -9748,6 +12104,9 @@
       "probes": {
         "linux-x86_64": [
           "persistence-editor-x11"
+        ],
+        "windows-x86_64": [
+          "persistence-editor-x11"
         ]
       },
       "delivery": "engine",
@@ -9760,6 +12119,9 @@
     "ScriptLanguageExtension._make_function": {
       "probes": {
         "linux-x86_64": [
+          "persistence-editor-x11"
+        ],
+        "windows-x86_64": [
           "persistence-editor-x11"
         ]
       },
@@ -9774,6 +12136,9 @@
       "probes": {
         "linux-x86_64": [
           "debug-instance"
+        ],
+        "windows-x86_64": [
+          "debug-instance"
         ]
       },
       "delivery": "engine",
@@ -9784,6 +12149,9 @@
     "ScriptExtension._get_members": {
       "probes": {
         "linux-x86_64": [
+          "debug-instance"
+        ],
+        "windows-x86_64": [
           "debug-instance"
         ]
       },
@@ -9796,6 +12164,9 @@
       "probes": {
         "linux-x86_64": [
           "native-material"
+        ],
+        "windows-x86_64": [
+          "native-material"
         ]
       },
       "delivery": "engine",
@@ -9807,6 +12178,9 @@
       "probes": {
         "linux-x86_64": [
           "native-material"
+        ],
+        "windows-x86_64": [
+          "native-material"
         ]
       },
       "delivery": "engine",
@@ -9817,6 +12191,9 @@
     "OpenXRBindingModifier._get_description": {
       "probes": {
         "linux-x86_64": [
+          "native-xr-editor"
+        ],
+        "windows-x86_64": [
           "native-xr-editor"
         ]
       },
@@ -9830,6 +12207,9 @@
       "probes": {
         "linux-x86_64": [
           "native-movie"
+        ],
+        "windows-x86_64": [
+          "native-movie"
         ]
       },
       "delivery": "engine",
@@ -9840,6 +12220,9 @@
     "PhysicsDirectSpaceState3DExtension._get_closest_point_to_object_volume": {
       "probes": {
         "linux-x86_64": [
+          "native-spatial-audio"
+        ],
+        "windows-x86_64": [
           "native-spatial-audio"
         ]
       },
@@ -9856,6 +12239,9 @@
         ],
         "linux-x86_64-contracts-v2": [
           "native-static-visibility"
+        ],
+        "windows-x86_64": [
+          "native-static-visibility"
         ]
       },
       "delivery": "engine",
@@ -9868,6 +12254,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -9878,6 +12267,9 @@
     "EditorFileSystemImportFormatSupportQuery._is_active": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -9890,6 +12282,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -9900,6 +12295,9 @@
     "Mesh._set_blend_shape_name": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -9912,6 +12310,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -9922,6 +12323,9 @@
     "MultiplayerPeerExtension._is_server": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -9934,6 +12338,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -9944,6 +12351,9 @@
     "PacketPeerExtension._get_max_packet_size": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -9956,6 +12366,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -9966,6 +12379,9 @@
     "PhysicsServer2DExtension._body_set_contacts_reported_depth_threshold": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -9978,6 +12394,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -9988,6 +12407,9 @@
     "PhysicsServer3DExtension._body_get_contacts_reported_depth_threshold": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -10000,6 +12422,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -10010,6 +12435,9 @@
     "PhysicsServer3DExtension._body_set_contacts_reported_depth_threshold": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -10022,6 +12450,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -10032,6 +12463,9 @@
     "PhysicsServer3DExtension._joint_make_hinge_simple": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -10044,6 +12478,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -10054,6 +12491,9 @@
     "ScriptExtension._is_placeholder_fallback_enabled": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -10067,6 +12507,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -10079,6 +12522,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -10089,6 +12535,9 @@
     "ScriptLanguageExtension._open_in_external_editor": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -10102,6 +12551,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -10112,6 +12564,9 @@
     "PhysicsServer2DExtension._body_test_motion": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },
@@ -10124,6 +12579,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -10135,6 +12593,9 @@
       "probes": {
         "linux-x86_64": [
           "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
+          "native-cpp-consumer"
         ]
       },
       "delivery": "engine",
@@ -10145,6 +12606,9 @@
     "PhysicsServer3DExtension._body_test_motion": {
       "probes": {
         "linux-x86_64": [
+          "native-cpp-consumer"
+        ],
+        "windows-x86_64": [
           "native-cpp-consumer"
         ]
       },

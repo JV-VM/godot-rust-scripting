@@ -114,11 +114,16 @@ def prepare_workers(root, count):
             os.link(godot, binary)
         except OSError:
             shutil.copy2(godot, binary)
-        if (home/'._sc_').exists() or (home/'_sc_').exists():
+        # Windows Godot otherwise shares %APPDATA% settings between workers; its
+        # probes pass export templates explicitly, so a private profile is safe.
+        if os.name == 'nt' or (home/'._sc_').exists() or (home/'_sc_').exists():
             (base/'._sc_').touch()
         templates = home/'editor_data'/'export_templates'
         if templates.is_dir():
-            (base/'editor_data'/'export_templates').symlink_to(templates, target_is_directory=True)
+            try:
+                (base/'editor_data'/'export_templates').symlink_to(templates, target_is_directory=True)
+            except OSError:
+                pass  # Windows symlinks need a privilege; templates are passed explicitly.
         env = {'GODOT_BIN': str(binary)}
         if target:
             env['CARGO_TARGET_DIR'] = target if index == 0 else f'{target}-w{index}'
@@ -230,20 +235,66 @@ def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=Fal
         return tasks
     run_tasks(tasks, steps)
 
-def collect_contracts(root, fixture, source, names):
+
+def run_probe(fixture, source, name, script, extra=(), env=None, timeout=1200):
+    print('QUALIFICATION', name, flush=True)
+    return fixture.run(name, [sys.executable, str(source/'tests'/script), *map(str, extra)], timeout=timeout, env=env)
+
+
+def probe_task(root, fixture, source, reports, xvfb, name, script, extra, report=None, env=None, timeout=1200, display=False):
+    """A probe as a (name, script, action(worker_env)) task: run it, load its report, retire its natives."""
+    report = report or name
+    def action(worker):
+        def launch(extra_env):
+            run_probe(fixture, source, name, script, ['--output', root/report, *extra],
+                      {**(env or fixture.env), **worker, **extra_env}, timeout)
+        if display:
+            # Each rendered probe owns an isolated X11 display (the desktop on Windows).
+            screen = root/'workers'/('display-'+name)
+            screen.mkdir(parents=True, exist_ok=True)
+            with virtual_display(screen, xvfb) as number:
+                launch({'DISPLAY': number, 'LIBGL_ALWAYS_SOFTWARE': '1', '__GLX_VENDOR_LIBRARY_NAME': 'mesa'})
+        else:
+            launch({})
+        reports[report] = json.loads((root/report/'result.json').read_text(encoding='utf-8'))
+        if reports[report]['status'] == 'pass':
+            retire_native_copies(root/report)
+    return (name, script, action)
+
+
+AUTHORING_PROBES = [('path-state', 'path_state_smoke.py', []), ('native-profile-official', 'native_profile_smoke.py', ['--profile', 'official']),
+                    ('embedded-binary', 'embedded_binary_smoke.py', []), ('embedded-editor', 'embedded_editor_smoke.py', []),
+                    ('embedded-editor-binary', 'embedded_editor_smoke.py', ['--binary']), ('resource-edits-headless', 'resource_edits_smoke.py', []),
+                    ('native-export-headless', 'native_export_smoke.py', []), ('authoring', 'authoring_smoke.py', []),
+                    ('native-headless', 'native_runtime_smoke.py', []), ('persistence', 'persistence_smoke.py', ['--export']),
+                    ('persistence-editor-headless', 'persistence_editor_smoke.py', []), ('guarded-export-headless', 'guarded_export_smoke.py', [])]
+RENDERED_PROBES = [('resource-edits-x11', 'resource_edits_smoke.py'), ('native-export-x11', 'native_export_smoke.py'),
+                   ('native-x11', 'native_runtime_smoke.py'), ('persistence-editor-x11', 'persistence_editor_smoke.py'),
+                   ('guarded-export-x11', 'guarded_export_smoke.py')]
+
+
+def independent_tasks(root, fixture, source, reports, steps, xvfb):
+    """Contract, authoring and non-timing rendered probes; safe to run in parallel."""
+    tasks = run_contract_cases(root, fixture, source, reports, xvfb=xvfb, graph_export=True, steps=steps, defer=True)
+    # New authoring/runtime/persistence must qualify their own source, including export.
+    tasks += [probe_task(root, fixture, source, reports, xvfb, name, script, extra) for name, script, extra in AUTHORING_PROBES]
+    tasks += [probe_task(root, fixture, source, reports, xvfb, name, script, ['--gui'], display=True) for name, script in RENDERED_PROBES]
+    return tasks
+
+def collect_contracts(root, fixture, source, names, profile='linux-x86_64', book_name='contract-evidence.json'):
     from contract_evidence import collect, verify
     def load(name):
         return json.loads((source/'ci'/name).read_text(encoding='utf-8'))
     source_sha = fixture.provenance['source_sha']
     archive_sha = fixture.provenance['archive_sha256']
     inputs = {name: root/name/'result.json' for name in sorted(names)}
-    book = root/'contract-evidence.json'
+    book = root/book_name
     matrix = load('script-contract-matrix.json')
     probes = load('contract-probes.json')
     policy = load('release-policy.json')
-    collect(book, source_sha, archive_sha, 'linux-x86_64', inputs,
+    collect(book, source_sha, archive_sha, profile, inputs,
             matrix, probes, policy)
-    return verify(book, source_sha, archive_sha, 'linux-x86_64',
+    return verify(book, source_sha, archive_sha, profile,
                   matrix, probes, policy)
 
 
@@ -318,35 +369,12 @@ def main():
         write_json(root/'previous-baseline.json',baseline)
         steps.run('contract-matrix',lambda:fixture.run('contract-matrix',[sys.executable,str(source/'tools/contract_matrix.py'),'--check']),always=True)
         steps.run('build',fixture.build,always=True)
-        def execute(name, script, extra=(), env=None, timeout=1200):
-            print('QUALIFICATION',name,flush=True)
-            return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
-        def probe_task(name, script, extra, report=None, env=None, timeout=1200, display=False):
-            """A probe: run it, load its report and retire its native copies."""
-            report=report or name
-            def action(worker):
-                def launch(extra_env):
-                    execute(name,script,['--output',root/report,*extra],env={**(env or fixture.env),**worker,**extra_env},timeout=timeout)
-                if display:
-                    # Each rendered probe owns an isolated X11 display.
-                    screen=root/'workers'/('display-'+name);screen.mkdir(parents=True,exist_ok=True)
-                    with virtual_display(screen,args.xvfb) as number:
-                        launch({'DISPLAY':number,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'})
-                else:
-                    launch({})
-                reports[report]=json.loads((root/report/'result.json').read_text(encoding='utf-8'))
-                if reports[report]['status']=='pass':retire_native_copies(root/report)
-            return (name,script,action)
+        execute=lambda name,script,extra=(),env=None,timeout=1200:run_probe(fixture,source,name,script,extra,env,timeout)
         def probe(name, script, extra, **options):
-            name,script,action=probe_task(name,script,extra,**options)
+            name,script,action=probe_task(root,fixture,source,reports,args.xvfb,name,script,extra,**options)
             steps.run(name,lambda:action({}),script=script)
         # Phase 1: independent probes, in parallel when --jobs > 1.
-        tasks=run_contract_cases(root, fixture, source, reports, xvfb=args.xvfb, graph_export=True, steps=steps, defer=True)
-        # New authoring/runtime/persistence must qualify their own source, including export.
-        for name,script,extra in [('path-state','path_state_smoke.py',[]),('native-profile-official','native_profile_smoke.py',['--profile','official']),('embedded-binary','embedded_binary_smoke.py',[]),('embedded-editor','embedded_editor_smoke.py',[]),('embedded-editor-binary','embedded_editor_smoke.py',['--binary']),('resource-edits-headless','resource_edits_smoke.py',[]),('native-export-headless','native_export_smoke.py',[]),('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
-            tasks.append(probe_task(name,script,extra))
-        for name,script in [('resource-edits-x11','resource_edits_smoke.py'),('native-export-x11','native_export_smoke.py'),('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py'),('guarded-export-x11','guarded_export_smoke.py')]:
-            tasks.append(probe_task(name,script,['--gui'],display=True))
+        tasks=independent_tasks(root,fixture,source,reports,steps,args.xvfb)
         run_tasks(tasks,steps,args.jobs,workers)
         # Phase 2: timing-sensitive probes run alone.
         for name,script,extra in [('iteration','iteration_smoke.py',[]),('workloads','workload_campaign.py',['--repetitions',policy['workload_repetitions']])]:

@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-from qualification_common import ADDON, Fixture, write_json
+from qualification_common import ADDON, Fixture, write_json, display_args
 sys.path.insert(0, str(ADDON/'tools'))
 from qualification_display import virtual_display
 
@@ -103,7 +103,7 @@ movie_writer/script="res://capture.rs"
             env = {**f.env, 'DISPLAY':display, 'LIBGL_ALWAYS_SOFTWARE':'1'}
             for case in ['normal', 'failed-frame']:
                 path = f.root/(case+'.RGBTEST')
-                log = f.run(case,[f.godot,'--display-driver','x11','--rendering-method','gl_compatibility',
+                log = f.run(case,[f.godot,*display_args(), '--rendering-method','gl_compatibility',
                             '--path',str(f.project),'--fixed-fps','59','--quit-after','6',
                             '--write-movie',str(path)],env=env,timeout=90)
                 lines = path.read_text(encoding='utf-8').splitlines()
@@ -118,8 +118,7 @@ movie_writer/script="res://capture.rs"
                 if case == 'normal' and len(frames) < 2 or case == 'failed-frame' and len(frames) != 1:
                     raise RuntimeError(f'{case}: unexpected delivery count {len(frames)}')
             f.editor_probe(EDITOR)
-            editor_output = f.run('movie-editor', [f.godot, '--display-driver','x11',
-                '--rendering-method','gl_compatibility','--editor','--path',str(f.project),
+            editor_output = f.run('movie-editor', [f.godot, *display_args(), '--rendering-method','gl_compatibility','--editor','--path',str(f.project),
                 '--write-movie',str(f.root/'editor.rgbtest'),'--fixed-fps','59'],
                 env=env,timeout=90)
             if ('MOVIE_NATIVE_EDITOR_FILTER' not in editor_output

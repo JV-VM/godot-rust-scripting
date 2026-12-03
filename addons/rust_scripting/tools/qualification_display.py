@@ -9,6 +9,11 @@ import subprocess
 
 @contextmanager
 def virtual_display(output: Path, executable: str | None = None):
+    if os.name=='nt':
+        # Windows qualification runs in an interactive desktop session; there is
+        # no display server to isolate, and DISPLAY is ignored.
+        yield ''
+        return
     binary=executable or shutil.which('Xvfb')
     if not binary:raise RuntimeError('Xvfb is required for the rendered Linux editor gate')
     read_fd,write_fd=os.pipe()

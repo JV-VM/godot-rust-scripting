@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json,sys
 from pathlib import Path
-from qualification_common import Fixture,write_json
+from qualification_common import Fixture,write_json, display_args, DISPLAY_NAME
 
 EDITOR='''@tool
 extends EditorPlugin
@@ -71,10 +71,10 @@ def main():
   journal=transaction.storage(f.project)/(identity+'.json');record=transaction.load(f.project,journal)
   record.update(state='applying',rollback_to='before');transaction.save(journal,record)
   f.editor_probe(EDITOR)
-  display=['--display-driver','x11','--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
+  display=[*display_args(), '--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
   text=f.run('editor',[f.godot,*display,'--editor','--path',str(f.project)],timeout=180)
   if 'RESOURCE_EDIT_CONTRACT_PASS' not in text or 'SCRIPT ERROR:' in text or '\nERROR:' in text:raise RuntimeError(text[-7000:])
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':['create-file','rename-file','delete-file','ordered-new-file-text-edit','native-editor-undo','native-editor-redo','stale-disk-preservation','startup-crash-recovery','coalesced-safe-filesystem-scan'], 'contract_assertions':[{'id':'feature.safe-workspace-edits','status':'pass','delivery':'workflow',
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':DISPLAY_NAME if a.gui else 'headless','checks':['create-file','rename-file','delete-file','ordered-new-file-text-edit','native-editor-undo','native-editor-redo','stale-disk-preservation','startup-crash-recovery','coalesced-safe-filesystem-scan'], 'contract_assertions':[{'id':'feature.safe-workspace-edits','status':'pass','delivery':'workflow',
     'checks':['create-file','rename-file','delete-file','ordered-new-file-text-edit',
               'native-editor-undo','native-editor-redo','stale-disk-preservation','startup-crash-recovery']},
     {'id':'feature.resource-operation-edits','status':'pass','delivery':'workflow',
