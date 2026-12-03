@@ -2,6 +2,12 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.25 — physics server buffers and owner triage
+
+- Add `RustPhysicsServer2D/3D` with typed `ServerQueries2D/3D` endpoints for `_body_test_motion`, `_body_collide_shape` and `_shape_collide`. Other server virtuals stay on the script; generated fallbacks report a missing required method.
+- Declare owner-accepted limits: native default arguments and automatic static syntax on the official engine (still provided by the contracts-v1/v2 profiles), background behavior materialization and the TextServer glyph-buffer callbacks.
+- Close the scope of cyclic resource persistence, thread-group dispatch and resource operation edits as implemented with documented limits.
+
 ## 0.1.12-dev.24 — safe profiler signature reads
 
 - Add `profiling::recorded_signatures` for Rust callers and document that `copy_to` accepts only the engine's native `ProfilingInfo` array. The path-state probe passed a smaller binding-typed buffer and crashed the editor.
