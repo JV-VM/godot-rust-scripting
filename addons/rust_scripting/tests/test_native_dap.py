@@ -49,6 +49,17 @@ class NativeDap(unittest.TestCase):
    with self.assertRaises(ValueError):s.request({'op':'watch','epoch':2,'expression':text})
   with self.assertRaisesRegex(ValueError,'Stale'):s.request({'op':'locals','epoch':1})
   with self.assertRaisesRegex(ValueError,'Unknown'):s.request({'op':'children','epoch':2,'name':'stale'})
+ def test_locals_read_only_frame_local_scopes(self):
+  s=LldbSession(Path('/tmp'),'godot');s.stopped=True;s.epoch=2;s.frame=Mock(return_value=5);seen=[]
+  scopes=[{'name':'Local','variablesReference':1},{'name':'Static','variablesReference':2},
+          {'name':'Global','variablesReference':3},{'name':'Registers','presentationHint':'registers','variablesReference':4},
+          {'name':'Args','presentationHint':'arguments','variablesReference':6},{'name':'Local','expensive':True,'variablesReference':7}]
+  def command(op,args):
+   if op=='scopes':return {'scopes':scopes}
+   seen.append(args['variablesReference']);return {'variables':[{'name':'v'+str(args['variablesReference']),'value':'1'}]}
+  s.command=Mock(side_effect=command)
+  self.assertEqual([row['name'] for row in s.request({'op':'locals','epoch':2})['variables']],['v1','v6'])
+  self.assertEqual(seen,[1,6])
  def test_breakpoint_escape_is_rejected(self):
   with tempfile.TemporaryDirectory() as tmp:
    s=LldbSession(Path(tmp),'godot')

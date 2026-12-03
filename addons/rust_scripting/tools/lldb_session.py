@@ -15,6 +15,13 @@ import threading
 import time
 
 MAX_MESSAGE=1024*1024
+
+
+def local_scope(scope):
+    if scope.get('expensive'):return False
+    hint=scope.get('presentationHint')
+    if hint:return hint in ('locals','arguments')
+    return str(scope.get('name','')).strip().lower() in ('local','locals','arguments')
 WATCH=re.compile(r'[A-Za-z_]\w*(?:::\w+)*(?:(?:\.\w+)|(?:\[\d+\]))*\Z')
 
 
@@ -292,8 +299,11 @@ class LldbSession:
             if op=='watch' and (len(expression)>512 or not WATCH.fullmatch(expression)):raise ValueError('Read-only watch accepts names, fields and constant indices')
             scopes=self.command('scopes',{'frameId':self.frame(request)}).get('scopes',[])
             rows=[]
+            # Only frame-local scopes: CodeLLDB also offers module-wide Static/Global
+            # scopes whose listing grows with the whole library and can exceed
+            # the DAP message bound; they are not locals.
             for scope in scopes[:8]:
-                if not scope.get('expensive'):rows.extend(self.child_rows(scope.get('variablesReference',0)))
+                if local_scope(scope):rows.extend(self.child_rows(scope.get('variablesReference',0)))
             if op=='locals':return {'variables':[{'name':row['name'],'value':row.get('value',''),'type':row.get('type','')} for row in rows[:256]]}
             tokens=re.findall(r'^[A-Za-z_]\w*(?:::\w+)*|\.\w+|\[\d+\]',expression)
             current=None
