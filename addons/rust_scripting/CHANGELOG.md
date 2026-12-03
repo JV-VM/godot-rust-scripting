@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.28 — diagnostic qualification modes
+
+- `qualify_linux.py` gains diagnostic modes that never qualify: `--keep-going` lists every failure, `--preflight` runs the probes that most often failed late, and `--only` / `--changed-since` select steps. The official run stays fail-fast.
+- The workspace control test waits, bounded, for a killed descendant to die instead of reading its state immediately.
+
 ## 0.1.12-dev.27 — frame-local native debugger scopes
 
 - Native locals and watches read only frame-local DAP scopes. CodeLLDB's module-wide Static/Global scopes exceeded the DAP message bound on Windows.
