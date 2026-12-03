@@ -27,9 +27,15 @@ class WorkerControl(unittest.TestCase):
    thread.join();ids=json.loads(pids.read_text(encoding='utf-8'))
    for pid in ids:
     stat=Path(f'/proc/{pid}/stat')
-    try:
-     state=stat.read_text(encoding='utf-8').split(') ',1)[1][0]
-    except FileNotFoundError:
-     continue
-    self.assertEqual(state,'Z')
+    # SIGKILL delivery is asynchronous: a loaded host can still report the
+    # descendant as running for a moment. Wait (bounded) for it to die.
+    state=None
+    for _ in range(200):
+     try:
+      state=stat.read_text(encoding='utf-8').split(') ',1)[1][0]
+     except FileNotFoundError:
+      state=None;break
+     if state=='Z':break
+     time.sleep(.01)
+    self.assertIn(state,(None,'Z'))
 if __name__=='__main__':unittest.main()

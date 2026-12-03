@@ -34,7 +34,55 @@ def retire_native_copies(case: Path) -> None:
     manifest['state']='retired';write_json(case/'native-retention.json',manifest)
 
 
-def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=False):
+# Probes that most often caught regressions late in a full campaign; the
+# preflight runs them (plus any probe whose script changed) before the hour.
+PREFLIGHT = ('release-gate', 'path-state', 'native-cpp-consumer', 'native-buffer-guards', 'iteration',
+             'resource-graph', 'parallel-group')
+
+
+class Steps:
+    """Runs named qualification steps.
+
+    Official mode is fail-fast: the first failure aborts, as the gate requires.
+    Diagnostic modes (keep-going, preflight, only) record every failure and
+    continue; they never produce a qualified result or accepted evidence.
+    """
+
+    def __init__(self, keep_going=False, only=None, changed_scripts=()):
+        self.keep_going = keep_going or only is not None
+        self.only = None if only is None else set(only)
+        self.changed = set(changed_scripts)
+        self.failures, self.passed, self.skipped = [], [], []
+
+    @property
+    def diagnostic(self):
+        return self.keep_going
+
+    def selected(self, name, script=None):
+        return self.only is None or name in self.only or (script is not None and script in self.changed)
+
+    def run(self, name, action, script=None, always=False):
+        if not always and not self.selected(name, script):
+            self.skipped.append(name)
+            return None
+        try:
+            value = action()
+        except Exception as error:
+            if not self.keep_going:
+                raise
+            print('QUALIFICATION-FAILED', name, flush=True)
+            self.failures.append({'step': name, 'error': str(error)[-4000:]})
+            return None
+        self.passed.append(name)
+        return value
+
+    def summary(self):
+        return {'mode': 'diagnostic', 'status': 'blocked' if self.failures else 'diagnostic-pass',
+                'note': 'Diagnostic run: never a qualification. Rerun the official fail-fast mode for evidence.',
+                'failures': self.failures, 'passed': self.passed, 'skipped': self.skipped}
+
+
+def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=False, steps=None):
     sdk_packages = json.loads(fixture.run(
         'locked-sdk', ['cargo', 'metadata', '--offline', '--locked', '--format-version', '1',
                        '--manifest-path', str(fixture.addon/'rust/Cargo.toml')]
@@ -79,14 +127,17 @@ def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=Fal
     if cpp_source := os.environ.get('GODOT_CONTRACT_CPP_SOURCE'):
         cases.append(('native-cpp-consumer', 'native_cpp_contract_smoke.py',
                       ['--godot-source-archive', cpp_source]))
+    steps = steps or Steps()
     for name, script, extra in cases:
-        print('QUALIFICATION', name, flush=True)
-        fixture.run(name, [sys.executable, str(source/'tests'/script), '--output', str(root/name),
-                           *map(str, extra)], env=canonical_env, timeout=1200)
-        reports[name] = json.loads((root/name/'result.json').read_text(encoding='utf-8'))
-        if reports[name]['status'] != 'pass':
-            raise RuntimeError(f'{name} reported {reports[name]["status"]}')
-        retire_native_copies(root/name)
+        def case(name=name, script=script, extra=extra):
+            print('QUALIFICATION', name, flush=True)
+            fixture.run(name, [sys.executable, str(source/'tests'/script), '--output', str(root/name),
+                               *map(str, extra)], env=canonical_env, timeout=1200)
+            reports[name] = json.loads((root/name/'result.json').read_text(encoding='utf-8'))
+            if reports[name]['status'] != 'pass':
+                raise RuntimeError(f'{name} reported {reports[name]["status"]}')
+            retire_native_copies(root/name)
+        steps.run(name, case, script=script)
 
 def collect_contracts(root, fixture, source, names):
     from contract_evidence import collect, verify
@@ -112,7 +163,24 @@ def main():
     parser.add_argument('--contracts-only', action='store_true',
                         help='Replay core/native contracts from the pinned RUST_QUALIFICATION_ARCHIVE')
     parser.add_argument('--xvfb',help='Optional Xvfb binary; an isolated display is always created')
+    parser.add_argument('--keep-going',action='store_true',
+                        help='Diagnostic: run every step and list all failures; never a qualification')
+    parser.add_argument('--preflight',action='store_true',
+                        help='Diagnostic: run only the historically fragile probes (implies --keep-going)')
+    parser.add_argument('--only',action='append',default=[],
+                        help='Diagnostic: comma-separated step names to run (implies --keep-going)')
+    parser.add_argument('--changed-since',metavar='REF',
+                        help='Diagnostic: also run steps whose test script changed since REF (implies --keep-going)')
     args=parser.parse_args()
+    only=set(PREFLIGHT) if args.preflight else None
+    if args.only:only=(only or set())|{name for value in args.only for name in value.split(',') if name}
+    changed=[]
+    if args.changed_since:
+        diff=subprocess.run(['git','-C',str(ADDON),'diff','--name-only',args.changed_since,'HEAD','--','tests'],
+                            capture_output=True,text=True,check=True).stdout
+        changed=[Path(line).name for line in diff.splitlines() if line.endswith('.py')]
+        only=only or set()
+    steps=Steps(args.keep_going,only,changed)
     if args.output.resolve().is_relative_to(ADDON.parents[1]):parser.error('evidence must be outside the source project')
     if args.contracts_only:
         if not os.environ.get('RUST_QUALIFICATION_ARCHIVE') or not re.fullmatch(
@@ -124,7 +192,10 @@ def main():
         source = fixture.root/'canonical-source/addons/rust_scripting'
         reports = {}
         run_contract_cases(root, fixture, source, reports, xvfb=args.xvfb,
-                           graph_export=bool(os.environ.get('GODOT_EXPORT_RELEASE_TEMPLATE')))
+                           graph_export=bool(os.environ.get('GODOT_EXPORT_RELEASE_TEMPLATE')), steps=steps)
+        if steps.diagnostic:
+            write_json(root/'diagnostic.json',steps.summary());print(json.dumps(steps.summary(),indent=2))
+            raise SystemExit(1 if steps.failures else 0)
         names = reports.keys()
         proven = collect_contracts(root, fixture, source, names)
         print(f'{len(proven)} mandatory contracts verified; targeted campaign')
@@ -146,56 +217,48 @@ def main():
         sidecar=args.previous_install_zip.with_suffix('.provenance.json')
         if sidecar.is_file():baseline['origin']=json.loads(sidecar.read_text(encoding='utf-8'))
         write_json(root/'previous-baseline.json',baseline)
-        fixture.run('contract-matrix',[sys.executable,str(source/'tools/contract_matrix.py'),'--check'])
-        fixture.build()
+        steps.run('contract-matrix',lambda:fixture.run('contract-matrix',[sys.executable,str(source/'tools/contract_matrix.py'),'--check']),always=True)
+        steps.run('build',fixture.build,always=True)
         def execute(name, script, extra=(), env=None, timeout=1200):
             print('QUALIFICATION',name,flush=True)
             return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
-        run_contract_cases(root, fixture, source, reports, xvfb=args.xvfb, graph_export=True)
+        def probe(name, script, extra, report=None, env=None, timeout=1200):
+            """One probe step: run it, load its report and retire its native copies."""
+            report=report or name
+            def action():
+                execute(name,script,['--output',root/report,*extra],env=env,timeout=timeout)
+                reports[report]=json.loads((root/report/'result.json').read_text(encoding='utf-8'))
+                if reports[report]['status']=='pass':retire_native_copies(root/report)
+            steps.run(name,action,script=script)
+        run_contract_cases(root, fixture, source, reports, xvfb=args.xvfb, graph_export=True, steps=steps)
         # New authoring/runtime/persistence must qualify their own source, including export.
         for name,script,extra in [('path-state','path_state_smoke.py',[]),('native-profile-official','native_profile_smoke.py',['--profile','official']),('embedded-binary','embedded_binary_smoke.py',[]),('embedded-editor','embedded_editor_smoke.py',[]),('embedded-editor-binary','embedded_editor_smoke.py',['--binary']),('resource-edits-headless','resource_edits_smoke.py',[]),('native-export-headless','native_export_smoke.py',[]),('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
-            execute(name,script,['--output',root/name,*extra])
-            reports[name]=json.loads((root/name/'result.json').read_text(encoding='utf-8'))
-            if reports[name]['status']=='pass':retire_native_copies(root/name)
+            probe(name,script,extra)
         for name,script,extra in [('iteration','iteration_smoke.py',[]),('workloads','workload_campaign.py',['--repetitions',policy['workload_repetitions']])]:
-            execute(name,script,['--output',root/name,*extra],timeout=1500)
-            reports[name]=json.loads((root/name/'result.json').read_text(encoding='utf-8'))
-            if reports[name]['status']=='pass':retire_native_copies(root/name)
+            probe(name,script,extra,timeout=1500)
         # Block 1: repeated runtime behavior and real shutdown in debug/release.
-        execute('runtime-campaign','runtime_campaign.py',['--output',root/'runtime','--iterations',policy['runtime_iterations'],'--repetitions',policy['runtime_repetitions']])
-        reports['runtime']=json.loads((root/'runtime/result.json').read_text(encoding='utf-8'))
-        if reports['runtime']['status']=='pass':retire_native_copies(root/'runtime')
+        probe('runtime-campaign','runtime_campaign.py',['--iterations',policy['runtime_iterations'],'--repetitions',policy['runtime_repetitions']],report='runtime')
         # Block 2: the same editor workload in headless and rendered X11 modes.
         common=['--files',policy['editor_files'],'--samples',policy['editor_samples_per_kind'],
                 '--burst',policy['editor_burst'],'--recoveries',policy['editor_recoveries']]
-        execute('editor-headless','editor_scale.py',['--output',root/'editor-headless',*common])
-        reports['editor-headless']=json.loads((root/'editor-headless/result.json').read_text(encoding='utf-8'))
-        if reports['editor-headless']['status']=='pass':retire_native_copies(root/'editor-headless')
-        execute('editor-actions-headless','editor_actions_smoke.py',['--output',root/'editor-actions-headless'])
-        reports['editor-actions-headless']=json.loads((root/'editor-actions-headless/result.json').read_text(encoding='utf-8'))
-        if reports['editor-actions-headless']['status']=='pass':retire_native_copies(root/'editor-actions-headless')
-        with virtual_display(root,args.xvfb) as display:
-            env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
-            for name,script in [('resource-edits-x11','resource_edits_smoke.py'),('native-export-x11','native_export_smoke.py'),('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py'),('guarded-export-x11','guarded_export_smoke.py')]:
-                execute(name,script,['--output',root/name,'--gui'],env=env)
-                reports[name]=json.loads((root/name/'result.json').read_text(encoding='utf-8'))
-                if reports[name]['status']=='pass':retire_native_copies(root/name)
-            execute('editor-x11','editor_scale.py',['--output',root/'editor-x11',*common,'--gui'],env=env)
-            execute('editor-actions-x11','editor_actions_smoke.py',['--output',root/'editor-actions-x11','--gui'],env=env)
-            reports['editor-actions-x11']=json.loads((root/'editor-actions-x11/result.json').read_text(encoding='utf-8'))
-        reports['editor-x11']=json.loads((root/'editor-x11/result.json').read_text(encoding='utf-8'))
-        for name in ['editor-x11','editor-actions-x11']:
-            if reports[name]['status']=='pass':retire_native_copies(root/name)
+        probe('editor-headless','editor_scale.py',common)
+        probe('editor-actions-headless','editor_actions_smoke.py',[])
+        x11=[('resource-edits-x11','resource_edits_smoke.py',['--gui']),('native-export-x11','native_export_smoke.py',['--gui']),('native-x11','native_runtime_smoke.py',['--gui']),('persistence-editor-x11','persistence_editor_smoke.py',['--gui']),('guarded-export-x11','guarded_export_smoke.py',['--gui']),('editor-x11','editor_scale.py',[*common,'--gui']),('editor-actions-x11','editor_actions_smoke.py',['--gui'])]
+        if any(steps.selected(name,script) for name,script,_ in x11):
+            with virtual_display(root,args.xvfb) as display:
+                env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
+                for name,script,extra in x11:
+                    probe(name,script,extra,env=env)
         # Block 3: both archives, a genuine older installation, abrupt kill and
         # the existing contract regressions remain mandatory release evidence.
-        execute('package-campaign','package_campaign.py',['--output',root/'packages','--previous-install-zip',args.previous_install_zip.resolve(),'--repetitions',policy['install_repetitions_per_zip']])
-        reports['packages']=json.loads((root/'packages/result.json').read_text(encoding='utf-8'))
-        if reports['packages']['status']=='pass':retire_native_copies(root/'packages')
+        probe('package-campaign','package_campaign.py',['--previous-install-zip',args.previous_install_zip.resolve(),'--repetitions',policy['install_repetitions_per_zip']],report='packages')
         checks={'contract-matrix':'pass'}
-        fixture.run('rust-unit',['cargo','test','--locked','--manifest-path',str(fixture.addon/'rust/Cargo.toml'),'--lib'])
-        checks['rust-unit']='pass'
-        fixture.run('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
-        checks['instrumentation']='pass'
+        def unit(name, command):
+            def action():
+                fixture.run(name,command);checks[name]='pass'
+            steps.run(name,action)
+        unit('rust-unit',['cargo','test','--locked','--manifest-path',str(fixture.addon/'rust/Cargo.toml'),'--lib'])
+        unit('instrumentation',['cargo','test','--offline','--manifest-path',str(fixture.addon/'rust/rust_script_debug/Cargo.toml')])
         retire_native_copies(fixture.root)
         cases=[('cargo-sync','test_cargo_sync.py',None),('build-ownership','test_build_ownership.py',None),('native-debugger','test_native_debugger.py',None),('export-gate','test_export_gate.py',None),('export-publication','test_export_publication.py',None),('export-syntax','test_export_syntax.py',None),('stable-readiness','test_release_readiness.py',None),('android-prepared','test_android_prepared.py',None),('transactions','test_transactions.py',None),
                ('release-gate-tests','test_release_evidence.py',None),('baseline','test_baseline.py',None),('formatter','test_format_buffer.py',None),
@@ -208,11 +271,20 @@ def main():
                ('batch','batch_semantics_smoke.py',None),('clean-install','clean_install_smoke.py',None)]
         cases += [('workspace-async','test_workspace_async.py',None),('workspace-control','test_workspace_control.py',None),('workspace-references','test_workspace_references.py',None),('native-workspace-transactions','test_native_workspace_transaction.py',None),('custom-engine-builder','test_custom_engine.py',None),('engine-profile-evidence','test_engine_profiles.py',None),('custom-export-guard','test_custom_export_guard.py',None),('binary-source-reader','test_binary_sources.py',None),('workspace-transactions','test_workspace_transaction.py',None),('contract-evidence','test_contract_evidence.py',None)]
         for name,script,key in cases:
-            env={**fixture.env,'CARGO_NET_OFFLINE':'true'}
-            if key:env[key]=str(root/('regression-'+name))
-            execute(name,script,env=env)
-            checks[name]='pass'
-            if key:retire_native_copies(root/('regression-'+name))
+            def regression(name=name,script=script,key=key):
+                env={**fixture.env,'CARGO_NET_OFFLINE':'true'}
+                if key:env[key]=str(root/('regression-'+name))
+                execute(name,script,env=env)
+                checks[name]='pass'
+                if key:retire_native_copies(root/('regression-'+name))
+            steps.run(name,regression,script=script)
+        if steps.diagnostic:
+            summary=steps.summary()
+            write_json(root/'diagnostic.json',summary)
+            # A diagnostic run is never evidence: no qualification, platform result or proof book.
+            write_json(root/'qualification.json',{'status':'blocked','mode':'diagnostic','failures':summary['failures'],'completed_reports':list(reports),'archives':audits})
+            print(json.dumps(summary,indent=2),flush=True)
+            raise SystemExit(1 if summary['failures'] else 0)
         reports['regression']={'status':'pass','provenance':fixture.provenance,'checks':checks}
         write_json(root/'regression-result.json',reports['regression'])
         result=evaluate(policy,package_sha,reports)

@@ -18,6 +18,16 @@ python3 addons/rust_scripting/tools/qualify_linux.py \
 
 The output directory must be new. The previous ZIP must match the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.9-rc.1. CI retrieves a durable release asset pinned by SHA-256 in [the baseline manifest](../ci/baselines.json), retaining the source and asset provenance. Missing/replaced baselines block the gate; workflow artifact retention cannot change the selected baseline. An audited previous archive can still be supplied explicitly for offline qualification. Updating a baseline digest or validation lock requires review.
 
+## Faster feedback before the official run
+
+The official run stops at the first failure, so each regression found late costs a full campaign. Diagnostic modes find them sooner; none of them is ever a qualification:
+
+- `--preflight` runs only the probes that most often failed late (`release-gate`, `path-state`, `native-cpp-consumer`, `native-buffer-guards`, `iteration`, `resource-graph`, `parallel-group`), after the normal package and build steps.
+- `--only name[,name]` selects steps by name; `--changed-since REF` adds every step whose test script changed since REF. Both combine with `--preflight`.
+- `--keep-going` runs the whole campaign and records every failure instead of stopping.
+
+Diagnostic runs write `diagnostic.json` with all failures, passed and skipped steps, and a `qualification.json` whose status is `blocked` with `mode: diagnostic`. They produce no platform result, proof book or readiness report. Fix everything they find, then run the official fail-fast mode on the frozen ZIP for evidence.
+
 ## Mandatory evidence
 
 - **Runtime:** debug and exported release; individual and opt-in batch modes; three independent process repetitions per combination; 128 lifecycle iterations per process. Check ObjectDB identities, live behavior baseline, pending futures, owner-generation cancellation, reentrant snapshot/write ordering, setter/worker panic recovery, pool drain and shutdown join. Expected injected failures must match the diagnostics; other errors fail the campaign.
