@@ -28,9 +28,14 @@ def main():
     completed = subprocess.run(command, text=True, capture_output=True, timeout=90)
     (fixture.root/'candidate-readiness.log').write_text(completed.stdout + completed.stderr, encoding='utf-8')
     decision = json.loads(actual_report.read_text(encoding='utf-8'))
+    # Blocked for the reasons that must always hold without reports or approval;
+    # not for mandatory gaps, which a complete inventory legitimately has none of.
+    failures = decision.get('failures', [])
     checks['real-candidate-without-approval-is-blocked'] = (
-        completed.returncode == 1 and decision['status'] == 'blocked'
-        and 'Traceback' not in completed.stderr and len(decision.get('mandatory_blockers', [])) > 0
+        completed.returncode == 1 and decision['status'] == 'blocked' and 'Traceback' not in completed.stderr
+        and any(f.startswith('acceptance: independent human/project review missing') for f in failures)
+        and 'linux-x86_64: missing or incomplete qualification' in failures
+        and 'linux-x86_64: contract evidence must be verified from its proof files' in failures
     )
     if not all(checks.values()):
         raise RuntimeError(f'Release gate regressions: {checks}, {decision}')
