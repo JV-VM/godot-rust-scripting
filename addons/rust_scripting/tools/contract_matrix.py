@@ -69,6 +69,22 @@ ABI_METHODS = {'set_func':'set_property','get_func':'get_property','get_property
  'get_fallback_func':'property_get_fallback','set_fallback_func':'property_set_fallback',
  'validate_property_func':'on_validate_property','get_method_argument_count_func':'get_method_argument_count'}
 
+# Owner-accepted limits. They stay in the inventory with their original status
+# and evidence plan, but no longer count as mandatory gaps. Each entry must name
+# when and why the requirement was accepted as a limit; the release gate rejects
+# any declared limit without that record and reports every limit it excludes.
+DECLARED_LIMITS = {
+    'EditorVCSInterface._get_line_diff': {
+        'decided': '2026-12-02', 'decided_by': 'project owner',
+        'reason': 'Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, '
+                  'with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven '
+                  'without an engine change. The generic typed declaration remains available and unqualified.'},
+    'feature.arbitrary-reentrancy': {
+        'decided': '2026-12-02', 'decided_by': 'project owner',
+        'reason': 'Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive '
+                  'behavior lease and the documented bounded/deferred reentrancy policy are the supported contract.'},
+}
+
 
 def methods(path: str, trait: str | None = None):
     source = (ADDON/path).read_text()
@@ -190,6 +206,11 @@ def generate():
             row['tests']=sorted(set(row['tests']+['tests/native_buffer_guard_smoke.py']))
             row['verification_plan']['existing_probes']=row['tests']
             row['note']+=' The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.'
+    by_id={row['id']:row for row in rows}
+    for identity,limit in DECLARED_LIMITS.items():
+        row=by_id[identity]
+        row.update(requirement='declared_limit',limit=dict(limit))
+        row['note']+=' Declared limit ('+limit['decided']+'): '+limit['reason']
     return {'schema':1,'engine':snapshot['engine'],'snapshot_sha256':hashlib.sha256(SNAPSHOT.read_bytes()).hexdigest(),
             'evidence_policy':'Presence is implemented, never automatically validated. Each release needs source-bound evidence. Platform approval comes only from that candidate source/ZIP-bound readiness reports.',
             'rows':rows}
@@ -208,6 +229,9 @@ def render(value):
     out += ['', '## Functional gaps and decisions','', '| ID | State | Phase | Decision / limit |','| --- | --- | --- | --- |']
     for row in rows:
         if row['classification']=='feature':out.append(f"| `{row['id']}` | {row['status']} | {row['next_phase']} | {row['note']} |")
+    limits=[row for row in rows if row['requirement']=='declared_limit']
+    out += ['', '## Declared limits','', 'Accepted by the project owner. These rows are excluded from mandatory coverage, never validated, and listed by the release gate.','', '| ID | Decided | Limit |','| --- | --- | --- |']
+    for row in limits:out.append(f"| `{row['id']}` | {row['limit']['decided']} | {row['limit']['reason']} |")
     out += ['', '## Required decisions','',
       '- Plug-in-owned adaptations must use public, version-matched APIs. Unsafe ABI fabrication is not a remedy for native defaults.',
       '- Any mandatory feature needing an engine/binding correction remains blocked until fixed and tested. A custom-engine profile must be declared separately.',

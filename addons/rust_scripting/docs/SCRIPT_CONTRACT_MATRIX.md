@@ -185,7 +185,7 @@ Inventory: 1487 rows; blocked: 39, implemented: 1408, not_implemented: 37, parti
 | `feature.native-debug-locals` | implemented | F07 | Linux/GDB stacks, scopes, structs/enums/containers and workers use iteration_smoke. Owned LLDB DAP adds Windows/macOS source breakpoints, locals, read-only field reads, worker selection and dock/shutdown probes. Every backend requires source-bound native evidence; snapshots remain fallback. |
 | `feature.thread-group-dispatch` | partial | F04 | Opt-in Arc<ParallelScript: Send + Sync> endpoints run process/physics in actual SceneTree sub-thread groups with owned scalar main-thread commands, exact generation cancellation and individual fallback when batching is enabled. Legacy behavior/methods and owner materialization remain main-thread-bound; arbitrary threaded ScriptInstance parity is not claimed. |
 | `feature.background-script-materialization` | blocked | F05 | Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked. |
-| `feature.arbitrary-reentrancy` | blocked | F04 | Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation. |
+| `feature.arbitrary-reentrancy` | blocked | F04 | Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation. Declared limit (2026-12-02): Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract. |
 | `feature.native-hot-reload` | not_implemented | R1 | Text reload does not replace machine code; restart workflow remains supported. |
 | `feature.web-export` | not_implemented | R2 | Separate upstream and browser viability; no support claim. |
 | `feature.guarded-export-bundles` | implemented | F09 | Public Rust Tools export uses staged output, atomic bundle publication and recoverable multi-file CLI publication. The stock EditorExportPlugin hook cannot cancel the engine exporter and remains a separate, unqualified path. |
@@ -203,6 +203,15 @@ Inventory: 1487 rows; blocked: 39, implemented: 1408, not_implemented: 37, parti
 | `feature.safe-workspace-edits` | implemented | F02 | Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Resource operations add disk snapshots, recoverable source journals, conflict refusal and source-file undo/redo; attached moves/removals remain in native FileSystem. |
 | `feature.native-export-platform` | implemented | F09 | Rust (transactional) registers a public EditorExportPlatformExtension in Project > Export and delegates an ordinary native preset through guarded ZIP publication. Unmodified stock presets remain a separate unqualified cancellation path. |
 | `feature.async-editor-actions` | implemented | F02 | Ticket/poll/cancel for definition, hover, references, rename and code actions; bounded retry of ContentModified and nonblocking analyzer restart. |
+
+## Declared limits
+
+Accepted by the project owner. These rows are excluded from mandatory coverage, never validated, and listed by the release gate.
+
+| ID | Decided | Limit |
+| --- | --- | --- |
+| `EditorVCSInterface._get_line_diff` | 2026-12-02 | Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven without an engine change. The generic typed declaration remains available and unqualified. |
+| `feature.arbitrary-reentrancy` | 2026-12-02 | Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract. |
 
 ## Required decisions
 

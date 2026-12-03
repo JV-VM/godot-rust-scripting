@@ -11470,9 +11470,14 @@
       "engine_required": true,
       "id": "EditorVCSInterface._get_line_diff",
       "implementation_owner": "rust/src/native_virtuals.rs",
+      "limit": {
+        "decided": "2026-12-02",
+        "decided_by": "project owner",
+        "reason": "Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven without an engine change. The generic typed declaration remains available and unqualified."
+      },
       "next_phase": "F04",
-      "note": "Generic typed declaration validates the pinned native signature/base and uses existing guarded Variant dispatch. Actual native delivery, threading and instantiability must be qualified per class; this is not blanket callback validation.",
-      "requirement": "mandatory_protocol",
+      "note": "Generic typed declaration validates the pinned native signature/base and uses existing guarded Variant dispatch. Actual native delivery, threading and instantiability must be qualified per class; this is not blanket callback validation. Declared limit (2026-12-02): Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven without an engine change. The generic typed declaration remains available and unqualified.",
+      "requirement": "declared_limit",
       "rust_api": "#[virtual_method]",
       "signature": {
         "arguments": [
@@ -60936,9 +60941,14 @@
       "classification": "feature",
       "id": "feature.arbitrary-reentrancy",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "limit": {
+        "decided": "2026-12-02",
+        "decided_by": "project owner",
+        "reason": "Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract."
+      },
       "next_phase": "F04",
-      "note": "Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation.",
-      "requirement": "mandatory_workflow",
+      "note": "Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation. Declared limit (2026-12-02): Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "blocked",

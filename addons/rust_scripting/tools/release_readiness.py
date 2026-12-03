@@ -22,6 +22,11 @@ def evaluate(policy, source_sha, archive_sha, reports, matrix, acceptances, prof
         if not value:failures.append(message)
     require(bool(re.fullmatch('[a-f0-9]{40}',source_sha)),'source: expected immutable full commit SHA')
     require(bool(re.fullmatch('[a-f0-9]{64}',archive_sha)),'archive: expected SHA-256')
+    limits=[row for row in matrix.get('rows',[]) if row.get('requirement')=='declared_limit']
+    for row in limits:
+        limit=row.get('limit') or {}
+        require(bool(limit.get('reason')) and bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(limit.get('decided',''))))
+                and bool(limit.get('decided_by')),'contracts: declared limit without an explicit decision record: '+str(row.get('id')))
     for profile in profiles:
         spec=policy['profiles'].get(profile)
         if spec is None:
@@ -79,7 +84,8 @@ def evaluate(policy, source_sha, archive_sha, reports, matrix, acceptances, prof
             if not acceptance.get('evidence_sha256') or not re.fullmatch('[a-f0-9]{64}',acceptance['evidence_sha256']):continue
             reviewed.append(acceptance['reviewer'])
         require(len(set(reviewed))>=policy['stable_requires']['independent_human_acceptances'],'acceptance: independent human/project review missing; automated fixtures are not acceptance by a user')
-    return {'status':'blocked' if failures else 'ready','stage':'stable' if stable else 'candidate','source_sha':source_sha,'archive_sha256':archive_sha,'profiles':profiles,'failures':failures,'mandatory_blockers':blockers}
+    return {'status':'blocked' if failures else 'ready','stage':'stable' if stable else 'candidate','source_sha':source_sha,'archive_sha256':archive_sha,'profiles':profiles,'failures':failures,'mandatory_blockers':blockers,
+            'declared_limits':[{'id':row.get('id'),'decided':(row.get('limit') or {}).get('decided'),'reason':(row.get('limit') or {}).get('reason')} for row in limits]}
 
 
 def main():
