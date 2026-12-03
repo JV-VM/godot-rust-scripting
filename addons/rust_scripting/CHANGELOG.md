@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.26 — release gate probe without mandatory gaps
+
+- The release-gate probe proves a real candidate stays blocked through missing human acceptance, qualification and evidence, instead of assuming mandatory gaps remain.
+
 ## 0.1.12-dev.25 — physics server buffers and owner triage
 
 - Add `RustPhysicsServer2D/3D` with typed `ServerQueries2D/3D` endpoints for `_body_test_motion`, `_body_collide_shape` and `_shape_collide`. Other server virtuals stay on the script; generated fallbacks report a missing required method.
