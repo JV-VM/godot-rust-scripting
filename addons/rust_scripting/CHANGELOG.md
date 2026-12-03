@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.27 — frame-local native debugger scopes
+
+- Native locals and watches read only frame-local DAP scopes. CodeLLDB's module-wide Static/Global scopes exceeded the DAP message bound on Windows.
+
 ## 0.1.12-dev.26 — release gate probe without mandatory gaps
 
 - The release-gate probe proves a real candidate stays blocked through missing human acceptance, qualification and evidence, instead of assuming mandatory gaps remain.
