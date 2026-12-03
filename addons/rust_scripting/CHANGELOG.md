@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.32 — Windows-portable qualification probes
+
+- Probes run on the Windows desktop: host export targets, LF fixtures, isolated editors keep the console launcher's GUI executable, host library suffixes and path separators, null direct space state for real pointer picking.
+- `binary_sources.py` prints ASCII-escaped JSON so its output decodes under any Windows console code page.
+
 ## 0.1.12-dev.31 — native Windows contract books
 
 - `tools/qualify_contracts.py` builds the per-contract proof book natively for the host profile; the policy names Windows probes for every mandatory contract. Rendered probes run on the Windows desktop.
