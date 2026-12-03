@@ -2,7 +2,7 @@
 """Real Inspector widgets, inert storage, UID moves and native signal generation."""
 import argparse,sys,hashlib,json
 from pathlib import Path
-from qualification_common import ADDON,Fixture,write_json, display_args, driver_args, DISPLAY_NAME
+from qualification_common import ADDON,Fixture,write_json, display_args, driver_args, DISPLAY_NAME, native_library
 from native_language_editor_smoke import instrument
 
 TOOL='''// godot-rust-script
@@ -69,7 +69,7 @@ def main():
   f.run('uid-rescan',[f.godot,'--headless','--editor','--path',str(f.project),'--import'])
   output=f.run('uid-runtime',[f.godot,'--headless','--path',str(f.project),'--script','res://handler_probe.gd'])
   if 'GENERATED_HANDLER_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-6000:])
-  native=next((f.addon/'rust/staged/debug').glob('*.so'));digest=hashlib.sha256(native.read_bytes()).hexdigest()
+  native=native_library(f.addon/'rust/staged/debug');digest=hashlib.sha256(native.read_bytes()).hexdigest()
   f.write('duplicate.rs',new.read_text(encoding='utf-8'));f.write('duplicate.rs.uid',Path(str(new)+'.uid').read_text(encoding='utf-8'))
   try:f.run('duplicate-uid-rejected',[sys.executable,str(f.addon/'rust/build_editor.py')])
   except RuntimeError:

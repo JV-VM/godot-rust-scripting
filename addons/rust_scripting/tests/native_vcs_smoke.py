@@ -6,7 +6,7 @@ import json
 import shutil
 from pathlib import Path
 
-from qualification_common import Fixture, write_json
+from qualification_common import Fixture, write_json, isolated_godot
 
 
 HOST = r'''use godot::builtin::AnyDictionary;
@@ -442,12 +442,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     arguments = parser.parse_args()
     fixture = Fixture(arguments.output)
-    isolated = fixture.root/'engine'
-    isolated.mkdir()
-    binary = isolated/'godot'
-    shutil.copy2(fixture.godot, binary)
-    (isolated/'_sc_').touch()
-    fixture.godot = str(binary)
+    fixture.godot = isolated_godot(fixture.godot, fixture.root/'engine')
     fixture.env['GODOT_BIN'] = fixture.godot
     fixture.write('vcs_backend.rs', BACKEND)
     fixture.write('tracked.gd', 'extends Node\nconst TRACKED_SOURCE = 5\n')

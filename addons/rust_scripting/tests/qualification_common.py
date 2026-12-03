@@ -34,6 +34,30 @@ def driver_args() -> list[str]:
     return [] if os.name == 'nt' else ['--rendering-driver', 'opengl3']
 
 
+# The host's desktop export target: (preset platform, export_game --os, binary, OS feature).
+HOST_EXPORT = (('Windows Desktop', 'windows', 'game.exe', 'windows') if os.name == 'nt'
+               else ('Linux', 'linux', 'game.x86_64', 'linux'))
+
+
+def native_library(directory: Path) -> Path:
+    """The staged native library, whatever the host's library suffix."""
+    return next(path for pattern in ('*.so', '*.dll', '*.dylib') for path in sorted(directory.glob(pattern)))
+
+
+def isolated_godot(source: str, folder: Path) -> str:
+    """Copy the pinned editor into its own self-contained folder, keeping its name.
+
+    Windows' *_console.exe launcher needs its own name and the sibling GUI executable.
+    """
+    folder.mkdir(parents=True)
+    godot = Path(source)
+    for item in [godot, godot.with_name(godot.name.replace('_console', ''))]:
+        if item.is_file() and not (folder/item.name).exists():
+            shutil.copy2(item, folder/item.name)
+    (folder/'_sc_').touch()
+    return str(folder/godot.name)
+
+
 class Fixture:
     def __init__(self, root: Path):
         self.root = root.resolve()
@@ -75,7 +99,8 @@ class Fixture:
         target = self.project / path
         target.parent.mkdir(parents=True, exist_ok=True)
         # Godot reads project files as UTF-8; Windows' locale default (cp1252) cannot encode them.
-        target.write_text(source, encoding='utf-8')
+        # LF on every host, so probes test the same fixture bytes everywhere.
+        target.write_text(source, encoding='utf-8', newline='\n')
 
     def run(self, name: str, args: list[str], timeout: int = 240, env: dict | None = None) -> str:
         started = time.monotonic()
@@ -119,11 +144,12 @@ class Fixture:
             selection = 'export_filter="resources"\nexport_files=PackedStringArray(' + ", ".join(json.dumps(path) for path in paths) + ')'
         mode = 'debug' if debug else 'release'
         template = self.env['GODOT_EXPORT_'+mode.upper()+'_TEMPLATE']
-        self.write("export_presets.cfg", '[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\n'+selection+'\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/'+mode+'='+json.dumps(template)+'\n')
-        binary = self.root / ("export-debug" if debug else "export") / "game.x86_64"
+        platform_name, os_name, binary_name, _ = HOST_EXPORT
+        self.write("export_presets.cfg", '[preset.0]\nname="Desktop"\nplatform='+json.dumps(platform_name)+'\nrunnable=true\n'+selection+'\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/'+mode+'='+json.dumps(template)+'\n')
+        binary = self.root / ("export-debug" if debug else "export") / binary_name
         output = self.run("export", [sys.executable, str(self.addon / "tools/export_game.py"), "--godot", self.godot,
-                            "--project", str(self.project), "--os", "linux", "--arch", "x86_64",
-                            "--preset", "Linux", "--output", str(binary), *(["--debug"] if debug else [])], timeout=600)
+                            "--project", str(self.project), "--os", os_name, "--arch", "x86_64",
+                            "--preset", "Desktop", "--output", str(binary), *(["--debug"] if debug else [])], timeout=600)
         if "\nERROR:" in output or "SCRIPT ERROR:" in output:
             raise RuntimeError("Positive fixture export emitted engine errors: " + output[-5000:])
         return binary

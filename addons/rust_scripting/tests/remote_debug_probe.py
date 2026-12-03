@@ -134,9 +134,12 @@ def validate(root:Path,project:Path,env:dict):
     args=[godot,'--headless','--path',str(server_project),'--script','res://server.gd','--',str(port),str(root/'remote-transcript.json'),str(ready)]
     server=subprocess.Popen(args,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     try:
-        deadline=time.monotonic()+10
+        # A cold editor start on a small Windows VM can exceed ten seconds.
+        deadline=time.monotonic()+60
         while not ready.exists():
-            if server.poll() is not None or time.monotonic()>deadline:raise RuntimeError(server.communicate(timeout=1)[0])
+            if server.poll() is not None or time.monotonic()>deadline:
+                if server.poll() is None:server.kill()
+                raise RuntimeError('Remote debug server did not become ready:\n'+server.communicate(timeout=10)[0])
             time.sleep(.02)
         output=run([godot,'--headless','--remote-debug',f'tcp://127.0.0.1:{port}','--ignore-error-breaks','--path',str(project),'--script','res://remote.gd'],env,timeout=25)
         (root/'remote-client.log').write_text(output, encoding='utf-8')

@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse,json,os,re,sys,zipfile
 from pathlib import Path
-from qualification_common import Fixture,write_json, display_args, DISPLAY_NAME
+from qualification_common import Fixture,write_json, display_args, DISPLAY_NAME, HOST_EXPORT
 
 SOURCE='''// godot-rust-script
 use godot::prelude::*;
@@ -92,7 +92,7 @@ def main():
   f.write('node.rs',SOURCE);f.write('main.gd','extends Node\nfunc _ready():\n await get_tree().process_frame\n get_tree().quit(0)\n')
   f.write('main.tscn','[gd_scene load_steps=3 format=3]\n[ext_resource type="Script" path="res://node.rs" id="1"]\n[ext_resource type="Script" path="res://main.gd" id="2"]\n[node name="Main" type="Node"]\nscript=ExtResource("2")\n[node name="Rust" type="Node" parent="."]\nscript=ExtResource("1")\n')
   f.config+='run/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n';f.write('project.godot',f.config)
-  f.write('export_presets.cfg','[preset.0]\nname="Desktop"\nplatform="Linux"\nrunnable=false\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/debug='+json.dumps(f.env['GODOT_EXPORT_DEBUG_TEMPLATE'])+'\n[preset.1]\nname="RustBundle"\nplatform="Rust (transactional)"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.1.options]\nrust/native_preset="Desktop"\n')
+  f.write('export_presets.cfg','[preset.0]\nname="Desktop"\nplatform='+json.dumps(HOST_EXPORT[0])+'\nrunnable=false\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter=""\n[preset.0.options]\nbinary_format/architecture="x86_64"\ncustom_template/debug='+json.dumps(f.env['GODOT_EXPORT_DEBUG_TEMPLATE'])+'\n[preset.1]\nname="RustBundle"\nplatform="Rust (transactional)"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.1.options]\nrust/native_preset="Desktop"\n')
   f.build();f.editor_probe(EDITOR)
   bundle=f.root/'native-game.zip';display=[*display_args(), '--rendering-method','gl_compatibility','--audio-driver','Dummy'] if a.gui else ['--headless']
   text=f.run('native-dialog',[f.godot,*display,'--language','en','--editor','--path',str(f.project)],env={**f.env,'RUST_NATIVE_BUNDLE':str(bundle)},timeout=900)
@@ -104,7 +104,9 @@ def main():
    for entry in archive.infolist():
     path=target/entry.filename
     if path.is_file():path.chmod((entry.external_attr>>16)&0o777 or 0o644)
-  text=f.run('exported-runtime',[str(target/'game.x86_64'),'--headless'],env={**f.env,'PATH':'/usr/bin:/bin'})
+  # The exported game must not depend on the developer PATH (a minimal one on POSIX).
+  runtime_env={**f.env,'PATH':'/usr/bin:/bin'} if os.name!='nt' else f.env
+  text=f.run('exported-runtime',[str(target/HOST_EXPORT[2]),'--headless'],env=runtime_env)
   if 'NATIVE_PLATFORM_GAME_PASS' not in text or '\nERROR:' in text:raise RuntimeError(text[-6000:])
   checks=['native-dialog-success','native-dialog-failure','native-failure-preserves-bundle','exported-runtime']
   write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':DISPLAY_NAME if a.gui else 'headless','checks':checks,'contract_assertions':[{'id':'feature.native-export-platform','status':'pass','delivery':'workflow','checks':checks}],'entrypoint':'Project > Export > Rust (transactional); the ordinary native preset is delegated, not patched.'})

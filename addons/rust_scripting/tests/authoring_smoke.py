@@ -2,7 +2,7 @@
 """Typed authoring, generated handlers and independent pure Cargo code in real Godot."""
 import argparse,json,sys,hashlib
 from pathlib import Path
-from qualification_common import Fixture,write_json
+from qualification_common import Fixture,write_json, native_library
 
 SOURCE='''// godot-rust-script
 // godot-rust-base: Node3D
@@ -98,7 +98,7 @@ def main():
   f.build();f.write('probe.gd',PROBE)
   output=f.run('runtime',[f.godot,'--headless','--path',str(f.project),'--script','res://probe.gd'])
   if 'AUTHORING_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-6000:])
-  native=next((f.addon/'rust/staged/debug').glob('*.so'));digest=hashlib.sha256(native.read_bytes()).hexdigest()
+  native=native_library(f.addon/'rust/staged/debug');digest=hashlib.sha256(native.read_bytes()).hexdigest()
   original=f.project/'adapter.rs'
   bad=SOURCE.replace('self.count=count;Ok(())','let wrong:i64="invalid";self.count=count;Ok(())')
   original.write_text(bad, encoding='utf-8')

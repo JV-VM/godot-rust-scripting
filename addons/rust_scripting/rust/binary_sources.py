@@ -166,5 +166,6 @@ def main():
     for path in paths:
         if path.stat().st_size>MAX_BYTES:raise ValueError(str(path)+': binary resource exceeds 64 MiB discovery budget')
         result[str(path)]=sources(path.read_bytes())
-    print(json.dumps(result,ensure_ascii=False))
+    # ASCII escapes keep stdout decodable under any console code page (cp1252 on Windows).
+    print(json.dumps(result))
 if __name__=='__main__':main()

@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from qualification_common import Fixture, write_json
+from qualification_common import HOST_EXPORT, Fixture, write_json
 
 
 SOURCE = r'''// godot-rust-script
@@ -26,7 +26,7 @@ impl Script {
     #[virtual_method]
     fn _begin_customize_resources(&self, platform: Option<Gd<EditorExportPlatform>>,
                                   features: PackedStringArray) -> bool {
-        platform.is_some() && features.as_slice().iter().any(|value| *value == "linux")
+        platform.is_some() && features.as_slice().iter().any(|value| *value == "HOST_FEATURE")
     }
 
     #[virtual_method]
@@ -106,7 +106,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     fixture = Fixture(parser.parse_args().output)
-    fixture.write('customizer.rs', SOURCE)
+    platform_name, _, _, feature = HOST_EXPORT
+    fixture.write('customizer.rs', SOURCE.replace('HOST_FEATURE', feature))
     fixture.write('custom_gradient.tres', '[gd_resource type="Gradient" format=3]\n[resource]\n'
                   'colors = PackedColorArray(0.125, 0.25, 0.375, 1, 1, 1, 1, 1)\n')
     fixture.write('custom_scene.tscn', '[gd_scene format=3]\n[node name="BeforeRust" type="Node"]\n')
@@ -114,7 +115,7 @@ def main():
     fixture.write('main.tscn', '[gd_scene format=3]\n[node name="Main" type="Node"]\n')
     fixture.config += 'run/main_scene="res://main.tscn"\n'
     fixture.write('project.godot', fixture.config)
-    fixture.write('export_presets.cfg', '[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\n'
+    fixture.write('export_presets.cfg', '[preset.0]\nname="Desktop"\nplatform=' + json.dumps(platform_name) + '\nrunnable=true\n'
                   'export_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n'
                   '[preset.0.options]\nbinary_format/architecture="x86_64"\n')
     fixture.build()
@@ -122,7 +123,7 @@ def main():
     for revision, green in [('401', '0.5'), ('905', '0.75')]:
         package = fixture.root/f'customized-{revision}.pck'
         log = fixture.run(f'pack-{revision}', [fixture.godot, '--headless', '--path', str(fixture.project),
-                                              '--export-pack', 'Linux', str(package)],
+                                              '--export-pack', 'Desktop', str(package)],
                           env={**fixture.env, 'RUST_EXPORT_FIXTURE_HASH': revision}, timeout=90)
         if f'EXPORT_CUSTOMIZATION hash {revision}' not in log or (
                 'EXPORT_CUSTOMIZATION name RustContractCustomization' not in log):

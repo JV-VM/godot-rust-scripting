@@ -7,7 +7,7 @@ import shutil
 import sys
 
 from native_language_editor_smoke import instrument
-from qualification_common import ADDON, Fixture, write_json, display_args
+from qualification_common import ADDON, Fixture, write_json, display_args, isolated_godot
 
 sys.path.insert(0, str(ADDON/"tools"))
 from qualification_display import virtual_display
@@ -285,12 +285,7 @@ def main():
     parser.add_argument('--xvfb')
     arguments = parser.parse_args()
     fixture = Fixture(arguments.output)
-    local = fixture.root/'engine'
-    local.mkdir()
-    binary = local/'godot'
-    shutil.copy2(fixture.godot, binary)
-    (local/'_sc_').touch()
-    fixture.godot = str(binary)
+    fixture.godot = isolated_godot(fixture.godot, fixture.root/'engine')
     fixture.env['GODOT_BIN'] = fixture.godot
     fixture.write('source.rs', SOURCE)
     fixture.write('attach_scene.tscn', '[gd_scene format=3]\n[node name="Scene" type="Node"]\n'

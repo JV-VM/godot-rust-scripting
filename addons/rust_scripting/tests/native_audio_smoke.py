@@ -166,7 +166,7 @@ def main():
         f.write('audio.rs',SOURCE);f.write('probe.gd',PROBE);f.build()
         output=f.run('runtime',[f.godot,'--headless','--audio-driver','Dummy','--path',str(f.project),'--script','res://probe.gd'],timeout=30)
         errors=[line for line in output.splitlines() if line.startswith(('ERROR:','SCRIPT ERROR:'))]
-        hooks=[line for line in errors if re.fullmatch(r'ERROR: \[panic src/bridge/scripts/source_[a-f0-9]+\.rs:\d+\]',line)]
+        hooks=[line for line in errors if re.fullmatch(r'ERROR: \[panic src[/\\]bridge[/\\]scripts[/\\]source_[a-f0-9]+\.rs:\d+\]',line)]
         expected=['ERROR: Rust native audio mix panicked: audio fixture panic']*2+['ERROR: Rust native audio effect panicked: effect fixture panic']
         if 'NATIVE_AUDIO_PASS' not in output or len(hooks)!=3 or sorted(line for line in errors if line not in hooks)!=sorted(expected):
             raise RuntimeError(output[-12000:])
