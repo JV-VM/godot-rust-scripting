@@ -1,9 +1,14 @@
+import os
 import sys
+import tempfile
+import threading
+import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from qualify_linux import PREFLIGHT, Steps
+from qualify_linux import PREFLIGHT, Steps, prepare_workers, run_tasks
 
 
 def fail():
@@ -49,6 +54,64 @@ class QualificationSteps(unittest.TestCase):
 
     def test_preflight_covers_the_probes_that_failed_late(self):
         self.assertTrue({'release-gate', 'path-state', 'iteration', 'native-cpp-consumer'} <= set(PREFLIGHT))
+
+
+class ParallelTasks(unittest.TestCase):
+    def test_single_job_keeps_serial_order_without_workers(self):
+        seen = []
+        tasks = [(name, None, lambda env, name=name: seen.append((name, env))) for name in 'abc']
+        run_tasks(tasks, Steps(), jobs=1)
+        self.assertEqual(seen, [('a', {}), ('b', {}), ('c', {})])
+
+    def test_parallel_tasks_hold_exclusive_workers_within_the_job_bound(self):
+        workers = [{'GODOT_BIN': f'w{i}'} for i in range(3)]
+        lock, active, peak, held = threading.Lock(), [0], [0], set()
+        def action(env):
+            with lock:
+                self.assertNotIn(env['GODOT_BIN'], held)
+                held.add(env['GODOT_BIN']); active[0] += 1; peak[0] = max(peak[0], active[0])
+            time.sleep(0.05)
+            with lock:
+                held.discard(env['GODOT_BIN']); active[0] -= 1
+        steps = Steps()
+        run_tasks([(f't{i}', None, action) for i in range(9)], steps, jobs=3, workers=workers)
+        self.assertEqual(peak[0], 3)
+        self.assertEqual(sorted(steps.passed), sorted(f't{i}' for i in range(9)))
+
+    def test_parallel_official_mode_still_fails(self):
+        def bad(env):
+            raise RuntimeError('probe failed')
+        with self.assertRaisesRegex(RuntimeError, 'probe failed'):
+            run_tasks([('a', None, lambda env: None), ('b', None, bad)], Steps(), jobs=2,
+                      workers=[{'GODOT_BIN': 'w0'}, {'GODOT_BIN': 'w1'}])
+
+    def test_parallel_keep_going_records_every_failure(self):
+        def bad(env):
+            raise RuntimeError('probe failed')
+        steps = Steps(keep_going=True)
+        run_tasks([('a', None, bad), ('b', None, lambda env: None), ('c', None, bad)], steps, jobs=2,
+                  workers=[{'GODOT_BIN': 'w0'}, {'GODOT_BIN': 'w1'}])
+        self.assertEqual(sorted(row['step'] for row in steps.failures), ['a', 'c'])
+
+    def test_workers_share_the_pinned_binary_but_not_editor_data(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary) / 'Godot'
+            (home / 'editor_data' / 'export_templates').mkdir(parents=True)
+            binary = home / 'godot.bin'
+            binary.write_bytes(b'pinned')
+            (home / '._sc_').touch()
+            with patch.dict(os.environ, {'GODOT_BIN': str(binary)}):
+                workers = prepare_workers(Path(temporary) / 'out', 2)
+            self.assertEqual(len({w['GODOT_BIN'] for w in workers}), 2)
+            for env in workers:
+                copy = Path(env['GODOT_BIN'])
+                self.assertEqual(copy.read_bytes(), b'pinned')
+                self.assertEqual(copy.stat().st_ino, binary.stat().st_ino)
+                self.assertTrue((copy.parent / '._sc_').exists())
+                templates = copy.parent / 'editor_data' / 'export_templates'
+                self.assertTrue(templates.is_symlink())
+                self.assertEqual(templates.resolve(), (home / 'editor_data' / 'export_templates').resolve())
+                self.assertEqual(set(env), {'GODOT_BIN'})
 
 
 if __name__ == '__main__':

@@ -9,6 +9,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 import time
 import zipfile
 
@@ -28,6 +29,8 @@ class Fixture:
         self.env = {**os.environ, "GODOT_RUST_SCRIPTING_DIST_DIR": str(self.root / "dist")}
         self.godot = self.env["GODOT_BIN"]
         self.commands = []
+        # Parallel qualification steps share one fixture's command record.
+        self._commands_lock = threading.Lock()
         canonical=self.env.get("RUST_QUALIFICATION_ARCHIVE")
         if canonical:
             sys.path.insert(0,str(ADDON/'tools'))
@@ -75,8 +78,9 @@ class Fixture:
                 process.wait()
                 record.update(exit=process.returncode, timeout=True)
         record["seconds"] = round(time.monotonic() - started, 3)
-        self.commands.append(record)
-        write_json(self.root / "commands.json", {"commands": self.commands})
+        with self._commands_lock:
+            self.commands.append(record)
+            write_json(self.root / "commands.json", {"commands": self.commands})
         text = log.read_text(errors="replace", encoding='utf-8')
         if record["exit"]:
             raise RuntimeError(f"{name}: exit {record['exit']}\n{text[-5000:]}")

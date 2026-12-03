@@ -26,6 +26,8 @@ The official run stops at the first failure, so each regression found late costs
 - `--only name[,name]` selects steps by name; `--changed-since REF` adds every step whose test script changed since REF. Both combine with `--preflight`.
 - `--keep-going` runs the whole campaign and records every failure instead of stopping.
 
+`--jobs N` runs the independent contract, authoring and rendered probes on N isolated workers; it applies to official and diagnostic runs alike. Each worker uses a hardlink of the pinned Godot binary (identical SHA-256) in its own self-contained directory with a private `editor_data`, so parallel editors never share editor settings, and export templates are shared read-only. Each rendered probe owns its X11 display. Cargo keeps one shared `CARGO_TARGET_DIR`; the plug-in's artifact lock already serializes editor and export compilation and promotion. Timing-sensitive steps (`iteration`, `workloads`, `runtime-campaign`, the headless and X11 editor scale/action campaigns and `package-campaign`) and the regression suite still run alone afterwards. `--jobs 1` keeps the historical serial order.
+
 Diagnostic runs write `diagnostic.json` with all failures, passed and skipped steps, and a `qualification.json` whose status is `blocked` with `mode: diagnostic`. They produce no platform result, proof book or readiness report. Fix everything they find, then run the official fail-fast mode on the frozen ZIP for evidence.
 
 ## Mandatory evidence

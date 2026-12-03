@@ -8,8 +8,10 @@ import os
 import platform
 import re
 from pathlib import Path
+import shutil
 import subprocess
 import sys
+import threading
 
 ADDON=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ADDON/'tests'))
@@ -82,7 +84,82 @@ class Steps:
                 'failures': self.failures, 'passed': self.passed, 'skipped': self.skipped}
 
 
-def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=False, steps=None):
+
+def prepare_workers(root, count):
+    """Isolated environments for parallel probes.
+
+    Each worker gets its own self-contained Godot (a hardlink of the pinned
+    binary, so the bytes and SHA-256 are identical) with a private editor_data;
+    export templates are shared read-only. Concurrent editors therefore never
+    write the same editor settings, including the user's own editor.
+
+    Cargo keeps the one shared CARGO_TARGET_DIR: editor and export builds take
+    the plug-in's artifact lock for compile and promotion. A shared build-dir
+    is not used, because unhashed cdylib outputs of different projects would
+    overwrite each other there.
+    """
+    godot = Path(os.environ['GODOT_BIN']).resolve()
+    home = godot.parent
+    workers = []
+    for index in range(count):
+        base = root/'workers'/f'w{index}'
+        (base/'editor_data').mkdir(parents=True)
+        binary = base/godot.name
+        try:
+            os.link(godot, binary)
+        except OSError:
+            shutil.copy2(godot, binary)
+        if (home/'._sc_').exists() or (home/'_sc_').exists():
+            (base/'._sc_').touch()
+        templates = home/'editor_data'/'export_templates'
+        if templates.is_dir():
+            (base/'editor_data'/'export_templates').symlink_to(templates, target_is_directory=True)
+        workers.append({'GODOT_BIN': str(binary)})
+    return workers
+
+
+def run_tasks(tasks, steps, jobs=1, workers=None):
+    """Run (name, script, action(worker_env)) tasks.
+
+    jobs == 1 keeps the historical serial order. In parallel, each running task
+    holds one worker environment; in official mode the first failure stops new
+    tasks and is re-raised after the running ones finish.
+    """
+    if jobs <= 1 or not workers:
+        for name, script, action in tasks:
+            steps.run(name, lambda action=action: action({}), script=script)
+        return
+    import queue
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    free = queue.Queue()
+    for env in workers[:jobs]:
+        free.put(env)
+    stop = threading.Event()
+
+    def work(name, script, action):
+        if stop.is_set():
+            return
+        env = free.get()
+        try:
+            steps.run(name, lambda: action(env), script=script)
+        except BaseException:
+            stop.set()
+            raise
+        finally:
+            free.put(env)
+
+    error = None
+    with ThreadPoolExecutor(max_workers=min(jobs, len(workers))) as pool:
+        for future in as_completed([pool.submit(work, *task) for task in tasks]):
+            try:
+                future.result()
+            except Exception as exc:
+                error = error or exc
+    if error:
+        raise error
+
+
+def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=False, steps=None, defer=False):
     sdk_packages = json.loads(fixture.run(
         'locked-sdk', ['cargo', 'metadata', '--offline', '--locked', '--format-version', '1',
                        '--manifest-path', str(fixture.addon/'rust/Cargo.toml')]
@@ -128,16 +205,20 @@ def run_contract_cases(root, fixture, source, reports, *, xvfb, graph_export=Fal
         cases.append(('native-cpp-consumer', 'native_cpp_contract_smoke.py',
                       ['--godot-source-archive', cpp_source]))
     steps = steps or Steps()
+    tasks = []
     for name, script, extra in cases:
-        def case(name=name, script=script, extra=extra):
+        def case(worker, name=name, script=script, extra=extra):
             print('QUALIFICATION', name, flush=True)
             fixture.run(name, [sys.executable, str(source/'tests'/script), '--output', str(root/name),
-                               *map(str, extra)], env=canonical_env, timeout=1200)
+                               *map(str, extra)], env={**canonical_env, **worker}, timeout=1200)
             reports[name] = json.loads((root/name/'result.json').read_text(encoding='utf-8'))
             if reports[name]['status'] != 'pass':
                 raise RuntimeError(f'{name} reported {reports[name]["status"]}')
             retire_native_copies(root/name)
-        steps.run(name, case, script=script)
+        tasks.append((name, script, case))
+    if defer:
+        return tasks
+    run_tasks(tasks, steps)
 
 def collect_contracts(root, fixture, source, names):
     from contract_evidence import collect, verify
@@ -171,7 +252,10 @@ def main():
                         help='Diagnostic: comma-separated step names to run (implies --keep-going)')
     parser.add_argument('--changed-since',metavar='REF',
                         help='Diagnostic: also run steps whose test script changed since REF (implies --keep-going)')
+    parser.add_argument('--jobs',type=int,default=1,
+                        help='Run independent probes on N isolated workers; timing-sensitive probes still run alone')
     args=parser.parse_args()
+    if args.jobs<1:parser.error('--jobs must be at least 1')
     only=set(PREFLIGHT) if args.preflight else None
     if args.only:only=(only or set())|{name for value in args.only for name in value.split(',') if name}
     changed=[]
@@ -203,6 +287,11 @@ def main():
     if not os.environ.get('GODOT_EXPORT_RELEASE_TEMPLATE'):parser.error('release template is required')
     if not args.previous_install_zip or not args.previous_install_zip.is_file():parser.error('previous release ZIP missing')
     root=args.output.resolve();root.mkdir(parents=True,exist_ok=False)
+    workers=None
+    if args.jobs>1:
+        workers=prepare_workers(root,args.jobs)
+        # Every step, including the serial ones, uses an isolated worker editor.
+        os.environ.update(workers[0])
     fixture=None;reports={};audits=[]
     try:
         fixture=Fixture(root/'runner')
@@ -222,18 +311,34 @@ def main():
         def execute(name, script, extra=(), env=None, timeout=1200):
             print('QUALIFICATION',name,flush=True)
             return fixture.run(name,[sys.executable,str(source/'tests'/script),*map(str,extra)],timeout=timeout,env=env)
-        def probe(name, script, extra, report=None, env=None, timeout=1200):
-            """One probe step: run it, load its report and retire its native copies."""
+        def probe_task(name, script, extra, report=None, env=None, timeout=1200, display=False):
+            """A probe: run it, load its report and retire its native copies."""
             report=report or name
-            def action():
-                execute(name,script,['--output',root/report,*extra],env=env,timeout=timeout)
+            def action(worker):
+                def launch(extra_env):
+                    execute(name,script,['--output',root/report,*extra],env={**(env or fixture.env),**worker,**extra_env},timeout=timeout)
+                if display:
+                    # Each rendered probe owns an isolated X11 display.
+                    screen=root/'workers'/('display-'+name);screen.mkdir(parents=True,exist_ok=True)
+                    with virtual_display(screen,args.xvfb) as number:
+                        launch({'DISPLAY':number,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'})
+                else:
+                    launch({})
                 reports[report]=json.loads((root/report/'result.json').read_text(encoding='utf-8'))
                 if reports[report]['status']=='pass':retire_native_copies(root/report)
-            steps.run(name,action,script=script)
-        run_contract_cases(root, fixture, source, reports, xvfb=args.xvfb, graph_export=True, steps=steps)
+            return (name,script,action)
+        def probe(name, script, extra, **options):
+            name,script,action=probe_task(name,script,extra,**options)
+            steps.run(name,lambda:action({}),script=script)
+        # Phase 1: independent probes, in parallel when --jobs > 1.
+        tasks=run_contract_cases(root, fixture, source, reports, xvfb=args.xvfb, graph_export=True, steps=steps, defer=True)
         # New authoring/runtime/persistence must qualify their own source, including export.
         for name,script,extra in [('path-state','path_state_smoke.py',[]),('native-profile-official','native_profile_smoke.py',['--profile','official']),('embedded-binary','embedded_binary_smoke.py',[]),('embedded-editor','embedded_editor_smoke.py',[]),('embedded-editor-binary','embedded_editor_smoke.py',['--binary']),('resource-edits-headless','resource_edits_smoke.py',[]),('native-export-headless','native_export_smoke.py',[]),('authoring','authoring_smoke.py',[]),('native-headless','native_runtime_smoke.py',[]),('persistence','persistence_smoke.py',['--export']),('persistence-editor-headless','persistence_editor_smoke.py',[]),('guarded-export-headless','guarded_export_smoke.py',[])]:
-            probe(name,script,extra)
+            tasks.append(probe_task(name,script,extra))
+        for name,script in [('resource-edits-x11','resource_edits_smoke.py'),('native-export-x11','native_export_smoke.py'),('native-x11','native_runtime_smoke.py'),('persistence-editor-x11','persistence_editor_smoke.py'),('guarded-export-x11','guarded_export_smoke.py')]:
+            tasks.append(probe_task(name,script,['--gui'],display=True))
+        run_tasks(tasks,steps,args.jobs,workers)
+        # Phase 2: timing-sensitive probes run alone.
         for name,script,extra in [('iteration','iteration_smoke.py',[]),('workloads','workload_campaign.py',['--repetitions',policy['workload_repetitions']])]:
             probe(name,script,extra,timeout=1500)
         # Block 1: repeated runtime behavior and real shutdown in debug/release.
@@ -243,12 +348,8 @@ def main():
                 '--burst',policy['editor_burst'],'--recoveries',policy['editor_recoveries']]
         probe('editor-headless','editor_scale.py',common)
         probe('editor-actions-headless','editor_actions_smoke.py',[])
-        x11=[('resource-edits-x11','resource_edits_smoke.py',['--gui']),('native-export-x11','native_export_smoke.py',['--gui']),('native-x11','native_runtime_smoke.py',['--gui']),('persistence-editor-x11','persistence_editor_smoke.py',['--gui']),('guarded-export-x11','guarded_export_smoke.py',['--gui']),('editor-x11','editor_scale.py',[*common,'--gui']),('editor-actions-x11','editor_actions_smoke.py',['--gui'])]
-        if any(steps.selected(name,script) for name,script,_ in x11):
-            with virtual_display(root,args.xvfb) as display:
-                env={**fixture.env,'DISPLAY':display,'LIBGL_ALWAYS_SOFTWARE':'1','__GLX_VENDOR_LIBRARY_NAME':'mesa'}
-                for name,script,extra in x11:
-                    probe(name,script,extra,env=env)
+        probe('editor-x11','editor_scale.py',[*common,'--gui'],display=True)
+        probe('editor-actions-x11','editor_actions_smoke.py',['--gui'],display=True)
         # Block 3: both archives, a genuine older installation, abrupt kill and
         # the existing contract regressions remain mandatory release evidence.
         probe('package-campaign','package_campaign.py',['--previous-install-zip',args.previous_install_zip.resolve(),'--repetitions',policy['install_repetitions_per_zip']],report='packages')
