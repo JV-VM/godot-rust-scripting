@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.31 — native Windows contract books
+
+- `tools/qualify_contracts.py` builds the per-contract proof book natively for the host profile; the policy names Windows probes for every mandatory contract. Rendered probes run on the Windows desktop.
+
 ## 0.1.12-dev.30 — per-worker Cargo caches
 
 - Parallel qualification workers use separate Cargo target dirs; fixtures sharing one could reuse each other's build scripts and libraries.
