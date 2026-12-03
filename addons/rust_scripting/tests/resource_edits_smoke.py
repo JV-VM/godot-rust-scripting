@@ -76,7 +76,10 @@ def main():
   if 'RESOURCE_EDIT_CONTRACT_PASS' not in text or 'SCRIPT ERROR:' in text or '\nERROR:' in text:raise RuntimeError(text[-7000:])
   write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':['create-file','rename-file','delete-file','ordered-new-file-text-edit','native-editor-undo','native-editor-redo','stale-disk-preservation','startup-crash-recovery','coalesced-safe-filesystem-scan'], 'contract_assertions':[{'id':'feature.safe-workspace-edits','status':'pass','delivery':'workflow',
     'checks':['create-file','rename-file','delete-file','ordered-new-file-text-edit',
-              'native-editor-undo','native-editor-redo','stale-disk-preservation','startup-crash-recovery']}],
+              'native-editor-undo','native-editor-redo','stale-disk-preservation','startup-crash-recovery']},
+    {'id':'feature.resource-operation-edits','status':'pass','delivery':'workflow',
+    'checks':['create-file','rename-file','delete-file','ordered-new-file-text-edit','native-editor-undo',
+              'native-editor-redo','stale-disk-preservation','startup-crash-recovery','coalesced-safe-filesystem-scan']}],
   'limit':'Attached/UID-bearing moves/removals use Godot FileSystem; resource operations require saved source snapshots.'})
  except Exception as e:
   write_json(f.root/'result.json',{'status':'fail','error':str(e),'provenance':f.provenance});raise

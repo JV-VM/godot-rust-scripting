@@ -11473,7 +11473,9 @@
       "limit": {
         "decided": "2026-12-02",
         "decided_by": "project owner",
-        "reason": "Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven without an engine change. The generic typed declaration remains available and unqualified."
+        "reason": "Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven without an engine change. The generic typed declaration remains available and unqualified.",
+        "requirement": "mandatory_protocol",
+        "scope": "all-profiles"
       },
       "next_phase": "F04",
       "note": "Generic typed declaration validates the pinned native signature/base and uses existing guarded Variant dispatch. Actual native delivery, threading and instantiability must be qualified per class; this is not blanket callback validation. Declared limit (2026-12-02): Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven without an engine change. The generic typed declaration remains available and unqualified.",
@@ -52627,9 +52629,16 @@
       "engine_required": true,
       "id": "TextServerExtension._shaped_text_get_glyphs",
       "implementation_owner": "rust/src/class_callbacks.rs",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+        "requirement": "mandatory_protocol",
+        "scope": "all-profiles"
+      },
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
-      "requirement": "mandatory_protocol",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval. Declared limit (2026-12-03): Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "signature": {
         "arguments": [
@@ -52672,9 +52681,16 @@
       "engine_required": true,
       "id": "TextServerExtension._shaped_text_sort_logical",
       "implementation_owner": "rust/src/class_callbacks.rs",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+        "requirement": "mandatory_protocol",
+        "scope": "all-profiles"
+      },
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
-      "requirement": "mandatory_protocol",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval. Declared limit (2026-12-03): Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "signature": {
         "arguments": [
@@ -53088,9 +53104,16 @@
       "engine_required": true,
       "id": "TextServerExtension._shaped_text_get_ellipsis_glyphs",
       "implementation_owner": "rust/src/class_callbacks.rs",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+        "requirement": "mandatory_protocol",
+        "scope": "all-profiles"
+      },
       "next_phase": "F04",
-      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval.",
-      "requirement": "mandatory_protocol",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval. Declared limit (2026-12-03): Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "signature": {
         "arguments": [
@@ -60791,9 +60814,16 @@
       "classification": "feature",
       "id": "feature.native-default-arguments",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Official Godot 4.7.2 copies MethodInfo default arguments incorrectly, so native default metadata is omitted. Defaults still apply through dispatch. The contracts-v1/v2 engine profiles implement and prove it.",
+        "requirement": "mandatory_workflow",
+        "scope": "stock-engine"
+      },
       "next_phase": "F03",
-      "note": "Godot 4.7 MethodInfo ABI limitation; dictionary metadata + dispatch fallback is not native default metadata parity.",
-      "requirement": "mandatory_workflow",
+      "note": "Godot 4.7 MethodInfo ABI limitation; dictionary metadata + dispatch fallback is not native default metadata parity. Declared limit on the official engine (2026-12-03): Official Godot 4.7.2 copies MethodInfo default arguments incorrectly, so native default metadata is omitted. Defaults still apply through dispatch. The contracts-v1/v2 engine profiles implement and prove it.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "blocked",
@@ -60813,9 +60843,16 @@
       "classification": "feature",
       "id": "feature.automatic-static-syntax",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Official Godot 4.7.2 has no ScriptExtension call_static hook for arbitrary names. Use script.instantiate([...]) and script.invoke_static(\"name\", [...]). The contracts-v1/v2 engine profiles implement and prove Math.new() / Math.multiply(5) syntax.",
+        "requirement": "mandatory_workflow",
+        "scope": "stock-engine"
+      },
       "next_phase": "F03",
-      "note": "ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract.",
-      "requirement": "mandatory_workflow",
+      "note": "ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract. Declared limit on the official engine (2026-12-03): Official Godot 4.7.2 has no ScriptExtension call_static hook for arbitrary names. Use script.instantiate([...]) and script.invoke_static(\"name\", [...]). The contracts-v1/v2 engine profiles implement and prove Math.new() / Math.multiply(5) syntax.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "blocked",
@@ -60894,11 +60931,11 @@
       "id": "feature.thread-group-dispatch",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F04",
-      "note": "Opt-in Arc<ParallelScript: Send + Sync> endpoints run process/physics in actual SceneTree sub-thread groups with owned scalar main-thread commands, exact generation cancellation and individual fallback when batching is enabled. Legacy behavior/methods and owner materialization remain main-thread-bound; arbitrary threaded ScriptInstance parity is not claimed.",
+      "note": "Opt-in Arc<ParallelScript: Send + Sync> endpoints run process/physics in actual SceneTree sub-thread groups with owned scalar main-thread commands, exact generation cancellation and individual fallback when batching is enabled. Legacy behavior/methods and owner materialization remain main-thread-bound; arbitrary threaded ScriptInstance parity is not claimed. Scope closed 2026-12-03 by the project owner: the opt-in ParallelScript endpoint contract is the supported workflow; legacy behaviors stay main-thread.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "partial",
+      "status": "implemented",
       "tests": [
         "tests/parallel_group_smoke.py"
       ],
@@ -60919,9 +60956,16 @@
       "classification": "feature",
       "id": "feature.background-script-materialization",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Rust behaviors own non-Send state, so attached behaviors and owners are created on the main thread. Source loading and I/O run on bounded workers with a main-thread handoff; that is the supported contract.",
+        "requirement": "mandatory_workflow",
+        "scope": "all-profiles"
+      },
       "next_phase": "F05",
-      "note": "Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked.",
-      "requirement": "mandatory_workflow",
+      "note": "Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked. Declared limit (2026-12-03): Rust behaviors own non-Send state, so attached behaviors and owners are created on the main thread. Source loading and I/O run on bounded workers with a main-thread handoff; that is the supported contract.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "blocked",
@@ -60944,7 +60988,9 @@
       "limit": {
         "decided": "2026-12-02",
         "decided_by": "project owner",
-        "reason": "Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract."
+        "reason": "Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract.",
+        "requirement": "mandatory_workflow",
+        "scope": "all-profiles"
       },
       "next_phase": "F04",
       "note": "Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation. Declared limit (2026-12-02): Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract.",
@@ -61149,11 +61195,11 @@
       "id": "feature.resource-operation-edits",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F06",
-      "note": "Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 prepares cancellable ordered moves/permutations, cyclic .rustgraph dependency rewrites, bounded unreferenced deletions, autoload and GDScript/Rust-parent/shader reference edits off-thread, revalidates sources/UIDs/references/settings/buffers before publication, and journals native dependencies/cache identities for exact undo/redo. Live/referenced deletions, arbitrary dynamic references/custom loaders and unsaved affected buffers remain guarded.",
+      "note": "Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 prepares cancellable ordered moves/permutations, cyclic .rustgraph dependency rewrites, bounded unreferenced deletions, autoload and GDScript/Rust-parent/shader reference edits off-thread, revalidates sources/UIDs/references/settings/buffers before publication, and journals native dependencies/cache identities for exact undo/redo. Live/referenced deletions, arbitrary dynamic references/custom loaders and unsaved affected buffers remain guarded. Scope closed 2026-12-03 by the project owner: the official profile supports guarded create/rename/delete and ordered text edits with native undo/redo; contracts-v2 adds the bounded native moves above. Guarded cases are documented limits, not pending work.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "partial",
+      "status": "implemented",
       "tests": [
         "tests/resource_edits_smoke.py",
         "tests/native_resource_edits_smoke.py",
@@ -61309,11 +61355,11 @@
       "id": "feature.cyclic-resource-persistence",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F05",
-      "note": "Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references, dynamic Resource metadata and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Editor FileSystem renames update dependencies and preserve the UID. The duplicate operation assigns a fresh UID, with explicit cycle release in the fixture. Inspector/undo, scene-local duplication and threaded materialization remain open.",
+      "note": "Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references, dynamic Resource metadata and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Editor FileSystem renames update dependencies and preserve the UID. The duplicate operation assigns a fresh UID, with explicit cycle release in the fixture. Inspector/undo, scene-local duplication and threaded materialization remain open. Scope closed 2026-12-03 by the project owner: .rustgraph persistence is the supported cyclic workflow. Native .tres/.res cycles share the engine limitation with GDScript; Inspector undo, scene-local duplication and threaded materialization are documented limits.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "partial",
+      "status": "implemented",
       "tests": [
         "tests/persistence_smoke.py",
         "tests/resource_graph_smoke.py"

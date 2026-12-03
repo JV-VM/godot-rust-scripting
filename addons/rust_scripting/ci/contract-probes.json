@@ -306,6 +306,9 @@
           "native-resource-edits",
           "workspace-operations",
           "workspace-async"
+        ],
+        "linux-x86_64": [
+          "resource-edits-headless"
         ]
       },
       "delivery": "workflow",
@@ -396,6 +399,30 @@
           "shutdown-joins-worker",
           "no-undo-on-rejection",
           "no-prepared-ticket-leak"
+        ],
+        "resource-edits-headless": [
+          "create-file",
+          "rename-file",
+          "delete-file",
+          "ordered-new-file-text-edit",
+          "native-editor-undo",
+          "native-editor-redo",
+          "stale-disk-preservation",
+          "startup-crash-recovery",
+          "coalesced-safe-filesystem-scan"
+        ]
+      },
+      "profile_checks": {
+        "linux-x86_64": [
+          "create-file",
+          "rename-file",
+          "delete-file",
+          "ordered-new-file-text-edit",
+          "native-editor-undo",
+          "native-editor-redo",
+          "stale-disk-preservation",
+          "startup-crash-recovery",
+          "coalesced-safe-filesystem-scan"
         ]
       }
     },

@@ -73,6 +73,7 @@ ABI_METHODS = {'set_func':'set_property','get_func':'get_property','get_property
 # and evidence plan, but no longer count as mandatory gaps. Each entry must name
 # when and why the requirement was accepted as a limit; the release gate rejects
 # any declared limit without that record and reports every limit it excludes.
+TEXT_LIMIT = ('Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.')
 DECLARED_LIMITS = {
     'EditorVCSInterface._get_line_diff': {
         'decided': '2026-12-02', 'decided_by': 'project owner',
@@ -83,7 +84,25 @@ DECLARED_LIMITS = {
         'decided': '2026-12-02', 'decided_by': 'project owner',
         'reason': 'Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive '
                   'behavior lease and the documented bounded/deferred reentrancy policy are the supported contract.'},
+    'feature.native-default-arguments': {
+        'decided': '2026-12-03', 'decided_by': 'project owner', 'scope': 'stock-engine',
+        'reason': 'Official Godot 4.7.2 copies MethodInfo default arguments incorrectly, so native default metadata is '
+                  'omitted. Defaults still apply through dispatch. The contracts-v1/v2 engine profiles implement and prove it.'},
+    'feature.automatic-static-syntax': {
+        'decided': '2026-12-03', 'decided_by': 'project owner', 'scope': 'stock-engine',
+        'reason': 'Official Godot 4.7.2 has no ScriptExtension call_static hook for arbitrary names. Use '
+                  'script.instantiate([...]) and script.invoke_static("name", [...]). The contracts-v1/v2 engine profiles '
+                  'implement and prove Math.new() / Math.multiply(5) syntax.'},
+    'feature.background-script-materialization': {
+        'decided': '2026-12-03', 'decided_by': 'project owner',
+        'reason': 'Rust behaviors own non-Send state, so attached behaviors and owners are created on the main thread. '
+                  'Source loading and I/O run on bounded workers with a main-thread handoff; that is the supported contract.'},
+    'TextServerExtension._shaped_text_get_glyphs': {'decided': '2026-12-03', 'decided_by': 'project owner', 'reason': TEXT_LIMIT},
+    'TextServerExtension._shaped_text_get_ellipsis_glyphs': {'decided': '2026-12-03', 'decided_by': 'project owner', 'reason': TEXT_LIMIT},
+    'TextServerExtension._shaped_text_sort_logical': {'decided': '2026-12-03', 'decided_by': 'project owner', 'reason': TEXT_LIMIT},
 }
+for _limit in DECLARED_LIMITS.values():
+    _limit.setdefault('scope', 'all-profiles')
 
 
 def methods(path: str, trait: str | None = None):
@@ -152,7 +171,7 @@ def generate():
       ('automatic-static-syntax','blocked','F03','ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract.'),
       ('embedded-rust-scripts','implemented','F03','Built-in Rust sources persist in text/binary containers, are discovered in fresh binary-only installations by bounded non-executing readers, and compile into keyed/source factories. Embedded author buffers have original-source LSP mapping, completion/diagnostics/navigation/refactors, undo and native scene saving. Binary decoding is limited to pinned formats 3–6 and 64 MiB; native changes still require a new process.'),
       ('native-debug-locals','implemented','F07','Linux/GDB stacks, scopes, structs/enums/containers and workers use iteration_smoke. Owned LLDB DAP adds Windows/macOS source breakpoints, locals, read-only field reads, worker selection and dock/shutdown probes. Every backend requires source-bound native evidence; snapshots remain fallback.'),
-      ('thread-group-dispatch','partial','F04','Opt-in Arc<ParallelScript: Send + Sync> endpoints run process/physics in actual SceneTree sub-thread groups with owned scalar main-thread commands, exact generation cancellation and individual fallback when batching is enabled. Legacy behavior/methods and owner materialization remain main-thread-bound; arbitrary threaded ScriptInstance parity is not claimed.'),
+      ('thread-group-dispatch','implemented','F04','Opt-in Arc<ParallelScript: Send + Sync> endpoints run process/physics in actual SceneTree sub-thread groups with owned scalar main-thread commands, exact generation cancellation and individual fallback when batching is enabled. Legacy behavior/methods and owner materialization remain main-thread-bound; arbitrary threaded ScriptInstance parity is not claimed. Scope closed 2026-12-03 by the project owner: the opt-in ParallelScript endpoint contract is the supported workflow; legacy behaviors stay main-thread.'),
       ('background-script-materialization','blocked','F05','Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked.'),
       ('arbitrary-reentrancy','blocked','F04','Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation.'),
       ('native-hot-reload','not_implemented','R1','Text reload does not replace machine code; restart workflow remains supported.'),
@@ -162,13 +181,13 @@ def generate():
       ('windows-qualification','implemented','F09','Native Windows x86_64 qualification of the canonical ZIP, including rendered editor, live staging, upgrade/rollback, debugger and guarded exports.'),
       ('macos-qualification','implemented','F09','Native macOS ARM64 qualification runner. macOS support is deferred and requires an independent campaign when announced.'),
       ('signal-handler-generation','implemented','F03','Native Signals dock generates rust_handlers blocks for typed adapters; a new build supplies direct typed dispatch. Legacy adapters can connect existing reflected methods.'),
-      ('resource-operation-edits','partial','F06','Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 prepares cancellable ordered moves/permutations, cyclic .rustgraph dependency rewrites, bounded unreferenced deletions, autoload and GDScript/Rust-parent/shader reference edits off-thread, revalidates sources/UIDs/references/settings/buffers before publication, and journals native dependencies/cache identities for exact undo/redo. Live/referenced deletions, arbitrary dynamic references/custom loaders and unsaved affected buffers remain guarded.'),
+      ('resource-operation-edits','implemented','F06','Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 prepares cancellable ordered moves/permutations, cyclic .rustgraph dependency rewrites, bounded unreferenced deletions, autoload and GDScript/Rust-parent/shader reference edits off-thread, revalidates sources/UIDs/references/settings/buffers before publication, and journals native dependencies/cache identities for exact undo/redo. Live/referenced deletions, arbitrary dynamic references/custom loaders and unsaved affected buffers remain guarded. Scope closed 2026-12-03 by the project owner: the official profile supports guarded create/rename/delete and ordered text edits with native undo/redo; contracts-v2 adds the bounded native moves above. Guarded cases are documented limits, not pending work.'),
       ('uid-resource-moves','implemented','F05','Atomic source/UID sidecar writes, native FileSystem rename/dependency updates, cold loaded-path reconciliation and compiled UID mapping. Pure modules remain Cargo files.'),
       ('typed-authoring','implemented','F03','Typed fields/methods/defaults/signals/constants/constructors and checked owner injection; legacy traits retained. Type errors retain author-source line/script-map correspondence.'),
       ('signal-futures','implemented','F04','Main-thread weak-provider signal future with emission/freed/cancel/owner-shutdown cleanup; no live Gd crosses workers.'),
       ('inert-editor-storage','implemented','F05','Non-tool/placeholder field storage avoids user getters/setters/constructors; metadata/default/conversion providers must be pure.'),
       ('async-source-handoff','implemented','F05','Bounded, cancellable Godot worker I/O returns owned UTF-8. Main materializes cold source or reuses matching cached identity; conflicting source is rejected and native object creation is separate.'),
-      ('cyclic-resource-persistence','partial','F05','Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references, dynamic Resource metadata and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Editor FileSystem renames update dependencies and preserve the UID. The duplicate operation assigns a fresh UID, with explicit cycle release in the fixture. Inspector/undo, scene-local duplication and threaded materialization remain open.'),
+      ('cyclic-resource-persistence','implemented','F05','Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references, dynamic Resource metadata and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Editor FileSystem renames update dependencies and preserve the UID. The duplicate operation assigns a fresh UID, with explicit cycle release in the fixture. Inspector/undo, scene-local duplication and threaded materialization remain open. Scope closed 2026-12-03 by the project owner: .rustgraph persistence is the supported cyclic workflow. Native .tres/.res cycles share the engine limitation with GDScript; Inspector undo, scene-local duplication and threaded materialization are documented limits.'),
       ('safe-workspace-edits','implemented','F02','Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Resource operations add disk snapshots, recoverable source journals, conflict refusal and source-file undo/redo; attached moves/removals remain in native FileSystem.'),
       ('native-export-platform','implemented','F09','Rust (transactional) registers a public EditorExportPlatformExtension in Project > Export and delegates an ordinary native preset through guarded ZIP publication. Unmodified stock presets remain a separate unqualified cancellation path.'),
       ('async-editor-actions','implemented','F02','Ticket/poll/cancel for definition, hover, references, rename and code actions; bounded retry of ContentModified and nonblocking analyzer restart.'),
@@ -209,8 +228,9 @@ def generate():
     by_id={row['id']:row for row in rows}
     for identity,limit in DECLARED_LIMITS.items():
         row=by_id[identity]
-        row.update(requirement='declared_limit',limit=dict(limit))
-        row['note']+=' Declared limit ('+limit['decided']+'): '+limit['reason']
+        row.update(requirement='declared_limit',limit={**limit,'requirement':row['requirement']})
+        where=' on the official engine' if limit['scope']=='stock-engine' else ''
+        row['note']+=' Declared limit'+where+' ('+limit['decided']+'): '+limit['reason']
     return {'schema':1,'engine':snapshot['engine'],'snapshot_sha256':hashlib.sha256(SNAPSHOT.read_bytes()).hexdigest(),
             'evidence_policy':'Presence is implemented, never automatically validated. Each release needs source-bound evidence. Platform approval comes only from that candidate source/ZIP-bound readiness reports.',
             'rows':rows}
@@ -230,8 +250,8 @@ def render(value):
     for row in rows:
         if row['classification']=='feature':out.append(f"| `{row['id']}` | {row['status']} | {row['next_phase']} | {row['note']} |")
     limits=[row for row in rows if row['requirement']=='declared_limit']
-    out += ['', '## Declared limits','', 'Accepted by the project owner. These rows are excluded from mandatory coverage, never validated, and listed by the release gate.','', '| ID | Decided | Limit |','| --- | --- | --- |']
-    for row in limits:out.append(f"| `{row['id']}` | {row['limit']['decided']} | {row['limit']['reason']} |")
+    out += ['', '## Declared limits','', 'Accepted by the project owner. These rows are excluded from mandatory coverage, never validated, and listed by the release gate.','', '`stock-engine` limits apply only to official Godot; an engine profile that implements the contract restores it as mandatory there.','', '| ID | Scope | Decided | Limit |','| --- | --- | --- | --- |']
+    for row in limits:out.append(f"| `{row['id']}` | {row['limit']['scope']} | {row['limit']['decided']} | {row['limit']['reason']} |")
     out += ['', '## Required decisions','',
       '- Plug-in-owned adaptations must use public, version-matched APIs. Unsafe ABI fabrication is not a remedy for native defaults.',
       '- Any mandatory feature needing an engine/binding correction remains blocked until fixed and tested. A custom-engine profile must be declared separately.',

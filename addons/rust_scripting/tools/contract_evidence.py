@@ -52,7 +52,8 @@ def build(root,source,archive,profile,reports,matrix,probes,policy,*,schema=2):
             identity=assertion.get('id');rule=probes['contracts'].get(identity)
             if identity not in rows or not rule or name not in rule.get('probes',{}).get(profile,[]):
                 errors.append(name+': undeclared/unreviewed contract assertion '+str(identity));continue
-            declared=set(rule['checks'])
+            # A profile may review a narrower supported scope than another profile.
+            declared=set(rule.get('profile_checks',{}).get(profile,rule['checks']))
             scoped=rule.get('probe_checks')
             expected_probes=rule['probes'][profile]
             if scoped is not None and (not isinstance(scoped,dict) or not set(expected_probes).issubset(scoped) or set().union(*(set(scoped[probe]) for probe in expected_probes))!=declared):

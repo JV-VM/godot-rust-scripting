@@ -53,13 +53,13 @@ class Readiness(unittest.TestCase):
         self.assertEqual(evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[acceptance],[name],True)['status'],'blocked')
     def test_declared_limits_are_reported_and_need_a_decision_record(self):
         name='linux-x86_64';reports={name:self.report(name)};reports[name]['contract_evidence_verified']=True
-        limit={'decided':'2026-12-02','decided_by':'project owner','reason':'engine has no public caller'}
+        limit={'decided':'2026-12-02','decided_by':'project owner','reason':'engine has no public caller','scope':'all-profiles'}
         matrix={'rows':[{'id':'limited','requirement':'declared_limit','status':'blocked','limit':limit}]}
         result=evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[],[name],True)
         self.assertEqual(result['mandatory_blockers'],[])
         self.assertEqual(result['declared_limits'],[{'id':'limited','decided':'2026-12-02','reason':'engine has no public caller'}])
         self.assertFalse(any('missing source-bound' in f for f in result['failures']))
-        for field in ('reason','decided','decided_by'):
+        for field in ('reason','decided','decided_by','scope'):
             with self.subTest(field=field):
                 matrix['rows'][0]['limit']={k:v for k,v in limit.items() if k!=field}
                 failures=evaluate(POLICY,SHA,ARCHIVE,reports,matrix,[],[name],True)['failures']
@@ -67,7 +67,12 @@ class Readiness(unittest.TestCase):
     def test_owner_declared_limits_in_the_inventory(self):
         matrix = json.loads((Path(__file__).resolve().parents[1]/'ci/script-contract-matrix.json').read_text(encoding='utf-8'))
         limited = {row['id'] for row in matrix['rows'] if row['requirement'] == 'declared_limit'}
-        self.assertEqual(limited, {'EditorVCSInterface._get_line_diff', 'feature.arbitrary-reentrancy'})
+        self.assertEqual(limited, {'EditorVCSInterface._get_line_diff', 'feature.arbitrary-reentrancy',
+                                   'feature.native-default-arguments', 'feature.automatic-static-syntax',
+                                   'feature.background-script-materialization',
+                                   'TextServerExtension._shaped_text_get_glyphs',
+                                   'TextServerExtension._shaped_text_get_ellipsis_glyphs',
+                                   'TextServerExtension._shaped_text_sort_logical'})
     def test_desktop_qualification_contracts_are_required_on_their_own_profiles(self):
         matrix = json.loads((Path(__file__).resolve().parents[1]/'ci/script-contract-matrix.json').read_text(encoding='utf-8'))
         desktop = {'feature.windows-qualification', 'feature.macos-qualification'}

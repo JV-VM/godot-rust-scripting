@@ -26,7 +26,7 @@ def evaluate(policy, source_sha, archive_sha, reports, matrix, acceptances, prof
     for row in limits:
         limit=row.get('limit') or {}
         require(bool(limit.get('reason')) and bool(re.fullmatch(r'\d{4}-\d{2}-\d{2}',str(limit.get('decided',''))))
-                and bool(limit.get('decided_by')),'contracts: declared limit without an explicit decision record: '+str(row.get('id')))
+                and bool(limit.get('decided_by')) and limit.get('scope') in ('all-profiles','stock-engine'),'contracts: declared limit without an explicit decision record: '+str(row.get('id')))
     for profile in profiles:
         spec=policy['profiles'].get(profile)
         if spec is None:
@@ -65,7 +65,7 @@ def evaluate(policy, source_sha, archive_sha, reports, matrix, acceptances, prof
         # Implementation inventory is not proof. Every declared profile must
         # bind successful mandatory-contract executions to this source/archive.
         for profile in profiles:
-            required_ids = mandatory_contracts(matrix, profile)
+            required_ids = mandatory_contracts(project_matrix(matrix,policy,profile), profile)
             require(reports.get(profile,{}).get('contract_evidence_verified') is True,
                     profile+': contract evidence must be verified from its proof files')
             evidence=reports.get(profile,{}).get('validated_contracts',[])

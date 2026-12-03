@@ -23,6 +23,10 @@ def project_matrix(matrix,policy,profile):
             raise ValueError('Engine profile cannot waive requirements, remove IDs or self-validate contracts')
         if not change.get('source') or not change.get('tests'):raise ValueError('Engine adaptation needs implementation and probes')
         by_id[identity].update(change)
+        limit=by_id[identity].get('limit') or {}
+        if by_id[identity].get('requirement')=='declared_limit' and limit.get('scope')=='stock-engine':
+            # The limit describes official Godot only; this engine implements the contract.
+            by_id[identity]['requirement']=limit['requirement']
     result['engine_profile']=spec['id']
     return result
 

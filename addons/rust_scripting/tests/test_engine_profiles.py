@@ -2,7 +2,7 @@
 import copy,hashlib,json,sys,tempfile,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from engine_profiles import engine_spec,project_matrix,godot_version,check_engine_report,check_build_record
+from engine_profiles import engine_spec,project_matrix,godot_version,check_engine_report,check_build_record,mandatory_contracts
 from contract_evidence import collect,verify,encoded
 from release_readiness import evaluate
 ADDON=Path(__file__).resolve().parents[1]
@@ -14,7 +14,11 @@ class EngineProfiles(unittest.TestCase):
   self.assertIs(project_matrix(matrix,POLICY,'linux-x86_64'),matrix)
   projected=project_matrix(matrix,POLICY,PROFILE)
   self.assertEqual(matrix,before)
-  self.assertEqual([(r['id'],r['requirement']) for r in matrix['rows']],[(r['id'],r['requirement']) for r in projected['rows']])
+  # Projection never lowers a requirement; it only restores stock-engine limits this engine implements.
+  restored={a['id'] for a,r in zip(matrix['rows'],projected['rows']) if a['requirement']!=r['requirement']}
+  self.assertEqual(restored,{'feature.native-default-arguments','feature.automatic-static-syntax'})
+  for a,r in zip(matrix['rows'],projected['rows']):
+   if a['id'] in restored:self.assertEqual((a['requirement'],a['limit']['scope'],r['requirement']),('declared_limit','stock-engine',a['limit']['requirement']))
   changes=[r['id'] for a,r in zip(matrix['rows'],projected['rows']) if a!=r]
   self.assertEqual(set(changes),{'feature.native-default-arguments','feature.automatic-static-syntax'})
  def test_overrides_cannot_waive_remove_or_self_validate(self):
@@ -53,4 +57,20 @@ class EngineProfiles(unittest.TestCase):
   self.assertEqual(result['status'],'blocked')
   self.assertTrue(any('export-debug' in f for f in result['failures']))
   self.assertTrue(any('engine build evidence' in f for f in result['failures']))
+class StockEngineLimits(unittest.TestCase):
+    def test_engine_profile_restores_a_stock_engine_limit_it_implements(self):
+        import json
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]
+        matrix=json.loads((root/'ci/script-contract-matrix.json').read_text(encoding='utf-8'))
+        policy=json.loads((root/'ci/release-policy.json').read_text(encoding='utf-8'))
+        identity='feature.native-default-arguments'
+        self.assertNotIn(identity, mandatory_contracts(project_matrix(matrix,policy,'linux-x86_64'),'linux-x86_64'))
+        for profile in ('linux-x86_64-contracts-v1','linux-x86_64-contracts-v2'):
+            projected={row['id']:row for row in project_matrix(matrix,policy,profile)['rows']}
+            self.assertEqual(projected[identity]['requirement'],'mandatory_workflow')
+            self.assertIn(identity, mandatory_contracts(project_matrix(matrix,policy,profile),profile))
+        background='feature.background-script-materialization'
+        self.assertNotIn(background, mandatory_contracts(project_matrix(matrix,policy,'linux-x86_64-contracts-v2'),'linux-x86_64-contracts-v2'))
+
 if __name__=='__main__':unittest.main()
