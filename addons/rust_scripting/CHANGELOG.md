@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.36 — native copy retention on every host
+
+- Qualification retires finished fixtures' .dll/.pdb/.dylib copies as well as .so, keeping Windows runs within the lab disk.
+
 ## 0.1.12-dev.35 — Windows local debugger probe
 
 - The debug-instance probe sends one CLI debugger command per prompt, which Windows' single-read stdin requires.
