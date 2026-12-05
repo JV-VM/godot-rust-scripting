@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.35 — Windows local debugger probe
+
+- The debug-instance probe sends one CLI debugger command per prompt, which Windows' single-read stdin requires.
+
 ## 0.1.12-dev.34 — Windows rename and probe fixes
 
 - Rust renames on Windows no longer fail with "Server edit version is stale": document versions are matched by project path, not URI spelling.
