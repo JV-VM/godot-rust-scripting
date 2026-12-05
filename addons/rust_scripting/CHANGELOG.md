@@ -2,6 +2,11 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.38 — UTF-8 formatting on Windows
+
+- Format Rust buffers as UTF-8 on every host; non-ASCII source no longer breaks or garbles formatting on Windows.
+- Find rustup's rustfmt through CARGO_HOME or the Windows user profile.
+
 ## 0.1.12-dev.37 — Windows C++ consumer and host-target cfg
 
 - The C++ consumer contract probe builds with MinGW GCC on Windows, matching the official editor's ABI.
