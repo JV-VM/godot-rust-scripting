@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real editor actions, guarded multi-file edits and UI heartbeat under LSP faults."""
 import argparse
+import sys
 import json
 from pathlib import Path
 from qualification_common import ADDON,Fixture,write_json, display_args, driver_args, DISPLAY_NAME
@@ -29,7 +30,7 @@ pub fn featured()->u32{7}
 /// Documentation from the real Rust analyzer.
 pub fn contract_target()->i64{42}
 pub fn use_it()->i64{let _emoji="🚀";contract_target()}
-#[cfg(target_os="linux")]
+#[cfg(target_os="HOST_OS")]
 pub fn platform_marker()->u32{9}
 '''
 
@@ -42,7 +43,9 @@ def main():
         fixture.write('adapter.rs',ADAPTER)
         fixture.write('rust_domain/Cargo.toml','[workspace]\nmembers=["core","utility"]\nresolver="3"\n[workspace.package]\nedition="2024"\n')
         fixture.write('rust_domain/core/Cargo.toml','[package]\nname="pure_core"\nversion="0.1.0"\nedition.workspace=true\n[features]\ndefault=["demo"]\ndemo=[]\n[dependencies]\nutility={path="../utility"}\n')
-        fixture.write('rust_domain/core/src/lib.rs',CORE)
+        # The host-target cfg must resolve on whichever OS runs the probe.
+        host_os={'win32':'windows','darwin':'macos'}.get(sys.platform,'linux')
+        fixture.write('rust_domain/core/src/lib.rs',CORE.replace('HOST_OS',host_os))
         fixture.write('rust_domain/core/src/helper.rs','pub fn use_target()->i64{super::contract_target()}\n')
         fixture.write('rust_domain/core/src/consumer.rs','pub fn consume()->i64{super::contract_target()}\r\n')
         fixture.write('rust_domain/utility/Cargo.toml','[package]\nname="utility"\nversion="0.1.0"\nedition.workspace=true\n')
