@@ -3,6 +3,7 @@
 import argparse
 from difflib import unified_diff
 import hashlib
+import os
 import json
 from pathlib import Path
 import sys
@@ -12,7 +13,9 @@ from native_language_editor_smoke import instrument
 
 from qualification_common import Fixture, write_json
 
+# Pinned official 4.7.2 engine executables whose C++ object layouts the client uses.
 ENGINE_SHA256 = '8d106cbe6144c2dc7e881d61d2429c1a8a76e6b22ef48bd5e48dcf934953f71e'
+WINDOWS_ENGINE_SHA256 = 'ab1824f85bfd8e0e4128182c000c4003a3e042245b2967848d089b2a04b22424'  # Godot_v4.7.2-stable_win64.exe (MinGW GCC)
 SOURCE_COMMIT = 'ed1daf0bf001b61586d9930840f2f1394092c079'
 SOURCE_SHA256 = 'e607e9985e1c201bc9cdc1aec8a120f0c3f53b9603f1f828e2b748534a2471ef'
 HOOKS = {
@@ -515,10 +518,20 @@ def add_fixture_source(fixture, file, content):
     file.write_text(content, encoding='utf-8')
 
 
+def engine_executable(godot):
+    """The executable holding the engine code (Windows' *_console.exe only launches it)."""
+    path = Path(godot)
+    gui = path.with_name(path.name.replace('_console', ''))
+    return gui if '_console' in path.name and gui.is_file() else path
+
+
 def build_client(fixture, archive):
     # Internal C++ object layouts are pinned to this exact release executable.
     # The client does not link any Godot implementation or alter the executable.
-    if digest(Path(fixture.godot)) != ENGINE_SHA256 or digest(archive) != SOURCE_SHA256:
+    windows = os.name == 'nt'
+    engine = engine_executable(fixture.godot)
+    expected_engine = WINDOWS_ENGINE_SHA256 if windows else ENGINE_SHA256
+    if digest(engine) != expected_engine or digest(archive) != SOURCE_SHA256:
         raise RuntimeError('C++ contract probe needs the pinned Godot executable and upstream source archive')
     headers = fixture.root/'upstream'
     with tarfile.open(archive) as source:
@@ -527,15 +540,25 @@ def build_client(fixture, archive):
     fixture.run('generate-upstream-headers', [sys.executable, '-B', '-c', HEADER_GENERATOR, str(sdk)], timeout=30)
     cpp = Path(__file__).with_name('native_cpp_contract_client.cpp')
     output = fixture.root/'native_client.o'
-    flags = ['-std=c++17', '-O2', '-fPIC', '-fno-rtti', '-fno-exceptions', '-fvisibility=hidden',
-             '-DNDEBUG', '-DTOOLS_ENABLED', '-DDEBUG_ENABLED', '-DUNIX_ENABLED', '-DLINUXBSD_ENABLED']
-    fixture.run('build-cpp-client', ['g++', *flags, '-I', str(sdk), '-I', str(sdk/'platform/linuxbsd'),
-                                    '-c', str(cpp), '-o', str(output)], timeout=90)
-    if fixture.run('inspect-cpp-client', ['nm', '-u', str(output)]).strip():
+    # The client must use the engine's own C++ ABI: GCC on Linux, MinGW GCC on
+    # Windows (the official Windows editor is a MinGW build, not MSVC).
+    tool = lambda name: os.environ.get('GODOT_CONTRACT_' + {'g++': 'CXX', 'nm': 'NM', 'ar': 'AR'}[name], name)
+    flags = ['-std=c++17', '-O2', '-fno-rtti', '-fno-exceptions', '-DNDEBUG', '-DTOOLS_ENABLED', '-DDEBUG_ENABLED']
+    if windows:
+        flags += ['-DWINDOWS_ENABLED', '-mno-stack-arg-probe']
+        platform_dir = sdk/'platform/windows'
+    else:
+        flags += ['-fPIC', '-fvisibility=hidden', '-DUNIX_ENABLED', '-DLINUXBSD_ENABLED']
+        platform_dir = sdk/'platform/linuxbsd'
+    fixture.run('build-cpp-client', [tool('g++'), *flags, '-I', str(sdk), '-I', str(platform_dir),
+                                    '-c', str(cpp), '-o', str(output)], timeout=180)
+    if fixture.run('inspect-cpp-client', [tool('nm'), '-u', str(output)]).strip():
         raise RuntimeError('C++ fixture has unresolved engine symbols')
-    library = fixture.root/'libgodot_cpp_probe.a'
-    fixture.run('archive-cpp-client', ['ar', 'rcs', str(library), str(output)])
-    return {'engine_sha256': ENGINE_SHA256, 'headers_commit': SOURCE_COMMIT, 'header_archive_sha256': SOURCE_SHA256,
+    # Cargo links a static library by its platform name (.lib for the MSVC target).
+    library = fixture.root/('godot_cpp_probe.lib' if windows else 'libgodot_cpp_probe.a')
+    fixture.run('archive-cpp-client', [tool('ar'), 'rcs', str(library), str(output)])
+    return {'engine_sha256': expected_engine, 'engine_executable': engine.name, 'headers_commit': SOURCE_COMMIT,
+            'header_archive_sha256': SOURCE_SHA256, 'compiler': fixture.run('cpp-compiler-version', [tool('g++'), '--version']).splitlines()[0],
             'client_source_sha256': digest(cpp), 'object_sha256': digest(output), 'library_sha256': digest(library)}
 
 
