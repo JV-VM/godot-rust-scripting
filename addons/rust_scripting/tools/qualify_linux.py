@@ -24,7 +24,10 @@ def retire_native_copies(case: Path) -> None:
     """Retire finished fixture binaries; source/log evidence and Cargo caches stay."""
     if not case.is_dir():return
     rows=[]
-    for path in sorted(case.rglob('*.so')):
+    # Every host's native library (and Windows debug symbols): retaining only
+    # *.so let each Windows fixture keep hundreds of MB of .dll/.pdb copies.
+    natives=sorted({path for pattern in ('*.so','*.dll','*.dylib','*.pdb') for path in case.rglob(pattern)})
+    for path in natives:
         if path.is_symlink() or not {'staged','export'}.intersection(path.relative_to(case).parts):continue
         with path.open('rb') as file:digest=hashlib.file_digest(file,'sha256').hexdigest()
         rows.append({'path':str(path.relative_to(case)),'bytes':path.stat().st_size,'sha256':digest})

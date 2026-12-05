@@ -8,7 +8,7 @@ from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from qualify_linux import PREFLIGHT, Steps, prepare_workers, run_tasks
+from qualify_linux import PREFLIGHT, Steps, prepare_workers, retire_native_copies, run_tasks
 
 
 def fail():
@@ -128,6 +128,24 @@ class ParallelTasks(unittest.TestCase):
                 self.assertEqual(templates.resolve(), (home / 'editor_data' / 'export_templates').resolve())
                 self.assertEqual(set(env), {'GODOT_BIN', 'CARGO_TARGET_DIR'})
 
+
+
+
+class NativeRetention(unittest.TestCase):
+    def test_retires_every_hosts_native_copies_but_keeps_evidence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            case = Path(temporary)
+            staged = case / 'project' / 'staged' / 'debug'
+            staged.mkdir(parents=True)
+            for name in ('lib.so', 'lib.dll', 'lib.pdb', 'lib.dylib'):
+                (staged / name).write_bytes(b'native')
+            (case / 'result.json').write_text('{}', encoding='utf-8')
+            (case / 'project' / 'other.dll').write_bytes(b'not staged')
+            retire_native_copies(case)
+            self.assertEqual(list(staged.iterdir()), [])
+            self.assertTrue((case / 'result.json').exists())
+            self.assertTrue((case / 'project' / 'other.dll').exists())
+            self.assertIn('lib.pdb', (case / 'native-retention.json').read_text(encoding='utf-8'))
 
 
 class ContractBookPolicy(unittest.TestCase):
