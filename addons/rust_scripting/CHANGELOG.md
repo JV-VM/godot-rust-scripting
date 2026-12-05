@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.39 — C++ consumer extraction on Windows
+
+- The C++ consumer probe extracts only the upstream headers it needs, within Windows' path limit.
+
 ## 0.1.12-dev.38 — UTF-8 formatting on Windows
 
 - Format Rust buffers as UTF-8 on every host; non-ASCII source no longer breaks or garbles formatting on Windows.
