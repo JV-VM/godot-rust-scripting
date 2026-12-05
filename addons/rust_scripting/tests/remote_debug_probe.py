@@ -132,19 +132,27 @@ def validate(root:Path,project:Path,env:dict):
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     ready=root/'remote-ready';ready.unlink(missing_ok=True)
     args=[godot,'--headless','--path',str(server_project),'--script','res://server.gd','--',str(port),str(root/'remote-transcript.json'),str(ready)]
-    server=subprocess.Popen(args,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    # Write the server's output to a file: an unread pipe blocks Godot on Windows
+    # before its script starts (Linux's larger pipe buffer hid this).
+    server_log=root/'remote-server.log'
+    log_stream=server_log.open('w',encoding='utf-8',errors='replace')
+    server=subprocess.Popen(args,env=env,text=True,stdout=log_stream,stderr=subprocess.STDOUT)
+    def server_text():
+        log_stream.flush();return server_log.read_text(encoding='utf-8',errors='replace')
     try:
         # A cold editor start on a small Windows VM can exceed ten seconds.
         deadline=time.monotonic()+60
         while not ready.exists():
             if server.poll() is not None or time.monotonic()>deadline:
                 if server.poll() is None:server.kill()
-                raise RuntimeError('Remote debug server did not become ready:\n'+server.communicate(timeout=10)[0])
+                server.wait(timeout=10)
+                raise RuntimeError('Remote debug server did not become ready:\n'+server_text())
             time.sleep(.02)
         output=run([godot,'--headless','--remote-debug',f'tcp://127.0.0.1:{port}','--ignore-error-breaks','--path',str(project),'--script','res://remote.gd'],env,timeout=25)
         (root/'remote-client.log').write_text(output, encoding='utf-8')
-        server_output=server.communicate(timeout=22)[0];(root/'remote-server.log').write_text(server_output, encoding='utf-8')
+        server.wait(timeout=22);server_output=server_text()
         if server.returncode or 'REMOTE_DEBUGGER_PASS' not in server_output:raise RuntimeError(server_output)
     finally:
-        if server.poll() is None:server.kill();server.communicate()
+        if server.poll() is None:server.kill();server.wait()
+        log_stream.close()
     print('Real TCP debugger breakpoint, stack, native self, local snapshot, next/step/out/continue: PASS',flush=True)

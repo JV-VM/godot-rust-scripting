@@ -579,6 +579,15 @@ impl Context {
         }
         Ok(())
     }
+    /// Version this request synced for a project path. The server may spell the
+    /// same file's URI differently (Windows drive letter case, percent-encoding),
+    /// so compare decoded project paths, never URI text.
+    fn synced_version(&self, path: &str) -> Option<i64> {
+        self.versions
+            .iter()
+            .find(|(uri, _)| uri_to_project_path(&self.job.root, uri).as_deref() == Some(path))
+            .map(|(_, version)| *version)
+    }
     fn collect(
         &self,
         target: &str,
@@ -596,7 +605,7 @@ impl Context {
         } else {
             resource_path(&self.job.root, &path)?;
         }
-        if version.is_some() && version != self.versions.get(target).copied() {
+        if version.is_some() && version != self.synced_version(&path) {
             return Err(RpcError::local("Server edit version is stale"));
         }
         if !allow_new && !self.snapshots.contains_key(&path) {
@@ -789,6 +798,11 @@ mod tests {
         assert!(context.edits(&json!({"documentChanges":[{"textDocument":{"uri":target,"version":4},"edits":[edit]}]})).is_err());
         assert!(context.edits(&json!({"documentChanges":[{"kind":"rename","oldUri":target,"newUri":"file:///outside.rs"}]})).is_err());
         let result=context.convert(&json!({"documentChanges":[{"textDocument":{"uri":target,"version":5},"edits":[edit]}]})).unwrap();
+        // The server may encode the same file's URI differently than the request did.
+        let respelled = target.replacen("a.rs", "%61.rs", 1);
+        assert_ne!(respelled, target);
+        assert!(context.convert(&json!({"documentChanges":[{"textDocument":{"uri":respelled,"version":5},"edits":[edit]}]})).is_ok());
+        assert!(context.edits(&json!({"documentChanges":[{"textDocument":{"uri":respelled,"version":4},"edits":[edit]}]})).is_err());
         assert_eq!(result["expected_sources"]["res://a.rs"], "fn a(){}\n");
         assert_eq!(result["edits"][0]["new_text"], "b");
         let created = super::super::file_uri(&root.join("created.rs"));

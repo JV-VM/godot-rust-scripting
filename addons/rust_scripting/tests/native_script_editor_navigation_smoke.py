@@ -301,7 +301,7 @@ def main():
     with virtual_display(fixture.root, arguments.xvfb) as display:
         env = {**fixture.env, 'DISPLAY': display, 'LIBGL_ALWAYS_SOFTWARE': '1',
                '__GLX_VENDOR_LIBRARY_NAME': 'mesa'}
-        output = fixture.run('native-navigation', [fixture.godot, *display_args(), '--rendering-method', 'gl_compatibility', '--language', 'en', '--editor',
+        output = fixture.run('native-navigation', [fixture.godot, *display_args(), '--rendering-method', 'gl_compatibility', '--audio-driver', 'Dummy', '--language', 'en', '--editor',
             '--path', str(fixture.project)], timeout=90, env=env)
     if any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in output.splitlines()):
         raise RuntimeError(output[-7000:])
