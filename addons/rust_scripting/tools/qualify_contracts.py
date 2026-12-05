@@ -57,6 +57,8 @@ def main():
     parser.add_argument('--jobs', type=int, default=1)
     parser.add_argument('--include-report', action='append', default=[], metavar='NAME=PATH',
                         help='Report of an externally run campaign probe (for example desktop-campaign)')
+    parser.add_argument('--only', action='append', default=[], metavar='NAME[,NAME]',
+                        help='Diagnostic: run only these probes (implies --keep-going)')
     parser.add_argument('--keep-going', action='store_true',
                         help='Diagnostic: run every probe, list all failures; writes no proof book')
     args = parser.parse_args()
@@ -73,7 +75,9 @@ def main():
     source = fixture.root/'canonical-source/addons/rust_scripting'
     probes = json.loads((source/'ci/contract-probes.json').read_text(encoding='utf-8'))
     required = required_probes(probes, profile)
-    steps = Steps(keep_going=args.keep_going)
+    only = {name for value in args.only for name in value.split(',') if name} or None
+    steps = Steps(keep_going=args.keep_going, only=only)
+    args.keep_going = steps.diagnostic
     reports = {}
     for item in args.include_report:
         name, _, path = item.partition('=')
@@ -83,13 +87,17 @@ def main():
         text = Path(path).read_text(encoding='utf-8-sig')
         (root/name/'result.json').write_text(text, encoding='utf-8')
         reports[name] = json.loads(text)
-    tasks = [task for task in independent_tasks(root, fixture, source, reports, steps, args.xvfb) if task[0] in required]
+    tasks = [task for task in independent_tasks(root, fixture, source, reports, steps, args.xvfb)
+             if task[0] in required and steps.selected(task[0], task[1])]
     run_tasks(tasks, steps, args.jobs, workers)
     for name in sorted(required & SERIAL_BOOK_PROBES.keys()):
+        if not steps.selected(name):
+            continue
         script, extra, options = SERIAL_BOOK_PROBES[name]
         name, script, action = probe_task(root, fixture, source, reports, args.xvfb, name, script, extra, **options)
         steps.run(name, lambda action=action: action({}), script=script)
-    known = {task[0] for task in tasks} | SERIAL_BOOK_PROBES.keys() | reports.keys()
+    known = ({task[0] for task in independent_tasks(root, fixture, source, {}, Steps(), args.xvfb)}
+             | SERIAL_BOOK_PROBES.keys() | reports.keys())
     unknown = sorted(required - known)
     if unknown and not args.keep_going:
         raise SystemExit(f'{profile}: policy names probes this runner cannot execute: {unknown}')
