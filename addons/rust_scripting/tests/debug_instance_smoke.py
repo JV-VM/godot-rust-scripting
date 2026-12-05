@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Native debugger owner pointer, real TCP consumption and stale-origin rejection."""
 from pathlib import Path
-import argparse, json, os, re, subprocess, sys
+import argparse, json, os, re, subprocess, sys, time
 from qualification_common import Fixture, write_json
 import remote_debug_probe as remote
 from debugger_contract_sources import CHILD
@@ -119,6 +119,34 @@ STORAGE = r"""
     }
 """
 
+def local_debugger(command, commands, log, env, timeout=30):
+    """Drive Godot's CLI debugger one command per prompt.
+
+    On Windows Godot reads stdin with a single ReadFile, so commands written
+    together arrive as one line; each command is sent after its prompt. Output
+    goes to a file, never an unread pipe.
+    """
+    deadline = time.monotonic() + timeout
+    with log.open('w', encoding='utf-8', errors='replace') as stream:
+        process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=stream, stderr=subprocess.STDOUT,
+                                   text=True, env=env)
+        try:
+            for index, line in enumerate(commands):
+                while log.read_text(encoding='utf-8', errors='replace').count('debug> ') <= index:
+                    if process.poll() is not None or time.monotonic() > deadline:
+                        raise RuntimeError('Local debugger prompt missing: ' + log.read_text(encoding='utf-8', errors='replace')[-4000:])
+                    time.sleep(0.05)
+                process.stdin.write(line + '\n')
+                process.stdin.flush()
+            process.stdin.close()
+            process.wait(timeout=max(1, deadline - time.monotonic()))
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    return subprocess.CompletedProcess(command, process.returncode, log.read_text(encoding='utf-8', errors='replace'))
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path);args=parser.parse_args()
     f=Fixture(args.output or Path(os.environ['RUST_DEBUG_INSTANCE_DIR']))
@@ -148,9 +176,7 @@ def main():
     local_command = [f.godot, '--headless', '--debug', '--path', str(f.project),
                      '--breakpoints', f'res://remote_base.rs:{breaks[0]}',
                      '--script', 'res://remote.gd']
-    local = subprocess.run(local_command, input='print captured\ncontinue\n', text=True,
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30, env=f.env)
-    (f.root/'local-debugger.log').write_text(local.stdout, encoding='utf-8')
+    local = local_debugger(local_command, ['print captured', 'continue'], f.root/'local-debugger.log', f.env)
     if (local.returncode != 0 or 'REMOTE_CLIENT_PASS' not in local.stdout
             or not re.search(r'^debug> 7$', local.stdout, re.MULTILINE)):
         raise RuntimeError(f'Native local debugger did not evaluate scoped Rust data: {local.stdout}')
