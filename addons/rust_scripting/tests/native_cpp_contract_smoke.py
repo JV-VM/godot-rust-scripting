@@ -535,7 +535,11 @@ def build_client(fixture, archive):
         raise RuntimeError('C++ contract probe needs the pinned Godot executable and upstream source archive')
     headers = fixture.root/'upstream'
     with tarfile.open(archive) as source:
-        source.extractall(headers, filter='data')
+        # The C# module is unused and holds the deepest paths; Windows also needs
+        # the extended-length prefix for paths beyond MAX_PATH.
+        members = [member for member in source.getmembers() if '/modules/mono/' not in member.name]
+        destination = '\\\\?\\' + str(headers.resolve()) if windows else headers
+        source.extractall(destination, members=members, filter='data')
     sdk = headers/f'godot-{SOURCE_COMMIT}'
     fixture.run('generate-upstream-headers', [sys.executable, '-B', '-c', HEADER_GENERATOR, str(sdk)], timeout=30)
     cpp = Path(__file__).with_name('native_cpp_contract_client.cpp')

@@ -88,11 +88,23 @@ func warm(edit: CodeEdit) -> void:
 
 func stop_server() -> void:
 	paused_pid=int(JSON.parse_string(language.call("analyzer_metrics")).pid)
-	OS.execute("kill",PackedStringArray(["-STOP",str(paused_pid)]))
+	suspend_process(paused_pid,true)
 
 func resume_server() -> void:
-	OS.execute("kill",PackedStringArray(["-CONT",str(paused_pid)]))
+	suspend_process(paused_pid,false)
 	paused_pid=0
+
+# Freeze the analyzer to exercise cancellation: SIGSTOP/SIGCONT on POSIX,
+# NtSuspendProcess/NtResumeProcess through the qualification Python on Windows.
+func suspend_process(pid:int, stop:bool) -> void:
+	if OS.get_name()!="Windows":
+		OS.execute("kill",PackedStringArray(["-STOP" if stop else "-CONT",str(pid)]));return
+	var call:="NtSuspendProcess" if stop else "NtResumeProcess"
+	var code:="import ctypes,sys;k=ctypes.windll.kernel32;h=k.OpenProcess(0x0800,False,int(sys.argv[1]));"+\
+		"assert h,'OpenProcess failed';r=getattr(ctypes.windll.ntdll,'%s')(h);k.CloseHandle(h);sys.exit(r)" % call
+	var output:=[]
+	var status:=OS.execute(OS.get_environment("RUST_QUALIFICATION_PYTHON"),PackedStringArray(["-c",code,str(pid)]),output,true)
+	if status!=0:fail("Could not %s the analyzer process: %s" % ["suspend" if stop else "resume","".join(output)])
 
 func visit_icons(item: TreeItem, wanted: Dictionary) -> void:
 	while item!=null:

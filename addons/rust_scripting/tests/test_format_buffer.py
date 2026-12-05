@@ -19,6 +19,18 @@ class FormatTests(unittest.TestCase):
         result=format_text('mod does_not_exist;\npub fn value()->i32{42}\n','rustfmt','2024')
         self.assertNotIn('error',result,result)
         self.assertIn('pub fn value() -> i32',result['text'])
+    def test_non_ascii_source_round_trips_as_utf8(self):
+        from unittest.mock import patch
+        import subprocess
+        source='pub fn emoji()->&'+"'"+'static str{"🚀 ação"}\n'
+        real=subprocess.run
+        def run(command,**options):
+            self.assertEqual(options.get('encoding'),'utf-8')
+            return real(command,**options)
+        with patch('format_buffer.subprocess.run',side_effect=run):
+            result=format_text(source,'rustfmt','2024')
+        self.assertNotIn('error',result,result)
+        self.assertIn('"🚀 ação"',result['text'])
     @unittest.skipIf(os.name=='nt','Unix executable fixture')
     def test_timeout_does_not_produce_a_text_edit(self):
         with tempfile.TemporaryDirectory() as folder:

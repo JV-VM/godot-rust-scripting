@@ -30,8 +30,10 @@ def edition_for(source: Path, root: Path) -> str:
 
 def format_text(text:str, executable:str, edition:str, timeout:float=15)->dict:
     try:
+        # Rust source is UTF-8 on every host; the locale default (cp1252 on
+        # Windows) could not encode non-ASCII input and would garble the output.
         result=subprocess.run([executable,'--edition',edition,'--emit','stdout'],input=text,
-                              text=True,capture_output=True,timeout=timeout)
+                              encoding='utf-8',capture_output=True,timeout=timeout)
     except subprocess.TimeoutExpired:return {'error':'rustfmt timed out; no editor source was changed.'}
     except OSError as error:return {'error':f'rustfmt unavailable: {error}'}
     if result.returncode:return {'error':'rustfmt failed: '+result.stderr.strip()[:500]}

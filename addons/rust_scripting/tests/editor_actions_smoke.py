@@ -39,6 +39,7 @@ def main():
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--gui',action='store_true')
     args=parser.parse_args();fixture=Fixture(args.output)
+    fixture.env['RUST_QUALIFICATION_PYTHON']=sys.executable  # used to suspend the analyzer on Windows
     try:
         fixture.write('adapter.rs',ADAPTER)
         fixture.write('rust_domain/Cargo.toml','[workspace]\nmembers=["core","utility"]\nresolver="3"\n[workspace.package]\nedition="2024"\n')

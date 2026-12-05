@@ -403,8 +403,13 @@ func format_current() -> void:
 		return
 	cancel()
 	_format_context = data
-	var rustfmt := OS.get_environment("HOME").path_join(".cargo/bin/rustfmt")
-	if not FileAccess.file_exists(rustfmt):
+	# Prefer the rustup toolchain: CARGO_HOME, else ~/.cargo (USERPROFILE on Windows).
+	var cargo_home := OS.get_environment("CARGO_HOME")
+	if cargo_home.is_empty():
+		var home := OS.get_environment("USERPROFILE" if OS.get_name() == "Windows" else "HOME")
+		cargo_home = home.path_join(".cargo") if not home.is_empty() else ""
+	var rustfmt := cargo_home.path_join("bin/rustfmt" + (".exe" if OS.get_name() == "Windows" else "")) if not cargo_home.is_empty() else ""
+	if rustfmt.is_empty() or not FileAccess.file_exists(rustfmt):
 		rustfmt = "rustfmt"
 	var path := ProjectSettings.globalize_path("user://rust-format-%d.rs" % Time.get_ticks_usec())
 	var executable := "py" if OS.get_name() == "Windows" else "python3"
