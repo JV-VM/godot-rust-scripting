@@ -549,7 +549,9 @@ def build_client(fixture, archive):
     tool = lambda name: os.environ.get('GODOT_CONTRACT_' + {'g++': 'CXX', 'nm': 'NM', 'ar': 'AR'}[name], name)
     flags = ['-std=c++17', '-O2', '-fno-rtti', '-fno-exceptions', '-DNDEBUG', '-DTOOLS_ENABLED', '-DDEBUG_ENABLED']
     if windows:
-        flags += ['-DWINDOWS_ENABLED', '-mno-stack-arg-probe']
+        # GCC emits unwind tables as associative COMDATs that MSVC's link.exe
+        # rejects (LNK1143); the client neither throws nor unwinds.
+        flags += ['-DWINDOWS_ENABLED', '-mno-stack-arg-probe', '-fno-asynchronous-unwind-tables', '-fno-unwind-tables']
         platform_dir = sdk/'platform/windows'
     else:
         flags += ['-fPIC', '-fvisibility=hidden', '-DUNIX_ENABLED', '-DLINUXBSD_ENABLED']
