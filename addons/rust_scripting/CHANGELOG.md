@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.40 — Windows C++ consumer linking
+
+- The Windows C++ consumer probe compiles without GCC unwind tables so MSVC's linker accepts it.
+
 ## 0.1.12-dev.39 — C++ consumer extraction on Windows
 
 - The C++ consumer probe extracts only the upstream headers it needs, within Windows' path limit.
