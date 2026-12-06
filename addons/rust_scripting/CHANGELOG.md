@@ -2,6 +2,12 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.41 — game development guide
+
+- Add `docs/GAME_DEVELOPMENT_GUIDE.md` with tested examples in `examples/guide/` and `tests/guide_examples_smoke.py`.
+- README: current status and per-OS prerequisites (Rust 1.94+, MSVC Build Tools on Windows, `py` launcher, rust-analyzer/rust-src, rustfmt).
+- Documentation, examples and a test only; no runtime code changed from dev.40.
+
 ## 0.1.12-dev.40 — Windows C++ consumer linking
 
 - The Windows C++ consumer probe compiles without GCC unwind tables so MSVC's linker accepts it.
