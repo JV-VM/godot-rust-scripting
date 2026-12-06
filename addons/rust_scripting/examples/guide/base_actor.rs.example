@@ -1,0 +1,49 @@
+// godot-rust-script
+// godot-rust-class: BaseActor
+// godot-rust-base: Node2D
+use godot::classes::{Node, Object};
+use godot::prelude::*;
+
+use crate::bridge::owner_as;
+
+/// Shared health logic. Other scripts extend this file.
+#[derive(crate::RustScriptProperties)]
+pub struct Script {
+    #[export(range = "1,1000,1")]
+    max_health: i64,
+    health: i64,
+}
+
+impl Default for Script {
+    fn default() -> Self {
+        Self { max_health: 100, health: 100 }
+    }
+}
+
+#[crate::rust_script(fields)]
+impl Script {
+    #[signal]
+    fn died() {}
+
+    #[callback]
+    fn ready(&mut self, _owner: &mut Gd<Object>) {
+        self.health = self.max_health;
+    }
+
+    #[func]
+    fn take_damage(&mut self, #[owner] owner: &mut Gd<Object>, amount: i64) -> i64 {
+        self.health = game_core::combat::apply_damage(self.health, amount);
+        if self.health == 0 {
+            owner.emit_signal("died", &[]);
+            if let Some(mut node) = owner_as::<Node>(owner) {
+                node.queue_free(); // never free the owner directly inside its own callback
+            }
+        }
+        self.health
+    }
+
+    #[func]
+    fn health(&self) -> i64 {
+        self.health
+    }
+}

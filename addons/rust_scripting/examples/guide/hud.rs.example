@@ -1,0 +1,42 @@
+// godot-rust-script
+// godot-rust-base: Label
+use godot::classes::{Label, Object};
+use godot::prelude::*;
+
+use crate::bridge::owner_as;
+
+/// Shows the player's coins. Connects to the player's signal from code.
+#[derive(Default, crate::RustScriptProperties)]
+pub struct Script {
+    /// Path to the player, set in the Inspector.
+    #[export]
+    player_path: NodePath,
+}
+
+#[crate::rust_script(fields)]
+impl Script {
+    #[callback]
+    fn ready(&mut self, owner: &mut Gd<Object>) {
+        let Some(label) = owner_as::<Label>(owner) else { return };
+        let Some(mut player) = label.get_node_or_null(&self.player_path) else {
+            godot_warn!("HUD: player_path does not point to a node");
+            return;
+        };
+        let handler = Callable::from_object_method(&label, "on_coins_changed");
+        player.connect("coins_changed", &handler);
+        self.show(label, 0);
+    }
+
+    /// Signal handler: a #[func], so Godot can call it through a Callable.
+    #[func]
+    fn on_coins_changed(&mut self, #[owner] owner: &mut Gd<Label>, total: i64) {
+        self.show(owner.clone(), total);
+    }
+}
+
+impl Script {
+    // Plain Rust helper: not visible to Godot.
+    fn show(&self, mut label: Gd<Label>, total: i64) {
+        label.set_text(&format!("Coins: {total}"));
+    }
+}

@@ -2,18 +2,30 @@
 
 A development Rust script language add-on for Godot 4.7. Qualification is defined per OS/architecture by explicit source-bound test gates; it does not imply full GDScript parity or support for every platform. Attach `.rs` files to nodes, edit them in Godot, build them with Cargo, and run their compiled callbacks through a GDExtension. The editor plugin supplies a Rust dock, diagnostics, formatting, syntax highlighting, and rust-analyzer actions.
 
-**Current source: 0.1.12-dev.2.** This development revision implements native debugger instance identity and binary/text embedded author workflows, with focused native probes. It is not a stable release or complete parity: 29 mandatory contracts remain blocked and one remains partial. See [current implementation and proof boundaries](docs/CONTRACT_COMPLETION.md). Source-bound qualification is required before distributing a release.
+**Current source: 0.1.12-dev.41** (documentation update of dev.40). The dev.40 candidate passed the complete Linux x86_64 qualification and the native Windows x86_64 campaign, with every mandatory script contract individually proven on both (810/810 and 811/811). It is not a stable release: stable promotion still requires independent human acceptance, and every new source archive needs its own qualification. Some engine-side limits are declared rather than implemented; see the [contract matrix](docs/SCRIPT_CONTRACT_MATRIX.md).
+
+**New to the add-on? Start with the [game development guide](docs/GAME_DEVELOPMENT_GUIDE.md)**: writing Godot-facing Rust scripts and pure Rust crates, with tested examples and the basic and advanced utilities.
 
 The release has two source-only archives. Use `-install.zip` for the Python installer; it contains `install_rust_scripting.py` and `addons/rust_scripting/`. Use `-godot.zip` for Godot's AssetLib install dialog; it contains only `addons/rust_scripting/` and adds no file at the project root. The Python installer builds and stages the native library before the editor opens, leaving the GDExtension descriptor inactive until the editor plugin starts. With the Godot ZIP, enabling the plugin starts the first build and restarts the editor when the library is ready. Neither archive contains native binaries.
 
 ## Requirements
 
-- Godot 4.7 desktop editor. Godot 4.7.2 on Linux x86_64 is the main test environment; the [installation safety guide](docs/INSTALLATION_SAFETY.md) describes the tested containment of the upstream headless first-import issue.
-- Stable Rust toolchain with Cargo and a working native C linker.
-- Python 3.11 or newer for the installer and build helper.
-- `rust-analyzer` for IntelliSense in both kinds of `.rs` file. `rustfmt` is optional for formatting.
+The archives contain only source. The installer copies the add-on and compiles it on your machine; it does **not** install Godot, Rust or a linker. Install these first:
 
-The build commands try Cargo's local crate cache first. If a dependency is missing, they retry through the network. A first install with an empty cache therefore still needs access to crates.io; a warm cache can build when DNS is unavailable. The Godot Asset Store connection is separate from Cargo.
+| Requirement | Needed for | Notes |
+| --- | --- | --- |
+| Godot 4.7 desktop editor | Everything | Godot 4.7.2 official builds are the qualified environment |
+| Rust **1.94 or newer** through [rustup](https://rustup.rs/) (`cargo`, `rustc`) | Building | Qualified with Rust 1.99.1 and godot-rust 0.5.5 |
+| A native C linker | Building | Linux: `gcc` or `clang` (for example `build-essential`). Windows: **Visual Studio Build Tools** with the **Desktop development with C++** workload (MSVC `link.exe`). macOS: Xcode Command Line Tools (`xcode-select --install`) |
+| Python **3.11 or newer** | Installer and build helpers | On Windows install the **Python launcher** (`py`), which the editor uses for the installer, the formatter and the debugger |
+| `rust-analyzer` and `rust-src` | Completion, hover, navigation, rename | `rustup component add rust-analyzer rust-src` |
+| `rustfmt` | Formatting (optional) | `rustup component add rustfmt` |
+| Native debugger (optional) | Rust stacks and locals in the debugger dock | Linux: GDB. Windows/macOS: CodeLLDB; see [iteration and debugging](docs/ITERATION_AND_DEBUGGING.md) |
+| Internet access on the first build | Downloading crates (godot-rust and others) from crates.io | Later builds use Cargo's cache and can work offline |
+
+The build commands try Cargo's local crate cache first. If a dependency is missing, they retry through the network. A first install with an empty cache therefore needs access to crates.io; a warm cache can build when DNS is unavailable. The Godot Asset Store connection is separate from Cargo.
+
+Exports to other platforms need their own Rust targets and SDKs (for example the Android NDK); see [exporting](docs/EXPORTING.md).
 
 ## Install
 
@@ -37,7 +49,7 @@ To replace an older add-on version, follow the [manual upgrade guide](docs/UPGRA
 
 Open a `.rs` file in the Script Editor for completion, signatures, navigation, and diagnostics. Suggestions appear while typing after `.` and `::`; press **Ctrl+Space** for manual completion. Put ordinary Rust modules in a Cargo crate's module tree for crate-aware results. Build marked Godot scripts once to generate their Cargo mirrors and enable crate-aware results there.
 
-Start with the [project setup and first Rust node script](docs/RUST_FILE_TYPES.md). For a complete walkthrough of the plugin, its editor tools, callbacks, properties, methods, signals, libraries, worker tasks, debugging, batching, exports, and limits, read the [complete Rust in Godot guide](docs/LANGUAGE_EDITOR_SUPPORT.md).
+Start with the [game development guide](docs/GAME_DEVELOPMENT_GUIDE.md), then see the [project setup and Rust file types](docs/RUST_FILE_TYPES.md). For a complete walkthrough of the plugin, its editor tools, callbacks, properties, methods, signals, libraries, worker tasks, debugging, batching, exports, and limits, read the [complete Rust in Godot guide](docs/LANGUAGE_EDITOR_SUPPORT.md).
 
 See [dynamic Inspector, serialization and debugger contracts](docs/INSPECTOR_DEBUGGER.md) for runtime-shaped fields, native revert, source frames, snapshots and task diagnostics.
 

@@ -1,0 +1,13 @@
+/// Adds `amount` to `total`, clamped to `0..=max`.
+pub fn add_clamped(total: i64, amount: i64, max: i64) -> i64 {
+    total.saturating_add(amount).clamp(0, max)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn clamps() {
+        assert_eq!(super::add_clamped(998, 5, 999), 999);
+        assert_eq!(super::add_clamped(2, -5, 999), 0);
+    }
+}

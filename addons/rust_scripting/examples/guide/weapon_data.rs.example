@@ -1,0 +1,24 @@
+// godot-rust-script
+// godot-rust-class: WeaponData
+// godot-rust-base: Resource
+use godot::prelude::*;
+
+/// A data asset: create it in the FileSystem, edit it in the Inspector, save as .tres.
+#[derive(Default, crate::RustScriptProperties)]
+pub struct Script {
+    #[export]
+    display_name: GString,
+    #[export(range = "0,500,1")]
+    damage: i64,
+    #[export(range = "0.05,5,0.05")]
+    cooldown: f64,
+}
+
+#[crate::rust_script(fields)]
+impl Script {
+    /// Damage per second, computed by the engine-independent crate.
+    #[func]
+    fn dps(&self) -> f64 {
+        game_core::combat::dps(self.damage, self.cooldown)
+    }
+}

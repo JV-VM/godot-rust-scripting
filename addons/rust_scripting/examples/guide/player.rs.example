@@ -1,0 +1,64 @@
+// godot-rust-script
+// godot-rust-class: Player
+// godot-rust-base: CharacterBody2D
+use godot::classes::{CharacterBody2D, Input, Object};
+use godot::prelude::*;
+
+use crate::bridge::owner_as;
+
+/// Platformer player: Inspector-tuned movement, a coin counter and a signal.
+#[derive(crate::RustScriptProperties)]
+pub struct Script {
+    #[export(range = "0,1000,1", group = "Movement")]
+    speed: f64,
+    #[export(range = "-2000,0,1", group = "Movement")]
+    jump_velocity: f64,
+    #[export(range = "0,4000,1", group = "Movement")]
+    gravity: f64,
+    // Not exported: plain per-instance Rust state.
+    coins: i64,
+}
+
+// Inspector defaults and "revert" values come from Default.
+impl Default for Script {
+    fn default() -> Self {
+        Self { speed: 300.0, jump_velocity: -400.0, gravity: 980.0, coins: 0 }
+    }
+}
+
+#[crate::rust_script(fields)]
+impl Script {
+    #[signal]
+    fn coins_changed(total: i64) {}
+
+    #[constant]
+    const MAX_COINS: i64 = 999;
+
+    /// Adds coins and notifies listeners. `amount` defaults to 1.
+    #[func]
+    fn add_coins(&mut self, #[owner] owner: &mut Gd<Object>, #[default(1)] amount: i64) -> i64 {
+        self.coins = game_core::economy::add_clamped(self.coins, amount, Self::MAX_COINS);
+        owner.emit_signal("coins_changed", &[self.coins.to_variant()]);
+        self.coins
+    }
+
+    #[func]
+    fn coins(&self) -> i64 {
+        self.coins
+    }
+
+    #[callback]
+    fn physics_process(&mut self, owner: &mut Gd<Object>, delta: f64) {
+        let Some(mut body) = owner_as::<CharacterBody2D>(owner) else { return };
+        let input = Input::singleton();
+        let mut velocity = body.get_velocity();
+        if !body.is_on_floor() {
+            velocity.y += (self.gravity * delta) as f32;
+        } else if input.is_action_just_pressed("ui_accept") {
+            velocity.y = self.jump_velocity as f32;
+        }
+        velocity.x = input.get_axis("ui_left", "ui_right") * self.speed as f32;
+        body.set_velocity(velocity);
+        body.move_and_slide();
+    }
+}
