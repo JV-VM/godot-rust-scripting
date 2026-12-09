@@ -16,7 +16,10 @@ class PackageIdentity(unittest.TestCase):
     (root/'plugin.cfg').write_bytes(newline.join([b'[plugin]',b'name="Example"',b'']))
     (root/'plugin.gd.uid').write_bytes(b'uid://abcd'+newline)
     (root/'rust/.gdignore').write_bytes(newline)
+    (root/'tests').mkdir()
+    (root/'tests/native_cpp_contract_client.cpp').write_bytes(b'int main() { return 0; }'+newline)
     canonicalize_vendor_text(root);r=make_receipt(root);self.assertIn('rust/Cargo.toml',r['files'])
+    self.assertIn('tests/native_cpp_contract_client.cpp',r['files'])
     output=Path(tmp)/(str(index)+'.zip');write_zip(root,output,include_root_installer=False);roots.append(output.read_bytes())
    self.assertEqual(roots[0],roots[1])
  def test_legacy_windows_receipt_paths_are_normalized_safely(self):
