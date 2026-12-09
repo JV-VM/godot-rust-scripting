@@ -2,6 +2,10 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.43 — rust-analyzer cancellation status
+
+- Keep transient LSP cancellations out of the editor's last-error status. Retry active editor actions when rust-analyzer returns `ServerCancelled` (`-32802`).
+
 ## 0.1.12-dev.42 — lower memory use
 
 - Validate the staged native candidate in place, avoiding a temporary copy of the debug library.

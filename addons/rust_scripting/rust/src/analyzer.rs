@@ -76,6 +76,7 @@ struct Published {
     items: Vec<Diagnostic>,
 }
 
+#[derive(Default)]
 struct Shared {
     status: String,
     versions: HashMap<String, i64>,
@@ -156,22 +157,7 @@ fn sender(root: &str) -> Option<(mpsc::SyncSender<Request>, Arc<Mutex<Shared>>)>
         }
         let shared = Arc::new(Mutex::new(Shared {
             status: "Starting rust-analyzer…".into(),
-            versions: HashMap::new(),
-            sources: HashMap::new(),
-            diagnostics: HashMap::new(),
-            last_pull: HashMap::new(),
-            semantic: HashMap::new(),
-            last_semantic_pull: HashMap::new(),
-            semantic_legend: Vec::new(),
-            completions: Completions::default(),
-            last_error: None,
-            workspace_ready: false,
-            pid: 0,
-            actions: actions::Actions::default(),
-            pinned_documents: Default::default(),
-            compat_actions: Default::default(),
-            retry_actions: Default::default(),
-            pending_buffers: None,
+            ..Shared::default()
         }));
         let (tx, rx) = mpsc::sync_channel(128);
         let root_owned = root.to_owned();
@@ -1432,7 +1418,9 @@ fn read_loop(
                     continue;
                 };
                 let result = requests::response(&message);
-                if let Err(error) = &result {
+                if let Err(error) = &result
+                    && !error.is_retryable()
+                {
                     shared.lock().unwrap().last_error = Some(error.clone());
                 }
                 match request.purpose {
@@ -1445,7 +1433,7 @@ fn read_loop(
                         let settled = state.workspace_ready;
                         drop(state);
                         let retryable = match &result {
-                            Err(error) => matches!(error.code, -32800 | -32801),
+                            Err(error) => error.is_retryable(),
                             Ok(value) => {
                                 !settled
                                     && (value.is_null()
@@ -1766,6 +1754,49 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn cancelled_diagnostics_do_not_set_or_overwrite_last_error() {
+        let shared = Arc::new(Mutex::new(Shared::default()));
+        let pending = Arc::new(Mutex::new(Requests::default()));
+        let input: Input = Arc::new(Mutex::new(Box::new(std::io::sink())));
+        for (code, expected_error) in [
+            (-32802, None),
+            (-32603, Some(-32603)),
+            (-32802, Some(-32603)),
+        ] {
+            assert!(
+                pending
+                    .lock()
+                    .unwrap()
+                    .insert(
+                        1,
+                        Purpose::Diagnostics {
+                            uri: "file:///test.rs".into(),
+                            version: 1,
+                        }
+                    )
+                    .is_ok()
+            );
+            let reply = json!({"jsonrpc": "2.0", "id": 1, "error": {"code": code, "message": "test response"}}).to_string();
+            let frame = format!("Content-Length: {}\r\n\r\n{reply}", reply.len());
+            read_loop(
+                frame.as_bytes(),
+                input.clone(),
+                pending.clone(),
+                shared.clone(),
+            );
+            assert_eq!(
+                shared
+                    .lock()
+                    .unwrap()
+                    .last_error
+                    .as_ref()
+                    .map(|error| error.code),
+                expected_error
+            );
+        }
+    }
 
     #[test]
     #[cfg(unix)]
