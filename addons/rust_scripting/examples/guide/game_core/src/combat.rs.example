@@ -1,0 +1,27 @@
+/// Damage per second for a weapon. A non-positive cooldown deals no damage.
+pub fn dps(damage: i64, cooldown: f64) -> f64 {
+    if cooldown <= 0.0 { 0.0 } else { damage as f64 / cooldown }
+}
+
+/// Remaining health after a hit, never below zero. Negative damage is ignored.
+pub fn apply_damage(health: i64, amount: i64) -> i64 {
+    (health - amount.max(0)).max(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dps_handles_zero_cooldown() {
+        assert_eq!(dps(10, 0.5), 20.0);
+        assert_eq!(dps(10, 0.0), 0.0);
+    }
+
+    #[test]
+    fn damage_clamps_at_zero() {
+        assert_eq!(apply_damage(10, 3), 7);
+        assert_eq!(apply_damage(10, 30), 0);
+        assert_eq!(apply_damage(10, -5), 10);
+    }
+}

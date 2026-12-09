@@ -391,3 +391,11 @@ Read [the Inspector/debugger contract guide](INSPECTOR_DEBUGGER.md) for owned dy
 New adapters can declare methods, defaults, fields, signals, constants and constructors once through [typed Rust authoring](AUTHORING_API.md). Legacy manual traits/macros remain supported. The native Signals dock generates typed handlers for migrated adapters; recompilation supplies runtime dispatch. Editor-only function listings include their source lines for the native connection/override gutter.
 
 [Persistence and loading](PERSISTENCE_AND_LOADING.md) specifies inert non-tool storage, native constructor/restoration order, UIDs, native FileSystem moves and asynchronous source I/O with main-thread handoff, plus the paired cyclic-Resource engine limitation. Do not infer full GDScript parity or native hot reload from these integrations.
+
+## Language lifecycle services
+
+The language records engine and named globals on the main thread; Rust adapters may query `crate::language_support::global_constant(name)` / `global_constants()`. Godot worker hooks register balanced value-only thread context. These hooks do not grant permission to move script instances or live scene objects to workers. Debug globals are bounded by the requested item limit. Public catalogs describe only the shipped Rust helpers/macros.
+
+`crate::profiling::native_call("name", || operation())` records an explicitly instrumented native-call boundary only while profiling and save-native-calls are enabled. Arbitrary Godot API calls are not automatically intercepted. A raw debugger stack-instance pointer cannot be substituted with an Object ID or GDExtension userdata; that ABI hook remains blocked.
+
+For built-in script storage, file-operation transactions and qualification evidence, see [contract completion](CONTRACT_COMPLETION.md).

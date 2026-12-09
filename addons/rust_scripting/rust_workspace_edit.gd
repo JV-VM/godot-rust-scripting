@@ -31,18 +31,26 @@ static func offset(source: String, line: int, column: int) -> int:
 		index += lines[previous].length() + 1
 	return index
 
+static func embedded_target(path: String) -> bool:
+	var container := path.get_slice("::",0)
+	if not container.get_extension() in ["tscn","tres","scn","res"]:
+		return false
+	var mapping = JSON.parse_string(FileAccess.get_file_as_string("res://addons/rust_scripting/rust/script_map.json"))
+	return mapping is Dictionary and mapping.has(path)
+
 static func safe_target(path: String) -> bool:
-	if not path.begins_with("res://") or not path.ends_with(".rs") or path.simplify_path() != path:
+	var container := path.get_slice("::",0)
+	if not path.begins_with("res://") or (not path.ends_with(".rs") and not embedded_target(path)) or container.simplify_path() != container:
 		return false
 	if path.begins_with("res://addons/rust_scripting/"):
 		return false
 	var dir := DirAccess.open("res://")
 	var current := "res://"
-	for part in path.trim_prefix("res://").split("/"):
+	for part in container.trim_prefix("res://").split("/"):
 		current = current.path_join(part)
 		if dir == null or dir.is_link(current):
 			return false
-	return FileAccess.file_exists(path)
+	return FileAccess.file_exists(container)
 
 static func transform(source: String, edits: Array) -> Dictionary:
 	var ranges: Array[Dictionary] = []

@@ -13,7 +13,8 @@ impl RustObjectScript for Script {
     crate::rust_script_properties!(hits:i64);
     fn process(&mut self,owner:&mut Gd<Object>,_delta:f64) {
         let captured=7_i64;
-        crate::rust_breakpoint!(self;captured);
+        let owner_id=owner.instance_id().to_i64();
+        crate::rust_breakpoint!(self;captured,owner_id);
         self.hits+=captured; // REMOTE_BREAK
         let more=2_i64;
         self.hits+=more;
@@ -49,6 +50,9 @@ var thread_id=1
 var pauses=0
 var lines=[]
 var captured=false
+var self_seen=false
+var expected_owner=0
+var actual_owner=0
 var next_sent=false
 var transcript=[]
 var vars_left=0
@@ -102,9 +106,12 @@ func _process(_delta):
             "stack_frame_vars":vars_left=data[0]
             "stack_frame_var":
                 if data[0]=="captured" and data.has(7):captured=true
+                if data[0]=="owner_id":expected_owner=int(data[3])
+                if data[0]=="self" and data.size()>=4 and data[1]==1 and data[3] is EncodedObjectAsID:
+                    actual_owner=data[3].get_object_id();self_seen=true
                 vars_left-=1
                 if vars_left==0 and not next_sent:
-                    if not captured:fail("Explicit local snapshot missing");return false
+                    if not captured or not self_seen or expected_owner==0 or actual_owner!=expected_owner:fail("Explicit local snapshot or matching native script owner missing");return false
                     next_sent=true;send_command("next")
             "output":
                 if str(data).contains("REMOTE_CLIENT_PASS"):
@@ -114,27 +121,38 @@ func _process(_delta):
 '''
 
 def write_sources(project:Path,child_source:str):
-    (project/'remote_base.rs').write_text(SOURCE)
-    (project/'remote_child.rs').write_text(child_source.replace('debug_base.rs','remote_base.rs'))
-    (project/'remote.gd').write_text(PROBE)
+    (project/'remote_base.rs').write_text(SOURCE, encoding='utf-8')
+    (project/'remote_child.rs').write_text(child_source.replace('debug_base.rs','remote_base.rs'), encoding='utf-8')
+    (project/'remote.gd').write_text(PROBE, encoding='utf-8')
 
 def validate(root:Path,project:Path,env:dict):
     godot=env['GODOT_BIN'];server_project=root/'tcp server';server_project.mkdir(exist_ok=True)
-    (server_project/'project.godot').write_text('config_version=5\n')
-    (server_project/'server.gd').write_text(SERVER.replace('BREAK_LINE',str(next(i for i,line in enumerate(SOURCE.splitlines(),1) if 'REMOTE_BREAK' in line))).replace('HELPER_LINE',str(next(i for i,line in enumerate(SOURCE.splitlines(),1) if 'REMOTE_HELPER' in line))))
+    (server_project/'project.godot').write_text('config_version=5\n', encoding='utf-8')
+    (server_project/'server.gd').write_text(SERVER.replace('BREAK_LINE',str(next(i for i,line in enumerate(SOURCE.splitlines(),1) if 'REMOTE_BREAK' in line))).replace('HELPER_LINE',str(next(i for i,line in enumerate(SOURCE.splitlines(),1) if 'REMOTE_HELPER' in line))), encoding='utf-8')
     with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     ready=root/'remote-ready';ready.unlink(missing_ok=True)
     args=[godot,'--headless','--path',str(server_project),'--script','res://server.gd','--',str(port),str(root/'remote-transcript.json'),str(ready)]
-    server=subprocess.Popen(args,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    # Write the server's output to a file: an unread pipe blocks Godot on Windows
+    # before its script starts (Linux's larger pipe buffer hid this).
+    server_log=root/'remote-server.log'
+    log_stream=server_log.open('w',encoding='utf-8',errors='replace')
+    server=subprocess.Popen(args,env=env,text=True,stdout=log_stream,stderr=subprocess.STDOUT)
+    def server_text():
+        log_stream.flush();return server_log.read_text(encoding='utf-8',errors='replace')
     try:
-        deadline=time.monotonic()+10
+        # A cold editor start on a small Windows VM can exceed ten seconds.
+        deadline=time.monotonic()+60
         while not ready.exists():
-            if server.poll() is not None or time.monotonic()>deadline:raise RuntimeError(server.communicate(timeout=1)[0])
+            if server.poll() is not None or time.monotonic()>deadline:
+                if server.poll() is None:server.kill()
+                server.wait(timeout=10)
+                raise RuntimeError('Remote debug server did not become ready:\n'+server_text())
             time.sleep(.02)
         output=run([godot,'--headless','--remote-debug',f'tcp://127.0.0.1:{port}','--ignore-error-breaks','--path',str(project),'--script','res://remote.gd'],env,timeout=25)
-        (root/'remote-client.log').write_text(output)
-        server_output=server.communicate(timeout=22)[0];(root/'remote-server.log').write_text(server_output)
+        (root/'remote-client.log').write_text(output, encoding='utf-8')
+        server.wait(timeout=22);server_output=server_text()
         if server.returncode or 'REMOTE_DEBUGGER_PASS' not in server_output:raise RuntimeError(server_output)
     finally:
-        if server.poll() is None:server.kill();server.communicate()
-    print('Real TCP debugger breakpoint, stack, local snapshot, next/step/out/continue: PASS',flush=True)
+        if server.poll() is None:server.kill();server.wait()
+        log_stream.close()
+    print('Real TCP debugger breakpoint, stack, native self, local snapshot, next/step/out/continue: PASS',flush=True)

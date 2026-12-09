@@ -1,0 +1,68 @@
+// godot-rust-script
+// godot-rust-base: Node2D
+use godot::classes::{Node2D, Object, PackedScene};
+use godot::prelude::*;
+
+use crate::async_scope::AsyncScope;
+use crate::bridge::owner_as;
+
+/// Spawns `enemy_scene` every `interval` seconds, using an async loop owned by the script.
+#[derive(crate::RustScriptProperties)]
+pub struct Script {
+    #[export]
+    enemy_scene: Option<Gd<PackedScene>>,
+    #[export(range = "0.05,10,0.05")]
+    interval: f64,
+    #[export(range = "1,100,1")]
+    max_alive: i64,
+    // Futures spawned here are cancelled when the script is freed.
+    scope: AsyncScope,
+}
+
+impl Default for Script {
+    fn default() -> Self {
+        Self { enemy_scene: None, interval: 1.0, max_alive: 10, scope: AsyncScope::default() }
+    }
+}
+
+#[crate::rust_script(fields)]
+impl Script {
+    #[callback]
+    fn ready(&mut self, owner: &mut Gd<Object>) {
+        let Some(spawner) = owner_as::<Node2D>(owner) else { return };
+        let Some(scene) = self.enemy_scene.clone() else {
+            godot_warn!("Spawner: assign enemy_scene in the Inspector");
+            return;
+        };
+        let (interval, max_alive) = (self.interval, self.max_alive);
+        // Capture the owner's instance ID, not a strong reference.
+        let id = spawner.instance_id();
+        let started = self.scope.spawn(async move {
+            loop {
+                let Ok(spawner) = Gd::<Node2D>::try_from_instance_id(id) else { return };
+                if !spawner.is_inside_tree() {
+                    return;
+                }
+                let mut tree = spawner.get_tree();
+                let timer = tree.create_timer(interval);
+                drop(spawner);
+                timer.signals().timeout().to_future().await;
+                let Ok(mut spawner) = Gd::<Node2D>::try_from_instance_id(id) else { return };
+                if spawner.get_child_count() as i64 >= max_alive {
+                    continue;
+                }
+                if let Some(enemy) = scene.instantiate() {
+                    spawner.add_child(&enemy);
+                }
+            }
+        });
+        if let Err(error) = started {
+            godot_error!("Spawner could not start: {error:?}");
+        }
+    }
+
+    #[callback]
+    fn exit_tree(&mut self, _owner: &mut Gd<Object>) {
+        self.scope.cancel_all();
+    }
+}

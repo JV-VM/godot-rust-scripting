@@ -1,0 +1,30 @@
+// godot-rust-script
+// godot-rust-extends: res://base_actor.rs
+use godot::classes::{Node2D, Object};
+use godot::prelude::*;
+
+use crate::bridge::owner_as;
+
+/// Extends BaseActor: the base's `ready`, health and signal run first.
+#[derive(crate::RustScriptProperties)]
+pub struct Script {
+    #[export(range = "0,500,1")]
+    speed: f64,
+}
+
+impl Default for Script {
+    fn default() -> Self {
+        Self { speed: 80.0 }
+    }
+}
+
+#[crate::rust_script(fields)]
+impl Script {
+    #[callback]
+    fn process(&mut self, owner: &mut Gd<Object>, delta: f64) {
+        if let Some(mut node) = owner_as::<Node2D>(owner) {
+            let position = node.get_position();
+            node.set_position(position + Vector2::LEFT * (self.speed * delta) as f32);
+        }
+    }
+}

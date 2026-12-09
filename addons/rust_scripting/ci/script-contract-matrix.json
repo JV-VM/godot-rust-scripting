@@ -854,11 +854,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "AudioEffectInstance._process",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_audio.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "process_rawptr",
       "signature": {
         "arguments": [
           {
@@ -883,12 +883,16 @@
         "is_virtual": true,
         "name": "_process"
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_audio.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_audio_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.AudioEffectInstance._process",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_audio_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -1507,11 +1511,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "AudioStreamPlayback._mix",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_audio.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "mix_rawptr",
       "signature": {
         "arguments": [
           {
@@ -1541,12 +1545,16 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_audio.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_audio_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.AudioStreamPlayback._mix",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_audio_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -1674,11 +1682,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "AudioStreamPlaybackResampled._mix_resampled",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_audio.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated native instances/factory Resources own independent Send + Sync author state, without attached main-thread script instances. Callback-scoped input copies/bounded output initialize the silent tail, including panic. Actual AudioServer worker processing and native mix_audio/resampling are exercised. Resources are runtime configuration; reconstruct from separately persisted author settings. Generic Variant pointers remain rejected.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "mix_resampled_rawptr",
       "signature": {
         "arguments": [
           {
@@ -1703,12 +1711,16 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_audio.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_audio_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.AudioStreamPlaybackResampled._mix_resampled",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_audio_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -11458,9 +11470,16 @@
       "engine_required": true,
       "id": "EditorVCSInterface._get_line_diff",
       "implementation_owner": "rust/src/native_virtuals.rs",
+      "limit": {
+        "decided": "2026-12-02",
+        "decided_by": "project owner",
+        "reason": "Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven without an engine change. The generic typed declaration remains available and unqualified.",
+        "requirement": "mandatory_protocol",
+        "scope": "all-profiles"
+      },
       "next_phase": "F04",
-      "note": "Generic typed declaration validates the pinned native signature/base and uses existing guarded Variant dispatch. Actual native delivery, threading and instantiability must be qualified per class; this is not blanket callback validation.",
-      "requirement": "mandatory_protocol",
+      "note": "Generic typed declaration validates the pinned native signature/base and uses existing guarded Variant dispatch. Actual native delivery, threading and instantiability must be qualified per class; this is not blanket callback validation. Declared limit (2026-12-02): Godot 4.7.2 stock exposes no public caller: EditorVCSInterface lists only the _get_line_diff virtual, with neither get_line_diff nor get_diff, so the editor diff path cannot be triggered or proven without an engine change. The generic typed declaration remains available and unqualified.",
+      "requirement": "declared_limit",
       "rust_api": "#[virtual_method]",
       "signature": {
         "arguments": [
@@ -14269,11 +14288,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "MovieWriter._write_frame",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_movie.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Startup-registered MovieWriter with scoped initialized stereo PCM and native rendered Image. A failed author callback stops frame delivery and finalizes the capture at engine shutdown.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "write_frame_rawptr",
       "signature": {
         "arguments": [
           {
@@ -14296,12 +14315,16 @@
           "type": "enum::Error"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_movie.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_movie_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.MovieWriter._write_frame",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_movie_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -14707,7 +14730,7 @@
       "id": "MultiplayerPeerExtension._get_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -14752,7 +14775,7 @@
       "id": "MultiplayerPeerExtension._put_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16147,7 +16170,7 @@
       "id": "OpenXRExtensionWrapper._set_system_properties_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16189,7 +16212,7 @@
       "id": "OpenXRExtensionWrapper._set_instance_create_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16239,7 +16262,7 @@
       "id": "OpenXRExtensionWrapper._set_session_create_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16281,7 +16304,7 @@
       "id": "OpenXRExtensionWrapper._set_swapchain_create_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16323,7 +16346,7 @@
       "id": "OpenXRExtensionWrapper._set_hand_joint_locations_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16370,7 +16393,7 @@
       "id": "OpenXRExtensionWrapper._set_projection_views_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16417,7 +16440,7 @@
       "id": "OpenXRExtensionWrapper._set_frame_wait_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16459,7 +16482,7 @@
       "id": "OpenXRExtensionWrapper._set_frame_end_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16501,7 +16524,7 @@
       "id": "OpenXRExtensionWrapper._set_projection_layer_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16543,7 +16566,7 @@
       "id": "OpenXRExtensionWrapper._set_view_locate_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16585,7 +16608,7 @@
       "id": "OpenXRExtensionWrapper._set_reference_space_create_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -16671,7 +16694,7 @@
       "id": "OpenXRExtensionWrapper._set_view_configuration_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -17589,7 +17612,7 @@
       "id": "OpenXRExtensionWrapper._on_event_polled",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -17630,7 +17653,7 @@
       "id": "OpenXRExtensionWrapper._set_viewport_composition_layer_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -17750,7 +17773,7 @@
       "id": "OpenXRExtensionWrapper._on_viewport_composition_layer_destroyed",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -17788,7 +17811,7 @@
       "id": "OpenXRExtensionWrapper._set_android_surface_swapchain_create_info_and_get_next_pointer",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -18069,7 +18092,7 @@
       "id": "PacketPeerExtension._get_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -18114,7 +18137,7 @@
       "id": "PacketPeerExtension._put_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -22019,11 +22042,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._intersect_ray",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_ray_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22067,12 +22090,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_ray",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22085,11 +22112,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._intersect_point",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_point_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22136,12 +22163,16 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_point",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22154,11 +22185,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._intersect_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_shape_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22213,12 +22244,16 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._intersect_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22231,11 +22266,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._cast_motion",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "cast_motion_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22288,12 +22323,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._cast_motion",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22306,11 +22345,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._collide_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "collide_shape_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22368,12 +22407,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._collide_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22386,11 +22429,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState2DExtension._rest_info",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace2D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "rest_info_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22439,12 +22482,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState2DExtension._rest_info",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22457,11 +22504,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._intersect_ray",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_ray_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22513,12 +22560,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_ray",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22531,11 +22582,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._intersect_point",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_point_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22577,12 +22628,16 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_point",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22595,11 +22650,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._intersect_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "intersect_shape_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22654,12 +22709,16 @@
           "type": "int"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._intersect_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22672,11 +22731,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._cast_motion",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "cast_motion_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22733,12 +22792,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._cast_motion",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22751,11 +22814,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._collide_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "collide_shape_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22813,12 +22876,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._collide_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -22831,11 +22898,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsDirectSpaceState3DExtension._rest_info",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_spaces_3d.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsSpace3D proxy with Arc<Send + Sync> query state, callback-scoped exclusion context, bounded initialized outputs and native real_t motion fractions. Attach scripts to this proxy base; generic Variant pointer declarations remain rejected. Collider pointer results require main. Native query, panic, detach/revision/destructor and inert-editor checks are separate from platform approval.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "rest_info_rawptr",
       "signature": {
         "arguments": [
           {
@@ -22884,12 +22951,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_spaces_3d.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_space_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsDirectSpaceState3DExtension._rest_info",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_space_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -23436,11 +23507,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsServer2DExtension._shape_collide",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_physics_server.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsServer2D proxy with an Arc<Send + Sync> ServerQueries2D endpoint and callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on the attached script, with generated fallbacks that report a missing required method.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "collide_shapes",
       "signature": {
         "arguments": [
           {
@@ -23492,12 +23563,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_physics_server.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_cpp_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._shape_collide",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_cpp_contract_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -27557,11 +27632,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsServer2DExtension._body_collide_shape",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_physics_server.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsServer2D proxy with an Arc<Send + Sync> ServerQueries2D endpoint and callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on the attached script, with generated fallbacks that report a missing required method.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "collide_body_shape",
       "signature": {
         "arguments": [
           {
@@ -27610,12 +27685,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_physics_server.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_cpp_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._body_collide_shape",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_cpp_contract_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -27711,11 +27790,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsServer2DExtension._body_test_motion",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_physics_server.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsServer2D proxy with an Arc<Send + Sync> ServerQueries2D endpoint and callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on the attached script, with generated fallbacks that report a missing required method.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "test_motion",
       "signature": {
         "arguments": [
           {
@@ -27759,12 +27838,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_physics_server.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_cpp_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer2DExtension._body_test_motion",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_cpp_contract_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -33533,11 +33616,11 @@
       "classification": "native_virtual",
       "engine_required": true,
       "id": "PhysicsServer3DExtension._body_test_motion",
-      "implementation_owner": "rust/src/class_callbacks.rs",
+      "implementation_owner": "rust/src/native_physics_server.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Dedicated RustPhysicsServer3D proxy with an Arc<Send + Sync> ServerQueries3D endpoint and callback-scoped exclusion context. The proxy writes validated, bounded, fully initialized results; a null result pointer is accepted and invalid author answers report no travel. Every other server virtual stays on the attached script, with generated fallbacks that report a missing required method.",
       "requirement": "mandatory_protocol",
-      "rust_api": null,
+      "rust_api": "test_motion",
       "signature": {
         "arguments": [
           {
@@ -33586,12 +33669,16 @@
           "type": "bool"
         }
       },
-      "source": null,
-      "status": "blocked",
-      "tests": [],
+      "source": "rust/src/native_physics_server.rs",
+      "status": "implemented",
+      "tests": [
+        "tests/native_cpp_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.PhysicsServer3DExtension._body_test_motion",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_cpp_contract_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -40328,7 +40415,7 @@
       "id": "ScriptLanguageExtension._init",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "init_ext",
       "signature": {
@@ -40341,11 +40428,15 @@
         "name": "_init"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._init",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41449,7 +41540,7 @@
       "id": "ScriptLanguageExtension._add_global_constant",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "add_global_constant",
       "signature": {
@@ -41472,11 +41563,15 @@
         "name": "_add_global_constant"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._add_global_constant",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41491,7 +41586,7 @@
       "id": "ScriptLanguageExtension._add_named_global_constant",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "add_named_global_constant",
       "signature": {
@@ -41514,11 +41609,15 @@
         "name": "_add_named_global_constant"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._add_named_global_constant",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41533,7 +41632,7 @@
       "id": "ScriptLanguageExtension._remove_named_global_constant",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "remove_named_global_constant",
       "signature": {
@@ -41552,11 +41651,15 @@
         "name": "_remove_named_global_constant"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._remove_named_global_constant",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41571,7 +41674,7 @@
       "id": "ScriptLanguageExtension._thread_enter",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "thread_enter",
       "signature": {
@@ -41584,11 +41687,15 @@
         "name": "_thread_enter"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._thread_enter",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41603,7 +41710,7 @@
       "id": "ScriptLanguageExtension._thread_exit",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "thread_exit",
       "signature": {
@@ -41616,11 +41723,15 @@
         "name": "_thread_exit"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._thread_exit",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41937,7 +42048,7 @@
       "id": "ScriptLanguageExtension._debug_get_stack_level_instance",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Exact SDK ScriptInstance pointer is associated with weak main-thread state and an owned serial/revision frame stamp. Detach, replacement, refresh, freed/queued owners and invalid levels resolve to null; actual self consumption is tested through the Godot TCP debugger.",
       "requirement": "mandatory_protocol",
       "rust_api": "debug_get_stack_level_instance_rawptr",
       "signature": {
@@ -41960,11 +42071,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/debug_instance_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._debug_get_stack_level_instance",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/debug_instance_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -41979,7 +42094,7 @@
       "id": "ScriptLanguageExtension._debug_get_globals",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "debug_get_globals",
       "signature": {
@@ -42007,11 +42122,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._debug_get_globals",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42268,7 +42387,7 @@
       "id": "ScriptLanguageExtension._get_public_functions",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "get_public_functions",
       "signature": {
@@ -42284,11 +42403,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._get_public_functions",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42303,7 +42426,7 @@
       "id": "ScriptLanguageExtension._get_public_constants",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "get_public_constants",
       "signature": {
@@ -42319,11 +42442,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._get_public_constants",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42338,7 +42465,7 @@
       "id": "ScriptLanguageExtension._get_public_annotations",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "get_public_annotations",
       "signature": {
@@ -42354,11 +42481,15 @@
         }
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._get_public_annotations",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42437,7 +42568,7 @@
       "id": "ScriptLanguageExtension._profiling_set_save_native_calls",
       "implementation_owner": "rust/src/lib.rs",
       "next_phase": "F03",
-      "note": "Empty/no-effect hook or empty catalog; classify explicitly before claiming coverage.",
+      "note": "Language services implement main-thread globals, balanced value-only thread context, bounded debugger globals and real catalogs. Native delivery is recorded separately; admin trait calls alone do not approve engine marshalling. Native-call profiling covers explicitly instrumented boundaries, not arbitrary Godot API calls.",
       "requirement": "mandatory_protocol",
       "rust_api": "profiling_set_save_native_calls",
       "signature": {
@@ -42456,11 +42587,15 @@
         "name": "_profiling_set_save_native_calls"
       },
       "source": "rust/src/lib.rs",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.ScriptLanguageExtension._profiling_set_save_native_calls",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -42937,7 +43072,7 @@
       "id": "StreamPeerExtension._get_data",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -42987,7 +43122,7 @@
       "id": "StreamPeerExtension._get_partial_data",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -43037,7 +43172,7 @@
       "id": "StreamPeerExtension._put_data",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -43087,7 +43222,7 @@
       "id": "StreamPeerExtension._put_partial_data",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -44385,7 +44520,7 @@
       "id": "TextServerExtension._font_set_data_ptr",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -52494,9 +52629,16 @@
       "engine_required": true,
       "id": "TextServerExtension._shaped_text_get_glyphs",
       "implementation_owner": "rust/src/class_callbacks.rs",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+        "requirement": "mandatory_protocol",
+        "scope": "all-profiles"
+      },
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
-      "requirement": "mandatory_protocol",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval. Declared limit (2026-12-03): Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "signature": {
         "arguments": [
@@ -52518,10 +52660,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.TextServerExtension._shaped_text_get_glyphs",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -52535,9 +52681,16 @@
       "engine_required": true,
       "id": "TextServerExtension._shaped_text_sort_logical",
       "implementation_owner": "rust/src/class_callbacks.rs",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+        "requirement": "mandatory_protocol",
+        "scope": "all-profiles"
+      },
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
-      "requirement": "mandatory_protocol",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval. Declared limit (2026-12-03): Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "signature": {
         "arguments": [
@@ -52559,10 +52712,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.TextServerExtension._shaped_text_sort_logical",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -52947,9 +53104,16 @@
       "engine_required": true,
       "id": "TextServerExtension._shaped_text_get_ellipsis_glyphs",
       "implementation_owner": "rust/src/class_callbacks.rs",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+        "requirement": "mandatory_protocol",
+        "scope": "all-profiles"
+      },
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
-      "requirement": "mandatory_protocol",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested. The guard probe reproduces native 2D/3D opaque-integer delivery and checks individual signature refusals; refusal is not typed buffer implementation or approval. Declared limit (2026-12-03): Text shaping returns a pointer to engine-retained glyph storage that must outlive the callback; a script-owned buffer cannot give that lifetime guarantee safely. Replacing the TextServer from script is out of scope; implement a TextServer as a GDExtension.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "signature": {
         "arguments": [
@@ -52971,10 +53135,14 @@
       },
       "source": null,
       "status": "blocked",
-      "tests": [],
+      "tests": [
+        "tests/native_buffer_guard_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.TextServerExtension._shaped_text_get_ellipsis_glyphs",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/native_buffer_guard_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -53516,7 +53684,7 @@
       "id": "TextServerExtension._shaped_text_get_carets",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -57451,7 +57619,7 @@
       "id": "WebRTCDataChannelExtension._get_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -57496,7 +57664,7 @@
       "id": "WebRTCDataChannelExtension._put_packet",
       "implementation_owner": "rust/src/class_callbacks.rs",
       "next_phase": "F04",
-      "note": "Raw-pointer native virtual; Variant script dispatch cannot safely represent this ABI. A dedicated binding/engine contract is required.",
+      "note": "Godot can marshal some native pointers as opaque integer Variants, but an address alone authenticates neither caller nor buffer lifetime. This plugin has no qualified buffer/thread/return-storage contract for this interface; generic safe Variant dispatch must reject it until a dedicated binding/engine path is implemented and tested.",
       "requirement": "optional_hook",
       "rust_api": null,
       "signature": {
@@ -59791,11 +59959,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.set_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59822,11 +59992,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59853,11 +60025,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_property_list_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59884,11 +60058,13 @@
       "source": "godot-core =0.5.5 / obj/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.free_property_list_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59918,11 +60094,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/persistence_editor_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_class_category_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/persistence_editor_smoke.py"
         ],
         "phase": "F04",
@@ -59949,11 +60127,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.property_can_revert_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -59980,11 +60160,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.property_get_revert_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60011,11 +60193,15 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
+        "tests/core_remaining_smoke.py",
         "tests/persistence_editor_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_owner_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
+          "tests/core_remaining_smoke.py",
           "tests/persistence_editor_smoke.py"
         ],
         "phase": "F04",
@@ -60042,11 +60228,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_property_state_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60073,11 +60261,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_method_list_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60104,11 +60294,13 @@
       "source": "godot-core =0.5.5 / obj/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.free_method_list_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60135,11 +60327,15 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
+        "tests/core_remaining_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_property_type_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
+          "tests/core_remaining_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60166,11 +60362,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.validate_property_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60197,11 +60395,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.has_method_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60228,11 +60428,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_method_argument_count_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60259,11 +60461,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.call_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60290,11 +60494,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.notification_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60321,11 +60527,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.to_string_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60352,11 +60560,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.refcount_incremented_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60383,11 +60593,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.refcount_decremented_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60414,11 +60626,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_script_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60445,11 +60659,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.is_placeholder_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60476,11 +60692,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.set_fallback_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60507,11 +60725,13 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_fallback_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60538,11 +60758,15 @@
       "source": "rust/src/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
+        "tests/core_remaining_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.get_language_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
+          "tests/core_remaining_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60569,11 +60793,13 @@
       "source": "godot-core =0.5.5 / obj/script.rs",
       "status": "implemented",
       "tests": [
+        "tests/core_contract_smoke.py",
         "tests/runtime_contract_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.ScriptInstanceInfo3.free_func",
         "existing_probes": [
+          "tests/core_contract_smoke.py",
           "tests/runtime_contract_smoke.py"
         ],
         "phase": "F04",
@@ -60588,9 +60814,16 @@
       "classification": "feature",
       "id": "feature.native-default-arguments",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Official Godot 4.7.2 copies MethodInfo default arguments incorrectly, so native default metadata is omitted. Defaults still apply through dispatch. The contracts-v1/v2 engine profiles implement and prove it.",
+        "requirement": "mandatory_workflow",
+        "scope": "stock-engine"
+      },
       "next_phase": "F03",
-      "note": "Godot 4.7 MethodInfo ABI limitation; dictionary metadata + dispatch fallback is not native default metadata parity.",
-      "requirement": "mandatory_workflow",
+      "note": "Godot 4.7 MethodInfo ABI limitation; dictionary metadata + dispatch fallback is not native default metadata parity. Declared limit on the official engine (2026-12-03): Official Godot 4.7.2 copies MethodInfo default arguments incorrectly, so native default metadata is omitted. Defaults still apply through dispatch. The contracts-v1/v2 engine profiles implement and prove it.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "blocked",
@@ -60610,9 +60843,16 @@
       "classification": "feature",
       "id": "feature.automatic-static-syntax",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Official Godot 4.7.2 has no ScriptExtension call_static hook for arbitrary names. Use script.instantiate([...]) and script.invoke_static(\"name\", [...]). The contracts-v1/v2 engine profiles implement and prove Math.new() / Math.multiply(5) syntax.",
+        "requirement": "mandatory_workflow",
+        "scope": "stock-engine"
+      },
       "next_phase": "F03",
-      "note": "ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract.",
-      "requirement": "mandatory_workflow",
+      "note": "ScriptExtension has no call_static hook for arbitrary names; explicit invoke_static and typed static declarations exist. Native named-class syntax requires an engine/binding contract. Declared limit on the official engine (2026-12-03): Official Godot 4.7.2 has no ScriptExtension call_static hook for arbitrary names. Use script.instantiate([...]) and script.invoke_static(\"name\", [...]). The contracts-v1/v2 engine profiles implement and prove Math.new() / Math.multiply(5) syntax.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "blocked",
@@ -60633,15 +60873,23 @@
       "id": "feature.embedded-rust-scripts",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F03",
-      "note": "File-backed Rust only; define compilation and resource identity before embedded support.",
+      "note": "Built-in Rust sources persist in text/binary containers, are discovered in fresh binary-only installations by bounded non-executing readers, and compile into keyed/source factories. Embedded author buffers have original-source LSP mapping, completion/diagnostics/navigation/refactors, undo and native scene saving. Binary decoding is limited to pinned formats 3\u20136 and 64 MiB; native changes still require a new process.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/language_contract_smoke.py",
+        "tests/embedded_binary_smoke.py",
+        "tests/embedded_editor_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.feature.embedded-rust-scripts",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/language_contract_smoke.py",
+          "tests/embedded_binary_smoke.py",
+          "tests/embedded_editor_smoke.py"
+        ],
         "phase": "F03",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -60683,15 +60931,19 @@
       "id": "feature.thread-group-dispatch",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F04",
-      "note": "Attached behavior is main-thread-bound; keep rejection until binding/lifetime guarantees permit a safe design.",
+      "note": "Opt-in Arc<ParallelScript: Send + Sync> endpoints run process/physics in actual SceneTree sub-thread groups with owned scalar main-thread commands, exact generation cancellation and individual fallback when batching is enabled. Legacy behavior/methods and owner materialization remain main-thread-bound; arbitrary threaded ScriptInstance parity is not claimed. Scope closed 2026-12-03 by the project owner: the opt-in ParallelScript endpoint contract is the supported workflow; legacy behaviors stay main-thread.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "blocked",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/parallel_group_smoke.py"
+      ],
       "verification_plan": {
         "case_id": "contract.feature.thread-group-dispatch",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/parallel_group_smoke.py"
+        ],
         "phase": "F04",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -60704,9 +60956,16 @@
       "classification": "feature",
       "id": "feature.background-script-materialization",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "limit": {
+        "decided": "2026-12-03",
+        "decided_by": "project owner",
+        "reason": "Rust behaviors own non-Send state, so attached behaviors and owners are created on the main thread. Source loading and I/O run on bounded workers with a main-thread handoff; that is the supported contract.",
+        "requirement": "mandatory_workflow",
+        "scope": "all-profiles"
+      },
       "next_phase": "F05",
-      "note": "Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked.",
-      "requirement": "mandatory_workflow",
+      "note": "Source-only resources/previews and bounded WorkerThreadPool I/O with main handoff are implemented. Attached behavior/owner creation still requires main; arbitrary native threaded object materialization remains blocked. Declared limit (2026-12-03): Rust behaviors own non-Send state, so attached behaviors and owners are created on the main thread. Source loading and I/O run on bounded workers with a main-thread handoff; that is the supported contract.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "blocked",
@@ -60726,9 +60985,16 @@
       "classification": "feature",
       "id": "feature.arbitrary-reentrancy",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "limit": {
+        "decided": "2026-12-02",
+        "decided_by": "project owner",
+        "reason": "Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract.",
+        "requirement": "mandatory_workflow",
+        "scope": "all-profiles"
+      },
       "next_phase": "F04",
-      "note": "Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation.",
-      "requirement": "mandatory_workflow",
+      "note": "Exclusive Rust behavior lease; documented bounded/deferred policy differs from synchronous GDScript mutation. Declared limit (2026-12-02): Synchronous GDScript-style reentrant mutation would need aliased mutable Rust state. The exclusive behavior lease and the documented bounded/deferred reentrancy policy are the supported contract.",
+      "requirement": "declared_limit",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
       "status": "blocked",
@@ -60834,10 +61100,13 @@
     },
     {
       "classification": "feature",
-      "id": "feature.windows-macos-qualification",
+      "id": "feature.windows-qualification",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F09",
-      "note": "Canonical ZIP consumed by native Windows/macOS VMs; rendered editor, live staging/new process, upgrade/failure/rollback, LLDB dock and guarded exports. A passing source-bound platform report is still mandatory; implementation alone does not approve support.",
+      "note": "Native Windows x86_64 qualification of the canonical ZIP, including rendered editor, live staging, upgrade/rollback, debugger and guarded exports.",
+      "required_profiles": [
+        "windows-x86_64"
+      ],
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
@@ -60848,7 +61117,40 @@
         "tests/guarded_export_smoke.py"
       ],
       "verification_plan": {
-        "case_id": "contract.feature.windows-macos-qualification",
+        "case_id": "contract.feature.windows-qualification",
+        "existing_probes": [
+          "tests/desktop_campaign.py",
+          "tests/native_dap_smoke.py",
+          "tests/guarded_export_smoke.py"
+        ],
+        "phase": "F09",
+        "steps": [
+          "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
+          "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",
+          "Record profile, source hash and probe result before setting validated status."
+        ]
+      }
+    },
+    {
+      "classification": "feature",
+      "id": "feature.macos-qualification",
+      "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "next_phase": "F09",
+      "note": "Native macOS ARM64 qualification runner. macOS support is deferred and requires an independent campaign when announced.",
+      "required_profiles": [
+        "macos-arm64"
+      ],
+      "requirement": "mandatory_workflow",
+      "rust_api": null,
+      "source": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "status": "implemented",
+      "tests": [
+        "tests/desktop_campaign.py",
+        "tests/native_dap_smoke.py",
+        "tests/guarded_export_smoke.py"
+      ],
+      "verification_plan": {
+        "case_id": "contract.feature.macos-qualification",
         "existing_probes": [
           "tests/desktop_campaign.py",
           "tests/native_dap_smoke.py",
@@ -60893,15 +61195,23 @@
       "id": "feature.resource-operation-edits",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F06",
-      "note": "LSP CreateFile/RenameFile/DeleteFile operations are explicitly rejected; source text refactors are supported.",
+      "note": "Previewed LSP create/rename/delete and ordered text edits use recoverable source transactions and native editor undo/redo. Official/v1 profiles still guard attached/UID-bearing moves. Optional contracts-v2 prepares cancellable ordered moves/permutations, cyclic .rustgraph dependency rewrites, bounded unreferenced deletions, autoload and GDScript/Rust-parent/shader reference edits off-thread, revalidates sources/UIDs/references/settings/buffers before publication, and journals native dependencies/cache identities for exact undo/redo. Live/referenced deletions, arbitrary dynamic references/custom loaders and unsaved affected buffers remain guarded. Scope closed 2026-12-03 by the project owner: the official profile supports guarded create/rename/delete and ordered text edits with native undo/redo; contracts-v2 adds the bounded native moves above. Guarded cases are documented limits, not pending work.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "not_implemented",
-      "tests": [],
+      "status": "implemented",
+      "tests": [
+        "tests/resource_edits_smoke.py",
+        "tests/native_resource_edits_smoke.py",
+        "tests/test_native_workspace_transaction.py"
+      ],
       "verification_plan": {
         "case_id": "contract.feature.resource-operation-edits",
-        "existing_probes": [],
+        "existing_probes": [
+          "tests/resource_edits_smoke.py",
+          "tests/native_resource_edits_smoke.py",
+          "tests/test_native_workspace_transaction.py"
+        ],
         "phase": "F06",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
@@ -61045,18 +61355,20 @@
       "id": "feature.cyclic-resource-persistence",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F05",
-      "note": "Paired native GDScript/Rust probe confirms dropped back-reference in text and binary Resource saving on Godot 4.7.2. Explicit link reconstruction or qualified engine fix required.",
+      "note": "Explicit .rustgraph native saver/loader preserves mixed plain/scripted Resource identity, root/back references, dynamic Resource metadata and typed/shared/self-cyclic containers by two-phase allocation/linking. Rejects orphan nodes and unsupported live runtime values; publication preserves old bytes on write failure. Native .tres/.res remain limited. Embedded UIDs persist across saves and resolve after editor import. Selected-resource export includes the graph loader and codec. Editor FileSystem renames update dependencies and preserve the UID. The duplicate operation assigns a fresh UID, with explicit cycle release in the fixture. Inspector/undo, scene-local duplication and threaded materialization remain open. Scope closed 2026-12-03 by the project owner: .rustgraph persistence is the supported cyclic workflow. Native .tres/.res cycles share the engine limitation with GDScript; Inspector undo, scene-local duplication and threaded materialization are documented limits.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "docs/NATIVE_INTEGRATION_PLAN.md",
-      "status": "blocked",
+      "status": "implemented",
       "tests": [
-        "tests/persistence_smoke.py"
+        "tests/persistence_smoke.py",
+        "tests/resource_graph_smoke.py"
       ],
       "verification_plan": {
         "case_id": "contract.feature.cyclic-resource-persistence",
         "existing_probes": [
-          "tests/persistence_smoke.py"
+          "tests/persistence_smoke.py",
+          "tests/resource_graph_smoke.py"
         ],
         "phase": "F05",
         "steps": [
@@ -61071,7 +61383,7 @@
       "id": "feature.safe-workspace-edits",
       "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
       "next_phase": "F02",
-      "note": "Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Buffers are saved through Save All; resource create/rename/delete commands are rejected.",
+      "note": "Guarded text edits use pre-request snapshots, multi-file preview and native grouped undo. Resource operations add disk snapshots, recoverable source journals, conflict refusal and source-file undo/redo; attached moves/removals remain in native FileSystem.",
       "requirement": "mandatory_workflow",
       "rust_api": null,
       "source": "rust_editor_actions.gd",
@@ -61085,6 +61397,32 @@
           "tests/editor_actions_smoke.py"
         ],
         "phase": "F02",
+        "steps": [
+          "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
+          "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",
+          "Record profile, source hash and probe result before setting validated status."
+        ]
+      }
+    },
+    {
+      "classification": "feature",
+      "id": "feature.native-export-platform",
+      "implementation_owner": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "next_phase": "F09",
+      "note": "Rust (transactional) registers a public EditorExportPlatformExtension in Project > Export and delegates an ordinary native preset through guarded ZIP publication. Unmodified stock presets remain a separate unqualified cancellation path.",
+      "requirement": "mandatory_workflow",
+      "rust_api": null,
+      "source": "docs/NATIVE_INTEGRATION_PLAN.md",
+      "status": "implemented",
+      "tests": [
+        "tests/native_export_smoke.py"
+      ],
+      "verification_plan": {
+        "case_id": "contract.feature.native-export-platform",
+        "existing_probes": [
+          "tests/native_export_smoke.py"
+        ],
+        "phase": "F09",
         "steps": [
           "Trigger the actual engine/editor event for this interface; direct invocation alone does not prove native delivery.",
           "Check signature, result/state/ordering and wrong-type/lifetime failure paths in a disposable project.",

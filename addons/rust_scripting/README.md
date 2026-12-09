@@ -1,17 +1,31 @@
 # Rust Scripting for Godot
 
-A release-candidate Rust script language add-on for Godot 4.7. Qualification is defined per OS/architecture by explicit source-bound test gates; it does not imply full GDScript parity or support for every platform. Attach `.rs` files to nodes, edit them in Godot, build them with Cargo, and run their compiled callbacks through a GDExtension. The editor plugin supplies a Rust dock, diagnostics, formatting, syntax highlighting, and rust-analyzer actions.
+A development Rust script language add-on for Godot 4.7. Qualification is defined per OS/architecture by explicit source-bound test gates; it does not imply full GDScript parity or support for every platform. Attach `.rs` files to nodes, edit them in Godot, build them with Cargo, and run their compiled callbacks through a GDExtension. The editor plugin supplies a Rust dock, diagnostics, formatting, syntax highlighting, and rust-analyzer actions.
+
+**Current source: 0.1.12-dev.41** (documentation update of dev.40). The dev.40 candidate passed the complete Linux x86_64 qualification and the native Windows x86_64 campaign, with every mandatory script contract individually proven on both (810/810 and 811/811). It is not a stable release: stable promotion still requires independent human acceptance, and every new source archive needs its own qualification. Some engine-side limits are declared rather than implemented; see the [contract matrix](docs/SCRIPT_CONTRACT_MATRIX.md).
+
+**New to the add-on? Start with the [game development guide](docs/GAME_DEVELOPMENT_GUIDE.md)**: writing Godot-facing Rust scripts and pure Rust crates, with tested examples and the basic and advanced utilities.
 
 The release has two source-only archives. Use `-install.zip` for the Python installer; it contains `install_rust_scripting.py` and `addons/rust_scripting/`. Use `-godot.zip` for Godot's AssetLib install dialog; it contains only `addons/rust_scripting/` and adds no file at the project root. The Python installer builds and stages the native library before the editor opens, leaving the GDExtension descriptor inactive until the editor plugin starts. With the Godot ZIP, enabling the plugin starts the first build and restarts the editor when the library is ready. Neither archive contains native binaries.
 
 ## Requirements
 
-- Godot 4.7 desktop editor. Godot 4.7.2 on Linux x86_64 is the main test environment; the [installation safety guide](docs/INSTALLATION_SAFETY.md) describes the tested containment of the upstream headless first-import issue.
-- Stable Rust toolchain with Cargo and a working native C linker.
-- Python 3.11 or newer for the installer and build helper.
-- `rust-analyzer` for IntelliSense in both kinds of `.rs` file. `rustfmt` is optional for formatting.
+The archives contain only source. The installer copies the add-on and compiles it on your machine; it does **not** install Godot, Rust or a linker. Install these first:
 
-The build commands try Cargo's local crate cache first. If a dependency is missing, they retry through the network. A first install with an empty cache therefore still needs access to crates.io; a warm cache can build when DNS is unavailable. The Godot Asset Store connection is separate from Cargo.
+| Requirement | Needed for | Notes |
+| --- | --- | --- |
+| Godot 4.7 desktop editor | Everything | Godot 4.7.2 official builds are the qualified environment |
+| Rust **1.94 or newer** through [rustup](https://rustup.rs/) (`cargo`, `rustc`) | Building | Qualified with Rust 1.99.1 and godot-rust 0.5.5 |
+| A native C linker | Building | Linux: `gcc` or `clang` (for example `build-essential`). Windows: **Visual Studio Build Tools** with the **Desktop development with C++** workload (MSVC `link.exe`). macOS: Xcode Command Line Tools (`xcode-select --install`) |
+| Python **3.11 or newer** | Installer and build helpers | On Windows install the **Python launcher** (`py`), which the editor uses for the installer, the formatter and the debugger |
+| `rust-analyzer` and `rust-src` | Completion, hover, navigation, rename | `rustup component add rust-analyzer rust-src` |
+| `rustfmt` | Formatting (optional) | `rustup component add rustfmt` |
+| Native debugger (optional) | Rust stacks and locals in the debugger dock | Linux: GDB. Windows/macOS: CodeLLDB; see [iteration and debugging](docs/ITERATION_AND_DEBUGGING.md) |
+| Internet access on the first build | Downloading crates (godot-rust and others) from crates.io | Later builds use Cargo's cache and can work offline |
+
+The build commands try Cargo's local crate cache first. If a dependency is missing, they retry through the network. A first install with an empty cache therefore needs access to crates.io; a warm cache can build when DNS is unavailable. The Godot Asset Store connection is separate from Cargo.
+
+Exports to other platforms need their own Rust targets and SDKs (for example the Android NDK); see [exporting](docs/EXPORTING.md).
 
 ## Install
 
@@ -35,7 +49,7 @@ To replace an older add-on version, follow the [manual upgrade guide](docs/UPGRA
 
 Open a `.rs` file in the Script Editor for completion, signatures, navigation, and diagnostics. Suggestions appear while typing after `.` and `::`; press **Ctrl+Space** for manual completion. Put ordinary Rust modules in a Cargo crate's module tree for crate-aware results. Build marked Godot scripts once to generate their Cargo mirrors and enable crate-aware results there.
 
-Start with the [project setup and first Rust node script](docs/RUST_FILE_TYPES.md). For a complete walkthrough of the plugin, its editor tools, callbacks, properties, methods, signals, libraries, worker tasks, debugging, batching, exports, and limits, read the [complete Rust in Godot guide](docs/LANGUAGE_EDITOR_SUPPORT.md).
+Start with the [game development guide](docs/GAME_DEVELOPMENT_GUIDE.md), then see the [project setup and Rust file types](docs/RUST_FILE_TYPES.md). For a complete walkthrough of the plugin, its editor tools, callbacks, properties, methods, signals, libraries, worker tasks, debugging, batching, exports, and limits, read the [complete Rust in Godot guide](docs/LANGUAGE_EDITOR_SUPPORT.md).
 
 See [dynamic Inspector, serialization and debugger contracts](docs/INSPECTOR_DEBUGGER.md) for runtime-shaped fields, native revert, source frames, snapshots and task diagnostics.
 
@@ -49,7 +63,7 @@ To call a custom project library from a marked script, press **Sync Libraries** 
 
 After the editor plugin activates the staged library and restarts Godot, the `.gdextension` file loads the Rust language before the GDScript editor plugin starts. Both install paths leave the descriptor absent for the initial project scan. Godot's [plugin installation guide](https://docs.godotengine.org/en/4.7/tutorials/plugins/editor/installing_plugins.html) covers the editor's plugin switch.
 
-See [asynchronous editor actions](docs/EDITOR_ACTIONS.md) for guarded multi-file edits, preview, undo/redo, cancellation, formatter and the real UI qualification scenarios. The [complete script contract matrix](docs/SCRIPT_CONTRACT_MATRIX.md) records remaining gaps rather than inferring parity from method presence.
+See [asynchronous editor actions](docs/EDITOR_ACTIONS.md) for guarded multi-file edits, preview, undo/redo, cancellation, formatter and the real UI qualification scenarios. See [file transactions](docs/WORKSPACE_TRANSACTIONS.md) for cancellable preparation, guarded commit, native-profile operations and recovery. The [complete script contract matrix](docs/SCRIPT_CONTRACT_MATRIX.md) records remaining gaps rather than inferring parity from method presence.
 
 ## What is included
 
@@ -101,7 +115,7 @@ Run [the Linux qualification gate](docs/LINUX_QUALIFICATION.md) before promoting
 
 New templates use the [typed authoring API](docs/AUTHORING_API.md); existing RustObjectScript/RustNodeScript traits remain compatible. Declarations derive fields, method types/defaults, signals, constants and constructors. Native signal connections can generate Rust handlers, compiled by the next build. Native virtual declarations validate the pinned class/signature; actual event coverage is enumerated rather than assumed for every class.
 
-[Persistence and loading](docs/PERSISTENCE_AND_LOADING.md) documents constructors/restoration, inert Inspector storage, text/binary round trips, shared Resources, UIDs/file moves, bounded WorkerThreadPool source requests and the main-thread boundary. Cyclic Resource serialization, native MethodInfo defaults, automatic static syntax, embedded Rust sources and arbitrary threaded behavior materialization remain explicit parity gaps. The expanded Linux gate requires the new contracts in addition to all previous regressions.
+[Persistence and loading](docs/PERSISTENCE_AND_LOADING.md) documents constructors/restoration, inert Inspector storage, text/binary round trips, shared Resources, UIDs/file moves, bounded WorkerThreadPool source requests and the main-thread boundary. Cyclic Resource serialization, native MethodInfo defaults, automatic static syntax, binary-only embedded-source discovery and arbitrary threaded behavior materialization remain explicit parity gaps. The expanded Linux gate requires the new contracts in addition to all previous regressions.
 
 ## Cargo, debugging and measurements
 
@@ -110,3 +124,13 @@ See [iteration and native debugging](docs/ITERATION_AND_DEBUGGING.md) for worksp
 ## Platform qualification and release acceptance
 
 Use [F09–F10 release acceptance](docs/RELEASE_ACCEPTANCE.md) for native desktop/device campaigns, guarded GUI/CLI export, independent review and fail-closed promotion. Rust → Tools → Export Rust bundle publishes one ZIP only after successful builds; native Project → Export cancellation remains an explicit engine boundary. The native desktop workflow consumes one canonical ZIP on Windows/macOS VMs and checks installation, rendered editor, live staging, new processes, native debugger, upgrades/rollback and debug/release exports. The release’s exact source/ZIP-bound reports decide approval. Earlier smoke/device evidence and implementation presence do not approve a modified candidate or a stable release.
+
+Development additions and precise limits are described in [language contracts, embedded sources and native export](docs/CONTRACT_COMPLETION.md). These changes require their own candidate qualification; published rc.2 evidence does not approve them.
+
+Current delivery focuses on [remaining script contracts and individual proofs](docs/CONTRACT_FOCUS.md). Export and physical Android implementation are complete for qualified baseline 9cb3ebb; iOS is outside the delivery scope.
+
+An optional, separately identified [modified-engine development profile](docs/CUSTOM_ENGINE_PROFILE.md) enables native defaults and static syntax. It is not a qualified replacement for the official profile; custom-profile exports are blocked pending matching templates.
+
+The [next integration blocks](docs/NEXT_CONTRACT_STEPS.md) describe native resource moves, buffer/thread ownership, scheduling/persistence and individual proof coverage. The additional contracts-v2 engine remains optional and experimental.
+
+For the current authorized execution order and exact resumption point, start with the [blocks 1–3 handoff](docs/HANDOFF_1_3.md). It distinguishes completed file transactions from the new core/API/threading work.

@@ -7,6 +7,7 @@ var _pending := {}
 var _tracked: CodeEdit
 var _last_transaction: RefCounted
 var _applying := false
+var _resource_transaction: RefCounted
 var _format_thread: Thread
 var _format_context := {}
 var _hover: PopupPanel
@@ -39,10 +40,22 @@ func documents() -> Dictionary:
 		return {}
 	var result := {}
 	for index in range(scripts.size()):
-		if scripts[index] != null and String(scripts[index].resource_path).ends_with(".rs"):
+		if host()._is_rust_source(scripts[index]):
 			var edit: CodeEdit = editors[index].get_base_editor() as CodeEdit
 			if edit != null:
 				result[String(scripts[index].resource_path)] = {"source":edit.text,"editor":edit}
+	return result
+
+func all_documents() -> Dictionary:
+	var script_editor := host().get_editor_interface().get_script_editor()
+	var scripts := script_editor.get_open_scripts()
+	var editors := script_editor.get_open_script_editors().filter(func(editor):return editor.is_class("ScriptTextEditor"))
+	var result := {}
+	documents_available=scripts.size()==editors.size()
+	if not documents_available:return result
+	for index in range(scripts.size()):
+		var edit: CodeEdit=editors[index].get_base_editor() as CodeEdit
+		if edit!=null:result[String(scripts[index].resource_path)]={"source":edit.text,"editor":edit}
 	return result
 
 func buffers() -> Dictionary:
@@ -70,7 +83,7 @@ func current(data: Dictionary) -> bool:
 		return false
 	var script_editor := host().get_editor_interface().get_script_editor()
 	var script := script_editor.get_current_script()
-	return script != null and FileAccess.file_exists(data.path) and String(script.resource_path) == data.path and data.edit.text == data.source and data.edit.get_caret_line() == data.caret_line and data.edit.get_caret_column() == data.caret_column
+	return script != null and FileAccess.file_exists(String(data.path).get_slice("::",0)) and String(script.resource_path) == data.path and data.edit.text == data.source and data.edit.get_caret_line() == data.caret_line and data.edit.get_caret_column() == data.caret_column
 
 func start(kind: String, argument := "", supplied := {}) -> int:
 	var data: Dictionary = context() if supplied.is_empty() else supplied
@@ -164,11 +177,13 @@ func _deliver(request: Dictionary, data: Dictionary) -> void:
 			owner._dock.open()
 			owner._set_status("Rust references ready: %d result(s)." % owner._references.item_count)
 		"rename":
+			owner._pending_edit_disk = data.get("expected_disk",{})
 			owner._pending_action_label = "Rename to " + request.argument
 			owner._pending_rename = data.get("edits", [])
 			owner._pending_edit_sources = data.get("expected_sources", {})
 			owner._show_edit_preview()
 		"code_actions":
+			owner._pending_edit_disk = data.get("expected_disk",{})
 			owner._actions = data.get("actions", [])
 			owner._pending_edit_sources = data.get("expected_sources", {})
 			owner._action_items.clear()
@@ -184,10 +199,10 @@ func _deliver(request: Dictionary, data: Dictionary) -> void:
 
 func open_location(location: Dictionary) -> void:
 	var path := String(location.path)
-	if not FileAccess.file_exists(path):
+	if not FileAccess.file_exists(path.get_slice("::",0)):
 		host()._set_status("Rust navigation target was removed; request again.")
 		return
-	var script = load(path)
+	var script = host()._load_rust_script(path)
 	if not script is Script:
 		return
 	var source := String(script.get_source_code())
@@ -202,11 +217,31 @@ func open_location(location: Dictionary) -> void:
 		return
 	host().get_editor_interface().edit_script(script, line, column)
 
-func apply_edits(edits: Array, expected: Dictionary, title: String) -> void:
+func apply_edits(edits: Array, expected: Dictionary, title: String, expected_disk: Dictionary = {}) -> void:
 	if _applying or edits.is_empty():
 		host()._set_status("No Rust text edits to apply.")
 		return
 	_applying = true
+	if edits.any(func(edit): return edit.get("kind","text") != "text"):
+		var transaction = preload("res://addons/rust_scripting/rust_resource_edit.gd").new()
+		_resource_transaction=transaction
+		if not await transaction.setup(host(),edits,expected,expected_disk) or not await transaction.initial_apply():
+			if host()!=null:host()._set_status("Rust file edit rejected: "+transaction.last_error)
+			_resource_transaction=null
+			_applying = false
+			return
+		_resource_transaction=null
+		transaction.label = "Rust files: %s #%d" % [title,Time.get_ticks_usec()]
+		var manager := host().get_undo_redo()
+		manager.create_action(transaction.label,UndoRedo.MERGE_DISABLE,null,false,false)
+		manager.add_do_method(transaction,"redo");manager.add_undo_method(transaction,"undo")
+		manager.add_do_reference(transaction);manager.add_undo_reference(transaction)
+		manager.commit_action(false)
+		_last_transaction = transaction
+		host()._pending_rename.clear();host()._pending_edit_sources.clear();host()._pending_edit_disk.clear()
+		host()._set_status("Rust file transaction applied; files saved. Undo is available.")
+		_applying = false
+		return
 	var groups := {}
 	for edit in edits:
 		var path := String(edit.path)
@@ -225,15 +260,27 @@ func apply_edits(edits: Array, expected: Dictionary, title: String) -> void:
 	var opened_now := {}
 	# Validate all known buffers and disk sources before opening any new editor.
 	for path in groups:
-		var source := String(docs[path].source) if docs.has(path) else FileAccess.get_file_as_string(path)
-		if source != String(expected[path]):
+		var source: Variant
+		if docs.has(path):
+			source = docs[path].source
+		elif WorkspaceEdit.embedded_target(path):
+			var script: Script = host()._load_rust_script(path)
+			source = script.get_source_code() if script != null else null
+		else:
+			source = FileAccess.get_file_as_string(path)
+		if source == null or String(source) != String(expected[path]):
 			host()._set_status("Rust edit rejected: source changed after analysis/preview: " + path)
 			_applying = false
 			return
 	for path in groups:
 		if not docs.has(path):
 			opened_now[path] = true
-			host().get_editor_interface().edit_script(load(path))
+			var script: Script = host()._load_rust_script(path)
+			if script == null:
+				host()._set_status("Rust edit could not resolve saved script: " + path)
+				_applying = false
+				return
+			host().get_editor_interface().edit_script(script)
 			await host().get_tree().process_frame
 			docs = documents()
 		if not docs.has(path):
@@ -277,7 +324,7 @@ func track() -> void:
 	var script := script_editor.get_current_script()
 	var current_editor := script_editor.get_current_editor()
 	var edit: CodeEdit = current_editor.get_base_editor() as CodeEdit if current_editor != null else null
-	if script == null or not String(script.resource_path).ends_with(".rs"):
+	if not host()._is_rust_source(script):
 		edit = null
 	if edit == _tracked:
 		return
@@ -356,8 +403,13 @@ func format_current() -> void:
 		return
 	cancel()
 	_format_context = data
-	var rustfmt := OS.get_environment("HOME").path_join(".cargo/bin/rustfmt")
-	if not FileAccess.file_exists(rustfmt):
+	# Prefer the rustup toolchain: CARGO_HOME, else ~/.cargo (USERPROFILE on Windows).
+	var cargo_home := OS.get_environment("CARGO_HOME")
+	if cargo_home.is_empty():
+		var home := OS.get_environment("USERPROFILE" if OS.get_name() == "Windows" else "HOME")
+		cargo_home = home.path_join(".cargo") if not home.is_empty() else ""
+	var rustfmt := cargo_home.path_join("bin/rustfmt" + (".exe" if OS.get_name() == "Windows" else "")) if not cargo_home.is_empty() else ""
+	if rustfmt.is_empty() or not FileAccess.file_exists(rustfmt):
 		rustfmt = "rustfmt"
 	var path := ProjectSettings.globalize_path("user://rust-format-%d.rs" % Time.get_ticks_usec())
 	var executable := "py" if OS.get_name() == "Windows" else "python3"
@@ -382,7 +434,11 @@ static func _format_source(source: String, path: String, executable: String, arg
 	DirAccess.remove_absolute(path)
 	return result
 
+func cancel_file_operation() -> void:
+	if _resource_transaction!=null:_resource_transaction.cancel()
+
 func shutdown() -> void:
+	if _resource_transaction!=null:_resource_transaction.shutdown()
 	cancel()
 	_untrack()
 	if _format_thread != null:

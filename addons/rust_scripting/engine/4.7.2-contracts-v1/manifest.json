@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "profile": "godot-4.7.2-contracts-v1",
+  "upstream_commit": "ed1daf0bf001b61586d9930840f2f1394092c079",
+  "source_url": "https://codeload.github.com/godotengine/godot/tar.gz/ed1daf0bf001b61586d9930840f2f1394092c079",
+  "source_sha256": "e607e9985e1c201bc9cdc1aec8a120f0c3f53b9603f1f828e2b748534a2471ef",
+  "patch": "script-contracts.patch",
+  "patch_sha256": "0bef29b5a07b488ac9165996401a708e32b5bd1cb42631dfc51541a57a50cba5",
+  "files": {
+    "core/object/method_info.h": {
+      "before_sha256": "f5c363cea4d0a55ba58e1e1b0908ddb5f32622a1ed2ff5345a6664c457bb8d3c",
+      "after_sha256": "2cec432c873888d29bb70c8def49b0b94bcc2c6bbc55ee61cb9730f2dc5d2256"
+    },
+    "core/object/script_language_extension.h": {
+      "before_sha256": "2eb2c3642def5a59a18ac4c7c154899ef377e2564748a07474513f94566753f5",
+      "after_sha256": "f6b3beeed96868570c9bc44cdf715cf6dc512d827ab79c140302af6d040354b5"
+    },
+    "core/object/script_language_extension.cpp": {
+      "before_sha256": "ea4c7085adb9f13601ddae89025387af3e72540c4996a1716efb42eab731e09b",
+      "after_sha256": "eb2455dfb9deec3a3d3d565b27d6ffed9d0cbbd05a43627779e84085ab6cbf57"
+    },
+    "modules/gdscript/gdscript_analyzer.cpp": {
+      "before_sha256": "f7dc2b3c314a762c579e64d18542924b637f58b6be92a7c4009fdb5f80341f90",
+      "after_sha256": "7a8568aeb8789a819063c80f5d6a875484d293a520d7bdf452ae3e632251eecf"
+    }
+  },
+  "contract_marker": 1381171459,
+  "scons": {
+    "version": "4.9.1",
+    "wheel_sha256": "d2db1a22eb6039e97cbbb0106f18f435af033d0aad190299c9688378e2810a5e",
+    "wheel_url": "https://files.pythonhosted.org/packages/45/92/50b739021983b131dcacd57aa8b04d31c5acc2e7e0eb4ed4a362f438c6b7/scons-4.9.1-py3-none-any.whl"
+  },
+  "status": "unqualified",
+  "features": [
+    "native-default-argument-metadata",
+    "script-static-call-bridge"
+  ],
+  "does_not_qualify": "Official Godot 4.7.2; native pointer buffers; threading/reentrancy; cyclic resources; exports or other platforms"
+}

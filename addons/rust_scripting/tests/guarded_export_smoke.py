@@ -9,7 +9,7 @@ import platform
 from pathlib import Path
 import sys
 import zipfile
-from qualification_common import ADDON,Fixture,write_json
+from qualification_common import Fixture,write_json
 from object_export_smoke import SOURCE,PROBE
 
 EDITOR='''@tool
@@ -76,7 +76,19 @@ def main():
         try:f.run('cli-failure',command,timeout=600)
         except RuntimeError:failed=True
         if not failed or hashlib.sha256(bundle.read_bytes()).hexdigest()!=before:raise RuntimeError('CLI replaced previous ZIP or accepted broken Rust')
-        write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':('x11' if os_name=='linux' else 'native') if a.gui else 'headless','checks':{'gui-export-failure':True,'cli-export-failure':True,'gui-export-success':True},'artifacts':[{'name':bundle.name,'sha256':before,'bytes':bundle.stat().st_size}]})
+        publication = f.run('publication', [sys.executable, str(f.addon/'tests/test_export_publication.py'), '-v'])
+        checks = {'gui-export-failure':True, 'cli-export-failure':True,
+                  'gui-export-success':True, 'bundle-executes':True,
+                  'publication-rollback': 'test_every_partial_publish_failure_restores_previous_files' in publication,
+                  'crash-recovery': 'test_killed_publisher_is_recovered_by_next_invocation' in publication}
+        if not all(checks.values()):
+            raise RuntimeError('Guarded export publication cases missing')
+        assertions = [{'id':'feature.guarded-export-bundles','delivery':'workflow',
+                       'status':'pass','checks':list(checks)}] if a.gui else []
+        write_json(f.root/'result.json', {'status':'pass','provenance':f.provenance,
+            'display':('x11' if os_name=='linux' else 'native') if a.gui else 'headless',
+            'checks':checks, 'artifacts':[{'name':bundle.name,'sha256':before,'bytes':bundle.stat().st_size}],
+            'contract_assertions':assertions})
     except Exception as error:
         write_json(f.root/'result.json',{'status':'fail','error':str(error),'provenance':f.provenance});raise
 if __name__=='__main__':main()

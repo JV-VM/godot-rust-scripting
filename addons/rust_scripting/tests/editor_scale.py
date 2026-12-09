@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse
 import json
-from qualification_common import ADDON, Fixture, write_json
+from qualification_common import ADDON, Fixture, write_json, display_args, driver_args, DISPLAY_NAME
 
 ADAPTER='''// godot-rust-script
 use godot::prelude::*;
@@ -33,8 +33,8 @@ def main():
         config={'files':args.files,'samples':args.samples,'burst':args.burst,'recoveries':args.recoveries}
         fixture.write('scale.json',json.dumps(config))
         fixture.build()
-        fixture.editor_probe((ADDON/'tests/editor_scale_probe.gd').read_text())
-        prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if args.gui else ['--headless']
+        fixture.editor_probe((ADDON/'tests/editor_scale_probe.gd').read_text(encoding='utf-8'))
+        prefix=[*display_args(), '--rendering-method','gl_compatibility',*driver_args(), '--audio-driver','Dummy'] if args.gui else ['--headless']
         output=fixture.run('editor',[fixture.godot,*prefix,'--editor','--path',str(fixture.project)],timeout=600)
         lines=[line.split(':',1)[1] for line in output.splitlines() if line.startswith('EDITOR_SCALE_JSON:')]
         if len(lines)!=1:raise RuntimeError('Missing scale result: '+output[-5000:])
@@ -45,7 +45,7 @@ def main():
             if metrics['after_burst']['requests'][key]>limit:raise RuntimeError('Unbounded analyzer requests')
         if metrics['after_burst']['completion_contexts']>32:raise RuntimeError('Unbounded completion cache')
         if min(metrics['rss_before_burst_kib'],metrics['rss_after_burst_kib'])<=0:raise RuntimeError('Missing Linux RSS evidence')
-        write_json(fixture.root/'result.json',{'status':'pass','provenance':fixture.provenance,'display':'x11' if args.gui else 'headless','metrics':metrics})
+        write_json(fixture.root/'result.json',{'status':'pass','provenance':fixture.provenance,'display':DISPLAY_NAME if args.gui else 'headless','metrics':metrics})
         print(json.dumps(metrics,indent=2),flush=True)
     except Exception as error:
         write_json(fixture.root/'result.json',{'status':'fail','error':str(error)})

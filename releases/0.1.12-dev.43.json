@@ -1,0 +1,21 @@
+{
+  "version": "0.1.12-dev.43",
+  "source_sha": "cdeb62ea38c3aaf44fe628040d1bf238c6749de5",
+  "status": "local candidate for human testing",
+  "archives": {
+    "godot-rust-scripting-v0.1.12-dev.43-install.zip": "d7e09e2a6b85d3a947053d0e663acb6b7f997741aa2ce5ccc446f3e6ab720aad",
+    "godot-rust-scripting-v0.1.12-dev.43-godot.zip": "03e178a8620b940ac14cf7ccbcb366dec7a8a0e166c1bfc295bc8539c6069575"
+  },
+  "qualification": "pending",
+  "checks": {
+    "archive_audit": "pass",
+    "reproducible_archives": "pass",
+    "platform": "Linux x86_64",
+    "godot": "4.7.2.stable.official.ed1daf0bf",
+    "rust_tests_passed": 48,
+    "python_tests_passed": 170,
+    "server_cancelled_status_regression": "pass",
+    "real_rust_analyzer_and_godot_editor_completion": "pass",
+    "upgrade_from_0.1.12-dev.42_and_rollback": "pass"
+  }
+}

@@ -19,7 +19,7 @@ def sha(path: Path) -> str:
 def atomic(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.tmp')
-    with temporary.open('w') as f: json.dump(value, f, sort_keys=True);f.flush();os.fsync(f.fileno())
+    with temporary.open('w', encoding='utf-8') as f: json.dump(value, f, sort_keys=True);f.flush();os.fsync(f.fileno())
     os.replace(temporary,path)
     sync(path.parent)
 
@@ -34,7 +34,7 @@ def sync(directory: Path) -> None:
 def make_receipt(addon: Path) -> dict:
     # The source-only tree is already filtered by the packager/installer.
     files={p.relative_to(addon).as_posix():sha(p) for p in addon.rglob('*') if p.is_file() and p.name not in (RECEIPT,GENERATION) and '__pycache__' not in p.parts and p.suffix!='.pyc'}
-    value={'format':1,'files':files,'cargo_manifest':(addon/'rust/Cargo.toml').read_text()}
+    value={'format':1,'files':files,'cargo_manifest':(addon/'rust/Cargo.toml').read_text(encoding='utf-8')}
     atomic(addon/RECEIPT,value)
     return value
 
@@ -50,11 +50,11 @@ def canonical_receipt(value: dict) -> dict:
 
 
 def receipt(addon: Path, baseline: Path | None) -> dict:
-    if (addon/RECEIPT).is_file(): return canonical_receipt(json.loads((addon/RECEIPT).read_text()))
+    if (addon/RECEIPT).is_file(): return canonical_receipt(json.loads((addon/RECEIPT).read_text(encoding='utf-8')))
     if baseline is None:
         raise RuntimeError('Legacy installation has no release receipt. Supply --baseline /path/to/old-release/addons/rust_scripting; no files were replaced.')
     if not (baseline/'plugin.cfg').is_file():raise RuntimeError('Baseline is not an extracted old release add-on')
-    return {'format':1,'files':{p.relative_to(baseline).as_posix():sha(p) for p in baseline.rglob('*') if p.is_file() and p.name not in (RECEIPT,GENERATION) and '__pycache__' not in p.parts and p.suffix!='.pyc'},'cargo_manifest':(baseline/'rust/Cargo.toml').read_text()}
+    return {'format':1,'files':{p.relative_to(baseline).as_posix():sha(p) for p in baseline.rglob('*') if p.is_file() and p.name not in (RECEIPT,GENERATION) and '__pycache__' not in p.parts and p.suffix!='.pyc'},'cargo_manifest':(baseline/'rust/Cargo.toml').read_text(encoding='utf-8')}
 
 
 def prepare(current: Path, source: Path, pending: Path, ignore, baseline: Path | None) -> dict:
@@ -71,7 +71,7 @@ def prepare(current: Path, source: Path, pending: Path, ignore, baseline: Path |
     # Compare baseline manifests semantically; preserve the user's exact text on success.
     import tomllib
     original=(current/'rust/Cargo.toml').read_bytes()
-    old=tomllib.loads(previous['cargo_manifest']);new=tomllib.loads((source/'rust/Cargo.toml').read_text())
+    old=tomllib.loads(previous['cargo_manifest']);new=tomllib.loads((source/'rust/Cargo.toml').read_text(encoding='utf-8'))
     if old!=new:
         raise RuntimeError('Upstream Cargo.toml changed. Review/merge the new dependency requirements before upgrade; existing files were preserved.')
     shutil.copytree(current,pending,ignore=ignore,symlinks=True)
@@ -90,7 +90,7 @@ def prepare(current: Path, source: Path, pending: Path, ignore, baseline: Path |
         target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,target)
     (pending/'rust/Cargo.toml').write_bytes(original)
     # Receipt describes incoming vendor sources, not the project's custom manifest.
-    value=json.loads((source/RECEIPT).read_text())
+    value=json.loads((source/RECEIPT).read_text(encoding='utf-8'))
     atomic(pending/RECEIPT,value)
     return snapshot(current,previous)
 
@@ -106,7 +106,7 @@ def snapshot(addon: Path, info: dict) -> dict:
 def recover(project: Path) -> None:
     journal=project/'.godot/rust_scripting/install-transaction.json'
     if not journal.exists():return
-    record=json.loads(journal.read_text())
+    record=json.loads(journal.read_text(encoding='utf-8'))
     token=record.get('token','')
     if len(token)!=32 or any(c not in '0123456789abcdef' for c in token):raise RuntimeError('Invalid installation journal; refusing recovery')
     addons=project/'addons';destination=addons/'rust_scripting'
@@ -120,12 +120,12 @@ def recover(project: Path) -> None:
     elif backup.exists():
         if destination.exists():
             tag=destination/GENERATION
-            if not tag.exists() or tag.read_text()!=token:raise RuntimeError('Destination changed during recovery; previous installation retained')
+            if not tag.exists() or tag.read_text(encoding='utf-8')!=token:raise RuntimeError('Destination changed during recovery; previous installation retained')
             shutil.rmtree(destination)
         backup.rename(destination)
     elif not record['had_previous'] and destination.exists():
         tag=destination/GENERATION
-        if not tag.exists() or tag.read_text()!=token:raise RuntimeError('Unrecognized installation; refusing to remove it')
+        if not tag.exists() or tag.read_text(encoding='utf-8')!=token:raise RuntimeError('Unrecognized installation; refusing to remove it')
         shutil.rmtree(destination)
     if pending.exists():shutil.rmtree(pending)
     journal.unlink();sync(addons);sync(journal.parent)
@@ -141,7 +141,7 @@ def commit(project: Path, pending: Path, token: str, expected: dict | None) -> N
     journal=project/'.godot/rust_scripting/install-transaction.json'
     backup=project/'addons'/('.rust_scripting.previous-'+token)
     record={'format':1,'token':token,'had_previous':destination.exists(),'committed':False}
-    (pending/GENERATION).write_text(token)
+    (pending/GENERATION).write_text(token, encoding='utf-8')
     atomic(journal,record)
     try:
         if destination.exists():destination.rename(backup);sync(destination.parent)

@@ -14,6 +14,14 @@ This list covers the Rust language integration and editor workflow. Measure edit
 - **Offer experimental batching:** each script keeps its own compiled state and editor attachment, while one native runtime callback traverses active Rust behaviors per frame or physics tick. The earlier pinned-core speedup depended on suppressing Godot's per-node processing flags, which broke `set_process(false)`. With those flags preserved, a 2026-10-30 benchmark found batching slower than direct dispatch for a tiny integer update in both debug and release. Per-node dispatch is now the default; opt into batching with `rust_scripting/batch_callbacks = true`. See [batch measurements](PERFORMANCE.md#batched-rust-callbacks-2026-10-25).
 - **Discover source changes incrementally:** cache the source inventory and signature. Godot FileSystem events compare source names, then spread content hashing across frames. Each one-second editor check examines timestamps for at most 64 known files and hashes 16 files to catch edits with unchanged metadata; every 30 seconds it compares tracked directory names without hashing known files. The final source-only ZIP measured a 2.034 ms median periodic check with 500 additional Rust files, compared with the earlier 9.281 ms full-signature baseline for 501 files. Edits, additions, and removals were verified separately. See [incremental scan measurements](PERFORMANCE.md#incremental-source-discovery-2026-10-25).
 
+## 500 MB memory budget
+
+Native validation loads the candidate in place in an isolated Godot process. The editor and build helper scan text scenes in chunks. Resource graphs read and write UID headers separately from the graph payload. An empty set of open Rust buffers can close documents on an existing rust-analyzer session without starting a new process.
+
+Measurements used Godot 4.7.2 on Linux x86_64 with per-command memory limits and swap disabled. Native validation of the same 172 MB debug library dropped from 392 MB to 48 MB of peak cgroup memory. The build helper indexed a 600 MB text scene with about 19 MB of peak process RSS under a 200 MB cgroup. The previous helper was killed under a 500 MB cgroup on the same input.
+
+The small release export in `tests/object_export_smoke.py` ran with the Compatibility renderer under X11 at **220 MB peak process RSS** and **102 MB peak cgroup memory**. The Godot editor exceeded the 500 MB limit even on an empty project with no add-on. A clean Rust build also hit the limit in `gdextension-api` with one Cargo job and debug symbols disabled. Game assets, renderer, and target platform affect the runtime budget.
+
 ## Next tasks, in priority order
 
 1. **Benchmark useful Rust workloads.** The batch probe measures a small per-instance Rust state update, and the older frame probe measures empty callbacks. Add a representative CPU-heavy Rust task and a matching GDScript task before making claims about gameplay speedups.

@@ -59,7 +59,14 @@
     "export-publication",
     "export-syntax",
     "stable-readiness",
-    "android-prepared"
+    "android-prepared",
+    "workspace-transactions",
+    "contract-evidence",
+    "binary-source-reader",
+    "custom-engine-builder",
+    "engine-profile-evidence",
+    "custom-export-guard",
+    "native-workspace-transactions"
   ],
   "editor_action_displays": [
     "headless",
@@ -178,6 +185,141 @@
         "gui-export-failure",
         "cli-export-failure",
         "gui-export-success"
+      ]
+    },
+    "language-services": {
+      "checks": [
+        "native-autoload-global",
+        "language-catalogs",
+        "named-global-lifecycle",
+        "bounded-debug-globals",
+        "native-thread-hooks",
+        "embedded-scene-callback",
+        "embedded-text-resource",
+        "embedded-binary-roundtrip",
+        "relocated-embedded-factory",
+        "no-change-build",
+        "plain-scene-no-rebuild",
+        "global-destructor-reentry"
+      ]
+    },
+    "resource-edits-headless": {
+      "display": "headless",
+      "checks": [
+        "create-file",
+        "rename-file",
+        "delete-file",
+        "ordered-new-file-text-edit",
+        "native-editor-undo",
+        "native-editor-redo",
+        "stale-disk-preservation",
+        "startup-crash-recovery",
+        "coalesced-safe-filesystem-scan"
+      ]
+    },
+    "native-export-headless": {
+      "display": "headless",
+      "checks": [
+        "native-dialog-success",
+        "native-dialog-failure",
+        "native-failure-preserves-bundle",
+        "exported-runtime"
+      ]
+    },
+    "resource-edits-x11": {
+      "display": "x11",
+      "checks": [
+        "create-file",
+        "rename-file",
+        "delete-file",
+        "ordered-new-file-text-edit",
+        "native-editor-undo",
+        "native-editor-redo",
+        "stale-disk-preservation",
+        "startup-crash-recovery",
+        "coalesced-safe-filesystem-scan"
+      ]
+    },
+    "native-export-x11": {
+      "display": "x11",
+      "checks": [
+        "native-dialog-success",
+        "native-dialog-failure",
+        "native-failure-preserves-bundle",
+        "exported-runtime"
+      ]
+    },
+    "embedded-binary": {
+      "checks": [
+        "binary-only-first-build",
+        "binary-scene-callback",
+        "binary-root-resource",
+        "compressed-binary-discovery",
+        "uncompressed-binary-discovery",
+        "author-files-unchanged",
+        "no-change-build",
+        "corrupt-input-preserves-native"
+      ]
+    },
+    "embedded-editor": {
+      "checks": [
+        "embedded-editor-buffer",
+        "embedded-highlighter",
+        "embedded-completion",
+        "embedded-hover",
+        "embedded-definition",
+        "embedded-to-pure-definition",
+        "embedded-rename",
+        "embedded-undo-redo",
+        "native-scene-source-save",
+        "embedded-live-diagnostics",
+        "embedded-cargo-span-mapping"
+      ]
+    },
+    "debug-instance": {
+      "checks": [
+        "native-self-through-tcp",
+        "live-instance",
+        "invalid-stack-level",
+        "detached-instance",
+        "replacement-instance",
+        "revision-generation",
+        "freed-owner",
+        "queued-owner",
+        "send-sync-origin",
+        "worker-query-rejected",
+        "refcounted-owner"
+      ]
+    },
+    "embedded-editor-binary": {
+      "checks": [
+        "embedded-editor-buffer",
+        "embedded-highlighter",
+        "embedded-completion",
+        "embedded-hover",
+        "embedded-definition",
+        "embedded-to-pure-definition",
+        "embedded-rename",
+        "embedded-undo-redo",
+        "native-scene-source-save",
+        "embedded-live-diagnostics",
+        "embedded-cargo-span-mapping"
+      ]
+    },
+    "native-profile-official": {
+      "checks": [
+        "profile-capabilities",
+        "native-method-metadata",
+        "instance-default-dispatch",
+        "explicit-static-dispatch"
+      ]
+    },
+    "path-state": {
+      "checks": [
+        "individual-path-state",
+        "batch-path-state",
+        "individual-source-location",
+        "batch-source-location"
       ]
     }
   },

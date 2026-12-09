@@ -27,7 +27,7 @@ class ExportGate(unittest.TestCase):
             project=Path(temp)
             (project/'addons').mkdir()
             (project/'addons/rust_scripting').symlink_to(ADDON, target_is_directory=True)
-            (project/'export_presets.cfg').write_text('[preset.0]\nname="iOS"\nplatform="iOS"\n[preset.0.options]\n')
+            (project/'export_presets.cfg').write_text('[preset.0]\nname="iOS"\nplatform="iOS"\n[preset.0.options]\n', encoding='utf-8')
             result=subprocess.run([sys.executable,str(ADDON/'tools/export_game.py'),'--godot',str(project/'must-not-run'),'--project',str(project),'--os','ios','--arch','arm64','--preset','iOS','--output',str(project/'game.ipa')],capture_output=True,text=True)
             self.assertNotEqual(result.returncode,0)
             self.assertIn('iOS builds require macOS',result.stderr)

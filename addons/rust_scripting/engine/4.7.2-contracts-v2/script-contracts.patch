@@ -1,0 +1,162 @@
+--- a/core/object/method_info.h
++++ b/core/object/method_info.h
+@@ -82,9 +82,9 @@
+ 		for (uint32_t i = 0; i < pinfo.argument_count; i++) {
+ 			arguments.push_back(PropertyInfo(pinfo.arguments[i]));
+ 		}
+-		const Variant *def_values = (const Variant *)pinfo.default_arguments;
++		const Variant *const *def_values = (const Variant *const *)pinfo.default_arguments;
+ 		for (uint32_t j = 0; j < pinfo.default_argument_count; j++) {
+-			default_arguments.push_back(def_values[j]);
++			default_arguments.push_back(*def_values[j]);
+ 		}
+ 	}
+ 
+--- a/core/object/script_language_extension.h
++++ b/core/object/script_language_extension.h
+@@ -50,6 +50,15 @@
+ 	static void _bind_methods();
+ 
+ public:
++	// Optional script-extension contract profile v1. The original engine ABI
++	// and existing language providers remain valid; no hook is required.
++	// Resource::set_path() otherwise bypasses the extension metadata hook.
++	void _resource_path_changed() override { set_path_cache(get_path()); }
++	static Error rust_rename_dependencies(const String &p_path, const Dictionary &p_renames);
++	static int get_native_resource_operations() { return 1; }
++	static int get_native_script_contracts() { return 0x52530103; }
++	virtual Variant callp(const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error) override;
++
+ 	EXBIND0RC(bool, can_instantiate)
+ 	EXBIND0RC(Ref<Script>, get_base_script)
+ 	EXBIND0RC(StringName, get_global_name)
+--- a/core/object/script_language_extension.cpp
++++ b/core/object/script_language_extension.cpp
+@@ -31,8 +31,58 @@
+ #include "script_language_extension.h"
+ 
+ #include "core/object/class_db.h"
++#include "core/io/resource_loader.h"
++
++// A normal extension-class method supplies the bridge, so existing bindings
++// can opt in without pretending that extension userdata is a ScriptInstance.
++// Only declared static methods (or the script constructor) reach the bridge.
++Variant ScriptExtension::callp(const StringName &p_method, const Variant **p_args, int p_argcount, Callable::CallError &r_error) {
++	const StringName hook = SNAME("_script_call_static");
++	if (p_method != hook && Object::has_method(hook) &&
++			(has_static_method(p_method) || (p_method == SNAME("new") && can_instantiate()))) {
++		Array arguments;
++		arguments.resize(p_argcount);
++		for (int i = 0; i < p_argcount; i++) {
++			arguments[i] = *p_args[i];
++		}
++		Variant name = p_method;
++		Variant values = arguments;
++		const Variant *bridge_args[] = { &name, &values };
++		Variant response = Script::callp(hook, bridge_args, 2, r_error);
++		if (r_error.error != Callable::CallError::CALL_OK) {
++			return Variant();
++		}
++		if (response.get_type() != Variant::DICTIONARY) {
++			r_error.error = Callable::CallError::CALL_ERROR_INVALID_METHOD;
++			return Variant();
++		}
++		Dictionary result = response;
++		const int error = result.get("error", (int)Callable::CallError::CALL_ERROR_INVALID_METHOD);
++		if (error < Callable::CallError::CALL_OK || error > Callable::CallError::CALL_ERROR_METHOD_NOT_CONST) {
++			r_error.error = Callable::CallError::CALL_ERROR_INVALID_METHOD;
++			return Variant();
++		}
++		r_error.error = (Callable::CallError::Error)error;
++		r_error.argument = result.get("argument", 0);
++		r_error.expected = result.get("expected", 0);
++		return result.get("value", Variant());
++	}
++	return Script::callp(p_method, p_args, p_argcount, r_error);
++}
++
++Error ScriptExtension::rust_rename_dependencies(const String &p_path, const Dictionary &p_renames) {
++	HashMap<String, String> renames;
++	for (const Variant &key : p_renames.keys()) {
++		ERR_FAIL_COND_V(key.get_type() != Variant::STRING || p_renames[key].get_type() != Variant::STRING, ERR_INVALID_PARAMETER);
++		renames.insert(key, p_renames[key]);
++	}
++	return ResourceLoader::rename_dependencies(p_path, renames);
++}
+ 
+ void ScriptExtension::_bind_methods() {
++	ClassDB::bind_static_method("ScriptExtension", D_METHOD("get_native_resource_operations"), &ScriptExtension::get_native_resource_operations);
++	ClassDB::bind_static_method("ScriptExtension", D_METHOD("rust_rename_dependencies", "path", "renames"), &ScriptExtension::rust_rename_dependencies);
++	ClassDB::bind_static_method("ScriptExtension", D_METHOD("get_native_script_contracts"), &ScriptExtension::get_native_script_contracts);
+ 	GDVIRTUAL_BIND(_editor_can_reload_from_file);
+ 	GDVIRTUAL_BIND(_placeholder_erased, "placeholder");
+ 
+--- a/modules/gdscript/gdscript_analyzer.cpp
++++ b/modules/gdscript/gdscript_analyzer.cpp
+@@ -6004,11 +6004,18 @@
+ 
+ 	Ref<Script> base_script = p_base_type.script_type;
+ 
+-	while (base_script.is_valid() && base_script->has_method(function_name)) {
+-		MethodInfo info = base_script->get_method_info(function_name);
+-
+-		if (!(info == MethodInfo())) {
+-			return function_signature_from_info(info, r_return_type, r_par_types, r_default_arg_count, r_method_flags);
++	while (base_script.is_valid()) {
++		if (base_script->has_method(function_name) || (!p_is_constructor && base_script->has_static_method(function_name))) {
++			MethodInfo info = base_script->get_method_info(function_name);
++			if (!(info == MethodInfo())) {
++				const bool valid = function_signature_from_info(info, r_return_type, r_par_types, r_default_arg_count, r_method_flags);
++				if (valid && p_is_constructor) {
++					r_method_flags.set_flag(METHOD_FLAG_STATIC);
++					r_return_type = p_base_type;
++					r_return_type.is_meta_type = false;
++				}
++				return valid;
++			}
+ 		}
+ 		base_script = base_script->get_base_script();
+ 	}
+--- a/core/io/resource_format_binary.cpp
++++ b/core/io/resource_format_binary.cpp
+@@ -1421,17 +1421,21 @@
+ 	}
+ 
+ 	//rest of file
+-	uint8_t b = f->get_8();
+-	while (!f->eof_reached()) {
+-		fw->store_8(b);
+-		b = f->get_8();
++	// Compressed access reports EOF as soon as its final byte is read. Copy
++	// bounded chunks by remaining length so the terminal RSRC byte is retained.
++	uint8_t buffer[8192];
++	while (f->get_position() < f->get_length()) {
++		const uint64_t remaining = f->get_length() - f->get_position();
++		const uint64_t read = f->get_buffer(buffer, MIN(uint64_t(sizeof(buffer)), remaining));
++		ERR_FAIL_COND_V(read == 0 || read > sizeof(buffer), ERR_FILE_CORRUPT);
++		fw->store_buffer(buffer, read);
+ 	}
+ 	f.unref();
+ 
+ 	bool all_ok = fw->get_error() == OK;
+ 
+ 	fw->seek(md_ofs);
+-	fw->store_64(importmd_ofs + size_diff);
++	fw->store_64(importmd_ofs == 0 ? 0 : importmd_ofs + size_diff);
+ 
+ 	if (!all_ok) {
+ 		return ERR_CANT_CREATE;
+@@ -1440,11 +1444,8 @@
+ 	fw.unref();
+ 
+ 	Ref<DirAccess> da = DirAccess::create(DirAccess::ACCESS_RESOURCES);
+-	if (da->exists(p_path + ".depren")) {
+-		da->remove(p_path);
+-		da->rename(p_path + ".depren", p_path);
+-	}
+-	return OK;
++	ERR_FAIL_COND_V(!da->file_exists(p_path + ".depren"), ERR_FILE_CANT_WRITE);
++	return da->rename(p_path + ".depren", p_path);
+ }
+ 
+ void ResourceFormatLoaderBinary::get_classes_used(const String &p_path, HashSet<StringName> *r_classes) {

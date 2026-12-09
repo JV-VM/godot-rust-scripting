@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import configparser
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -27,17 +28,54 @@ TARGETS = {
 }
 
 
+def validate_custom_export(root, editor, version, os_name, arch, debug):
+    record_path = os.environ.get('RUST_CONTRACTS_ENGINE_RECORD')
+    template_path = os.environ.get('RUST_CONTRACTS_EXPORT_TEMPLATE')
+    if (os_name, arch) != ('linux', 'x86_64') or 'rust_contracts_v2' not in version or not record_path or not template_path:
+        raise RuntimeError('The optional editor requires matching export templates and a guarded Linux x86_64 export.')
+
+    def digest(path):
+        with Path(path).open('rb') as stream:
+            return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+    try:
+        record = json.loads(Path(record_path).read_text(encoding='utf-8'))
+        manifest = json.loads((root.parent/'engine/4.7.2-contracts-v2/manifest.json').read_text(encoding='utf-8'))
+        mode = 'debug' if debug else 'release'
+        template = record['templates'][mode]
+        if not (
+            record['profile'] == manifest['profile']
+            and record['source_commit'] == manifest['upstream_commit']
+            and record['source_sha256'] == manifest['source_sha256']
+            and record['patch_sha256'] == manifest['patch_sha256']
+            and record['version'] == template['version'] == version
+            and digest(editor) == record['binary_sha256']
+            and digest(template_path) == template['sha256']
+            and subprocess.check_output([template_path, '--version'], text=True, timeout=15).strip() == version
+        ):
+            raise ValueError('editor/template record or executable mismatch')
+    except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError) as error:
+        raise RuntimeError(f'Could not verify matching export templates: {error}') from error
+
+
 def stage_file(source: Path, destination: Path) -> None:
     copy_checked(source, destination)
 
 
 def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False) -> Path:
+    if os_name == 'ios' and sys.platform != 'darwin':
+        raise RuntimeError('iOS builds require macOS and Xcode')
+    editor = godot_executable()
+    editor_version = subprocess.check_output([editor, '--version'], text=True, timeout=15).strip()
+    if 'rust_contracts_' in editor_version:
+        validate_custom_export(root, editor, editor_version, os_name, arch, debug)
     triple = TARGETS[(os_name, arch)]
     profile = 'debug' if debug else 'release'
     extension = 'dll' if os_name == 'windows' else 'dylib' if os_name in ('macos', 'ios') else 'so'
     library = ('godot_rust_scripting' if os_name == 'windows' else 'libgodot_rust_scripting') + '.' + extension
     destination = root / 'export' / os_name / arch / profile / library
     env = os.environ.copy()
+    env["RUST_SCRIPT_PYTHON"] = sys.executable
     env["RUST_SCRIPT_INPUTS"] = str(prepare(root))
     if os_name == 'android':
         linker_key = 'CARGO_TARGET_' + triple.upper().replace('-', '_') + '_LINKER'
@@ -51,8 +89,6 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
             if len(matches) != 1:
                 raise RuntimeError('Could not select one Android NDK linker: ' + str(matches))
             env[linker_key] = str(matches[0])
-    if os_name == 'ios' and sys.platform != 'darwin':
-        raise RuntimeError('iOS builds require macOS and Xcode')
     installed = subprocess.check_output(['rustup', 'target', 'list', '--installed'], text=True)
     if triple not in installed.splitlines():
         raise RuntimeError('Missing Rust target; run: rustup target add ' + triple)
@@ -68,7 +104,7 @@ def build(root: Path, os_name: str, arch: str, debug: bool, check: bool = False)
     status = cargo_with_network(args, env)
     if status: raise subprocess.CalledProcessError(status, args)
     invalid=root/'invalid_scripts.json'
-    if invalid.exists() and json.loads(invalid.read_text()):
+    if invalid.exists() and json.loads(invalid.read_text(encoding='utf-8')):
         raise RuntimeError('Invalid Rust script syntax; previous export library preserved')
     metadata = json.loads(subprocess.check_output(['cargo', 'metadata', '--no-deps', '--format-version', '1', '--manifest-path', str(root / 'Cargo.toml')], env=env, cwd=root))
     source = Path(metadata['target_directory']) / triple / profile / library

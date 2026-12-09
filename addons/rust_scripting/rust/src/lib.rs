@@ -24,11 +24,24 @@ mod class_callbacks;
 mod debug;
 mod dispatch_state;
 mod editor;
+#[cfg(test)]
+#[path = "../build_support/embedded.rs"]
+mod embedded_tests;
 mod format;
+pub mod language_support;
+pub mod native_audio;
+pub mod native_movie;
+mod native_profile;
+pub mod native_physics_server;
+mod native_physics_server_generated;
+pub mod native_spaces;
+pub mod native_spaces_3d;
 mod native_virtuals;
 pub mod ownership;
-mod profiling;
+pub mod parallel;
+pub mod profiling;
 mod properties;
+mod resource_graph;
 mod runtime;
 mod script;
 mod script_api;
@@ -68,6 +81,22 @@ fn analyzer_root() -> Option<String> {
 
 #[godot_api]
 impl RustScriptLanguage {
+    #[func]
+    fn native_profile(&self) -> VarDictionary {
+        native_profile::info()
+    }
+    #[func]
+    fn language_status(&self) -> VarDictionary {
+        language_support::thread_context_info()
+    }
+    #[func]
+    fn language_protocol_hits(&self) -> VarDictionary {
+        language_support::protocol_hits()
+    }
+    #[func]
+    fn get_global_constant(&self, name: GString) -> Variant {
+        language_support::global_constant(&name.to_string()).unwrap_or_default()
+    }
     #[func]
     fn request_source(&self, path: GString) -> i64 {
         source_load::request(path.to_string())
@@ -316,10 +345,15 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     fn get_extension(&self) -> GString {
         "rs".into()
     }
-    fn init_ext(&mut self) {}
+    fn init_ext(&mut self) {
+        language_support::initialize();
+    }
     fn finish(&mut self) {
         let _base = self.base_mut();
+        parallel::shutdown();
         tasks::shutdown();
+        language_support::finish();
+        profiling::stop();
     }
     fn get_reserved_words(&self) -> PackedStringArray {
         let mut words = PackedStringArray::new();
@@ -366,6 +400,10 @@ impl IScriptLanguageExtension for RustScriptLanguage {
             }
         };
         let base = base_class_name.to_string();
+        let base = base
+            .strip_prefix('"')
+            .and_then(|path| path.strip_suffix('"'))
+            .unwrap_or(&base);
         let inheritance = if base.starts_with("res://") && base.ends_with(".rs") {
             format!("// godot-rust-extends: {base}")
         } else if base.is_empty() {
@@ -493,17 +531,22 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         if validate_errors {
             let mut errors = Array::<AnyDictionary>::new();
             if let Some((line, column, message)) = syntax {
-                errors.push(validation_error(line, column, &message));
+                errors.push(validation_error(&path, line, column, &message));
             }
             for (line, column, message) in &contract {
-                errors.push(validation_error(*line, *column, message));
+                errors.push(validation_error(&path, *line, *column, message));
             }
             if let Some(message) = &inheritance_error {
-                errors.push(validation_error(1, 1, message));
+                errors.push(validation_error(&path, 1, 1, message));
             }
             for item in &analyzer_items {
                 if item.severity == 1 {
-                    errors.push(validation_error(item.line, item.column, &item.message));
+                    errors.push(validation_error(
+                        &path,
+                        item.line,
+                        item.column,
+                        &item.message,
+                    ));
                 }
             }
             result.set("errors", &errors);
@@ -512,7 +555,7 @@ impl IScriptLanguageExtension for RustScriptLanguage {
             let mut warnings = Array::<AnyDictionary>::new();
             for item in &analyzer_items {
                 if item.severity == 2 {
-                    warnings.push(validation_error(item.line, item.column, &item.message));
+                    warnings.push(validation_warning(item.line, &item.message));
                 }
             }
             result.set("warnings", &warnings);
@@ -524,7 +567,7 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         GString::new()
     }
     fn supports_builtin_mode(&self) -> bool {
-        false
+        true
     }
     fn supports_documentation(&self) -> bool {
         true
@@ -686,19 +729,22 @@ impl IScriptLanguageExtension for RustScriptLanguage {
                     result.set("result", Error::OK.ord());
                     result.set("type", 0);
                     result.set("script_path", location["path"].as_str().unwrap_or_default());
-                    result.set("location", location["line"].as_i64().unwrap_or(0));
+                    result.set(
+                        "location",
+                        location["line"].as_i64().map_or(-1, |line| line + 1),
+                    );
                     return result.upcast_any_dictionary();
                 }
             }
         }
-        if let Some(found) = editor::symbols(&code.to_string())
+        if let Some(found) = editor::symbols(&code.to_string().replace('\u{ffff}', ""))
             .into_iter()
             .find(|item| item.name == symbol.to_string())
         {
             result.set("result", Error::OK.ord());
             result.set("type", 0);
             result.set("script_path", &path);
-            result.set("location", found.line - 1);
+            result.set("location", found.line);
         } else {
             result.set("result", Error::ERR_UNAVAILABLE.ord());
             result.set("type", 0);
@@ -708,11 +754,24 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     fn auto_indent_code(&self, code: GString, from_line: i32, to_line: i32) -> GString {
         GString::from(&editor::indent(&code.to_string(), from_line, to_line))
     }
-    fn add_global_constant(&mut self, _name: StringName, _value: Variant) {}
-    fn add_named_global_constant(&mut self, _name: StringName, _value: Variant) {}
-    fn remove_named_global_constant(&mut self, _name: StringName) {}
-    fn thread_enter(&mut self) {}
-    fn thread_exit(&mut self) {}
+    fn add_global_constant(&mut self, name: StringName, value: Variant) {
+        language_support::hit("_add_global_constant");
+        language_support::add_constant(&name.to_string(), value);
+    }
+    fn add_named_global_constant(&mut self, name: StringName, value: Variant) {
+        language_support::hit("_add_named_global_constant");
+        language_support::add_constant(&name.to_string(), value);
+    }
+    fn remove_named_global_constant(&mut self, name: StringName) {
+        language_support::hit("_remove_named_global_constant");
+        language_support::remove_constant(&name.to_string());
+    }
+    fn thread_enter(&mut self) {
+        language_support::thread_enter();
+    }
+    fn thread_exit(&mut self) {
+        language_support::thread_exit();
+    }
     fn debug_get_error(&self) -> GString {
         debug::error()
     }
@@ -744,11 +803,11 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     ) -> AnyDictionary {
         debug::values(level, true)
     }
-    unsafe fn debug_get_stack_level_instance_rawptr(&mut self, _level: i32) -> RawPtr<*mut c_void> {
-        unsafe { RawPtr::null() }
+    unsafe fn debug_get_stack_level_instance_rawptr(&mut self, level: i32) -> RawPtr<*mut c_void> {
+        debug::instance(level)
     }
-    fn debug_get_globals(&mut self, _max_subitems: i32, _max_depth: i32) -> AnyDictionary {
-        VarDictionary::new().upcast_any_dictionary()
+    fn debug_get_globals(&mut self, max_subitems: i32, _max_depth: i32) -> AnyDictionary {
+        language_support::debug_globals(max_subitems)
     }
     fn debug_parse_stack_level_expression(
         &mut self,
@@ -789,13 +848,13 @@ impl IScriptLanguageExtension for RustScriptLanguage {
         format::packed_rs()
     }
     fn get_public_functions(&self) -> Array<AnyDictionary> {
-        Default::default()
+        language_support::public_functions()
     }
     fn get_public_constants(&self) -> AnyDictionary {
-        VarDictionary::new().upcast_any_dictionary()
+        language_support::public_constants()
     }
     fn get_public_annotations(&self) -> Array<AnyDictionary> {
-        Default::default()
+        language_support::public_annotations()
     }
     fn profiling_start(&mut self) {
         profiling::start();
@@ -803,7 +862,10 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     fn profiling_stop(&mut self) {
         profiling::stop();
     }
-    fn profiling_set_save_native_calls(&mut self, _enable: bool) {}
+    fn profiling_set_save_native_calls(&mut self, enable: bool) {
+        language_support::hit("_profiling_set_save_native_calls");
+        profiling::set_save_native_calls(enable);
+    }
     unsafe fn profiling_get_accumulated_data_rawptr(
         &mut self,
         info_array: RawPtr<*mut godot::classes::native::ScriptLanguageExtensionProfilingInfo>,
@@ -866,12 +928,23 @@ impl IScriptLanguageExtension for RustScriptLanguage {
     }
 }
 
-fn validation_error(line: i32, column: i32, message: &str) -> AnyDictionary {
+fn validation_error(path: &GString, line: i32, column: i32, message: &str) -> AnyDictionary {
     let mut error = VarDictionary::new();
+    error.set("path", path);
     error.set("line", line);
     error.set("column", column);
     error.set("message", message);
     error.upcast_any_dictionary()
+}
+
+fn validation_warning(line: i32, message: &str) -> AnyDictionary {
+    let mut warning = VarDictionary::new();
+    warning.set("start_line", line);
+    warning.set("end_line", line);
+    warning.set("code", 0_i64);
+    warning.set("string_code", "RUST_ANALYZER");
+    warning.set("message", message);
+    warning.upcast_any_dictionary()
 }
 
 fn completion_option(name: &str, kind: i32) -> AnyDictionary {
@@ -896,7 +969,9 @@ struct RustScripting;
 unsafe impl ExtensionLibrary for RustScripting {
     fn on_stage_init(level: InitStage) {
         if level == InitStage::Scene {
+            native_profile::sample();
             tasks::start();
+            parallel::start();
             async_scope::start();
             let language = RustScriptLanguage::new_alloc();
             let result = Engine::singleton()
@@ -910,13 +985,18 @@ unsafe impl ExtensionLibrary for RustScripting {
             godot::classes::ResourceSaver::singleton().add_resource_format_saver(&saver);
             LOADER.with(|slot| *slot.borrow_mut() = Some(loader));
             SAVER.with(|slot| *slot.borrow_mut() = Some(saver));
+            resource_graph::start();
+            native_movie::start();
         }
     }
 
     fn on_stage_deinit(level: InitStage) {
         if level == InitStage::Scene {
+            native_movie::shutdown();
+            resource_graph::shutdown();
             source_load::shutdown();
             async_scope::shutdown();
+            parallel::shutdown();
             tasks::shutdown();
             debug::clear_error();
             analyzer::stop();

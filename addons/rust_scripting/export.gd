@@ -13,6 +13,10 @@ func _get_name() -> String:
 
 
 func _export_begin(features: PackedStringArray, is_debug: bool, _path: String, _flags: int) -> void:
+	if features.has("rust_transactional"):
+		# The custom platform resolves its ordinary native preset and prepares
+		# Rust in the child transaction, before publishing any output.
+		return
 	var ready: bool = _owner.prepare_rust_export(features, is_debug)
 	var receipt_path := OS.get_environment("RUST_EXPORT_STATUS_FILE")
 	if not receipt_path.is_empty():

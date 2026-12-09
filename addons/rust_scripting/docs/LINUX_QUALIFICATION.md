@@ -18,6 +18,18 @@ python3 addons/rust_scripting/tools/qualify_linux.py \
 
 The output directory must be new. The previous ZIP must match the version named in [the reviewed policy](../ci/linux-release-policy.json), currently 0.1.9-rc.1. CI retrieves a durable release asset pinned by SHA-256 in [the baseline manifest](../ci/baselines.json), retaining the source and asset provenance. Missing/replaced baselines block the gate; workflow artifact retention cannot change the selected baseline. An audited previous archive can still be supplied explicitly for offline qualification. Updating a baseline digest or validation lock requires review.
 
+## Faster feedback before the official run
+
+The official run stops at the first failure, so each regression found late costs a full campaign. Diagnostic modes find them sooner; none of them is ever a qualification:
+
+- `--preflight` runs only the probes that most often failed late (`release-gate`, `path-state`, `native-cpp-consumer`, `native-buffer-guards`, `iteration`, `resource-graph`, `parallel-group`), after the normal package and build steps.
+- `--only name[,name]` selects steps by name; `--changed-since REF` adds every step whose test script changed since REF. Both combine with `--preflight`.
+- `--keep-going` runs the whole campaign and records every failure instead of stopping.
+
+`--jobs N` runs the independent contract, authoring and rendered probes on N isolated workers; it applies to official and diagnostic runs alike. Each worker uses a hardlink of the pinned Godot binary (identical SHA-256) in its own self-contained directory with a private `editor_data`, so parallel editors never share editor settings, and export templates are shared read-only. Each rendered probe owns its X11 display. Each worker also has its own persistent Cargo target dir (`<CARGO_TARGET_DIR>-w<N>`; worker 0 keeps the configured one): Cargo identifies the plug-in crate by its workspace-relative path, so fixtures interleaved in one target dir would reuse each other's build scripts and libraries. A worker runs its fixtures one after another. Timing-sensitive steps (`iteration`, `workloads`, `runtime-campaign`, the headless and X11 editor scale/action campaigns and `package-campaign`) and the regression suite still run alone afterwards. `--jobs 1` keeps the historical serial order.
+
+Diagnostic runs write `diagnostic.json` with all failures, passed and skipped steps, and a `qualification.json` whose status is `blocked` with `mode: diagnostic`. They produce no platform result, proof book or readiness report. Fix everything they find, then run the official fail-fast mode on the frozen ZIP for evidence.
+
 ## Mandatory evidence
 
 - **Runtime:** debug and exported release; individual and opt-in batch modes; three independent process repetitions per combination; 128 lifecycle iterations per process. Check ObjectDB identities, live behavior baseline, pending futures, owner-generation cancellation, reentrant snapshot/write ordering, setter/worker panic recovery, pool drain and shutdown join. Expected injected failures must match the diagnostics; other errors fail the campaign.
@@ -64,3 +76,9 @@ This keeps the complete cold-run CI campaign within runner disk capacity rather 
 Cancellation probes use a one-second wall-clock deadline and record cancellation latency. The coordinator polls at 100 ms; a fixed number of rendered frames is not a duration when X11/VSync settings change. The caret probe also verifies an actual caret change and a successfully queued request. This removes a frame-rate-dependent test assumption without suppressing stale replies or changing the runtime/editor implementation.
 
 The F09 candidate also requires the real guarded-export dialog in both headless and rendered X11 modes, CLI rejection of broken Rust, and recovery of interrupted multi-file publication. Its profile result and separate candidate/stable readiness reports preserve the final archive identity. A blocked stable report is not overridden by Linux qualification.
+
+## Development contract extensions
+
+The campaign also requires `language_contract_smoke.py`, `resource_edits_smoke.py` and `native_export_smoke.py` (file operations/export in headless and X11), plus workspace transaction and contract-proof unit regressions. Language assertions distinguish actual engine delivery from typed binding calls. A zero native entry count does not count as proof.
+
+The runner emits `contract-evidence.json` plus individual hashed proof files. Each proof binds the immutable source commit, exact source ZIP, pinned tools, target profile and reviewed probe/check mapping. Partial implementations remain partial even when their limited tests pass. See [contract completion](CONTRACT_COMPLETION.md).

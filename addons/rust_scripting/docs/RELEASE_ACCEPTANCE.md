@@ -9,7 +9,7 @@ The [release policy](../ci/release-policy.json) pins Godot 4.7.2 and Rust 1.99.1
 - Linux: run the complete [qualification campaign](LINUX_QUALIFICATION.md), including headless and rendered X11, genuine previous-release upgrade, interrupted recovery, native debugger, workers and workload checks. The new `guarded_export_smoke.py` exercises the real export dialog and CLI rejection of invalid Rust.
 - Windows x86_64/macOS ARM64: the `Native desktop qualification` workflow uses hosted native `windows-2022` and `macos-15` VMs, pinned Rust, digest-verified official Godot assets and CodeLLDB 1.12.3. It first freezes one canonical source ZIP; each VM independently verifies package identity, then installs that exact ZIP. Coverage includes rendered editor, runtime, live staging/new process, binary rollback, old-release upgrade with preserved custom Cargo/files, failed-upgrade recovery, real debugger/dock, and successful/failed guarded GUI/CLI exports. Reports pass only after every required check succeeds; a green packaging or smoke job is insufficient. For explicit macOS architecture the helper derives thin template binaries using Apple `lipo` from the verified universal SDK, recording both hashes. This is SDK preparation, not cross-target qualification.
 - Android ARM64: use an authorized physical device and the external disposable object fixture. `android_device_campaign.py` checks signed debug/release APKs, ARM64 ELF, callbacks, RefCounted/Resource persistence, Godot workers, real background/resume and execution without desktop tools. It installs/removes only `org.godot.rustvalidation.f09`, refuses an existing installation, hashes the serial, and reads only that app's log stream. Unlock the device and accept its USB-installation prompt. A denied installation is a blocked device run, not a runtime pass.
-- iOS: needs Apple SDK/signing and native device evidence. No iOS approval follows from Android or macOS builds. Web remains a separate research track.
+- iOS: explicitly out of scope by user decision; no qualification task or release requirement is planned for it. Existing helper code is not a support claim. Web remains a separate research track.
 
 Example, after creating the object fixture using [the export guide](EXPORTING.md):
 
@@ -23,6 +23,8 @@ python3 addons/rust_scripting/tests/android_device_campaign.py \
 After preparation, keep the device unlocked and repeat the same command with `--run-prepared` instead of `--prepare-only`. This verifies both saved APK hashes, source/ZIP identity and runtime markers before installing, with no build delay between the two USB confirmations. Preparation alone is explicitly `prepared-not-executed`, never a runtime pass.
 
 The SDK layout used by this campaign is NDK 27.1.12297006, build-tools 35.0.0, platform Android 35 and platform-tools; Java 21 is required. Matching `android_debug.apk` and `android_release.apk` must exist in the templates directory. The current campaign runs from Linux and explicitly selects `gl_compatibility` for both the project and its mobile rendering override. Vulkan is not qualified by this profile; any driver error still fails the campaign. It modifies only its explicitly supplied disposable fixture. Preserve compact logs/results and hashes; regenerate large native artifacts when needed.
+
+The current desktop scope is Linux x86_64 and Windows x86_64. The two desktop campaign contracts are independent. `feature.windows-qualification` requires its own proof on Windows x86_64. The macOS ARM64 contract applies when that profile is announced.
 
 ## Guarded export and the native GUI boundary
 
@@ -64,3 +66,11 @@ Publish candidates with immutable prerelease tags, both source archives, SHA-256
 ## Maintenance after release
 
 The [release profile](../ci/release-profile.json) pins bindings/macros and the validation lock. Before changing Godot, Rust or bindings: regenerate the API inventory, review ABI/semantic changes and minimum Rust, document migrations, repeat contract/runtime/editor/export/upgrade campaigns on every claimed profile, then publish a new immutable candidate. Keep old binaries/receipts until validated promotion and recovery finish. Pre-1.0 APIs either remain compatible or have an explicit migration; native host changes still require a new process/editor restart. See [upgrades](UPGRADING.md) and [iteration/debugging](ITERATION_AND_DEBUGGING.md).
+
+## Per-contract proofs
+
+The stable CLI gate reads policy/matrix/probe mappings from the frozen tested ZIP. Supply `--contract-evidence linux-x86_64=/path/to/contract-evidence.json` alongside its platform `--report`. It revalidates source/archive/profile provenance and every raw-report/proof digest. Self-declared `validated_contracts` in a platform report are discarded. Missing or partial proofs block stable promotion. Corrupt/missing frozen policy inputs produce a blocked JSON result. A partial proof book may be used to measure progress; it does not approve a release.
+
+## Current four-step delivery scope
+
+Export (step 3) and physical Android (step 4) are complete for qualified baseline `9cb3ebbad32fd7065260e43e13ddfa6ab4b8d08b`. iOS is excluded. Active work covers step 1 (remaining mandatory contracts) and step 2 (individual source-bound proofs), as detailed in [the focused backlog](CONTRACT_FOCUS.md). The stable contract and independent-acceptance gates remain unchanged.

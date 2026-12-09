@@ -76,12 +76,12 @@ class Session:
         self.process=None;self.sequence=0;self.events=queue.Queue(maxsize=1024)
         self.epoch=0;self.stopped=False;self.launched=False;self.variables=set();self.roots=set();self.inferior=None
         path=self.project/'addons/rust_scripting/rust/script_map.json'
-        self.mapping=json.loads(path.read_text()) if path.is_file() else {}
+        self.mapping=json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {}
         self.reverse={v:k for k,v in self.mapping.items()}
     def start(self):
         if os.name!='posix' or not os.uname().sysname=='Linux':raise RuntimeError('Native debugger currently qualified only on Linux/GDB')
         if self.process:raise RuntimeError('Session already started')
-        config=(self.project/'project.godot').read_text()
+        config=(self.project/'project.godot').read_text(encoding='utf-8')
         if not re.search(r'(?m)^run/main_scene\s*=\s*"[^"]+"',config):
             raise ValueError('Configure a main scene before native debugging; the backend only launches games, never another editor')
         self.backend_version=subprocess.check_output([self.gdb,'--version'],text=True,timeout=10).splitlines()[0]
@@ -109,7 +109,7 @@ class Session:
         if event.get('event')=='thread-group-started' and event.get('pid'):
             pid=int(event['pid'])
             stamp=Path(f'/proc/{pid}/stat')
-            if stamp.is_file():self.inferior=(pid,stamp.read_text().rsplit(')',1)[1].split()[19])
+            if stamp.is_file():self.inferior=(pid,stamp.read_text(encoding='utf-8').rsplit(')',1)[1].split()[19])
         if event.get('event')=='stopped' and not event.get('reason','').startswith('exited'):
             self.epoch+=1;self.stopped=True;self.variables.clear()
             event={**event,'epoch':self.epoch}
@@ -206,7 +206,7 @@ class Session:
         if self.inferior:
             pid,start=self.inferior
             try:
-                stamp=Path(f'/proc/{pid}/stat').read_text().rsplit(')',1)[1].split()[19]
+                stamp=Path(f'/proc/{pid}/stat').read_text(encoding='utf-8').rsplit(')',1)[1].split()[19]
                 if stamp==start:
                     if os.getpgid(pid)==pid:os.killpg(pid,signal.SIGKILL)
                     else:os.kill(pid,signal.SIGKILL)

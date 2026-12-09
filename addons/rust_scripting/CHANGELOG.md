@@ -2,6 +2,213 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.43 — rust-analyzer cancellation status
+
+- Keep transient LSP cancellations out of the editor's last-error status. Retry active editor actions when rust-analyzer returns `ServerCancelled` (`-32802`).
+
+## 0.1.12-dev.42 — lower memory use
+
+- Validate the staged native candidate in place, avoiding a temporary copy of the debug library.
+- Scan text scenes in chunks in the editor and build helper, and read and write resource graph UID headers separately from the graph payload.
+- Start rust-analyzer on demand when there is Rust analysis work. An empty buffer list only updates an existing session.
+- See the [500 MB memory measurements](docs/OPTIMIZATION.md#500-mb-memory-budget) for the exported Linux test project, editor, and clean build.
+
+## 0.1.12-dev.41 — game development guide
+
+- Add `docs/GAME_DEVELOPMENT_GUIDE.md` with tested examples in `examples/guide/` and `tests/guide_examples_smoke.py`.
+- README: current status and per-OS prerequisites (Rust 1.94+, MSVC Build Tools on Windows, `py` launcher, rust-analyzer/rust-src, rustfmt).
+- Documentation, examples and a test only; no runtime code changed from dev.40.
+
+## 0.1.12-dev.40 — Windows C++ consumer linking
+
+- The Windows C++ consumer probe compiles without GCC unwind tables so MSVC's linker accepts it.
+
+## 0.1.12-dev.39 — C++ consumer extraction on Windows
+
+- The C++ consumer probe extracts only the upstream headers it needs, within Windows' path limit.
+
+## 0.1.12-dev.38 — UTF-8 formatting on Windows
+
+- Format Rust buffers as UTF-8 on every host; non-ASCII source no longer breaks or garbles formatting on Windows.
+- Find rustup's rustfmt through CARGO_HOME or the Windows user profile.
+
+## 0.1.12-dev.37 — Windows C++ consumer and host-target cfg
+
+- The C++ consumer contract probe builds with MinGW GCC on Windows, matching the official editor's ABI.
+- The editor-actions probe checks the host OS's target cfg.
+
+## 0.1.12-dev.36 — native copy retention on every host
+
+- Qualification retires finished fixtures' .dll/.pdb/.dylib copies as well as .so, keeping Windows runs within the lab disk.
+
+## 0.1.12-dev.35 — Windows local debugger probe
+
+- The debug-instance probe sends one CLI debugger command per prompt, which Windows' single-read stdin requires.
+
+## 0.1.12-dev.34 — Windows rename and probe fixes
+
+- Rust renames on Windows no longer fail with "Server edit version is stale": document versions are matched by project path, not URI spelling.
+- `qualify_contracts.py --only` rechecks selected probes. Remote-debug and navigation probes run on the Windows desktop.
+
+## 0.1.12-dev.33 — scoped physics picking fixture
+
+- The physics-manager probe alone answers pointer picking with a null direct space state; probes reusing its server source keep their own.
+
+## 0.1.12-dev.32 — Windows-portable qualification probes
+
+- Probes run on the Windows desktop: host export targets, LF fixtures, isolated editors keep the console launcher's GUI executable, host library suffixes and path separators, null direct space state for real pointer picking.
+- `binary_sources.py` prints ASCII-escaped JSON so its output decodes under any Windows console code page.
+
+## 0.1.12-dev.31 — native Windows contract books
+
+- `tools/qualify_contracts.py` builds the per-contract proof book natively for the host profile; the policy names Windows probes for every mandatory contract. Rendered probes run on the Windows desktop.
+
+## 0.1.12-dev.30 — per-worker Cargo caches
+
+- Parallel qualification workers use separate Cargo target dirs; fixtures sharing one could reuse each other's build scripts and libraries.
+
+## 0.1.12-dev.29 — parallel qualification workers
+
+- `qualify_linux.py --jobs N` runs independent probes on isolated Godot workers; timing-sensitive campaigns still run alone.
+
+## 0.1.12-dev.28 — diagnostic qualification modes
+
+- `qualify_linux.py` gains diagnostic modes that never qualify: `--keep-going` lists every failure, `--preflight` runs the probes that most often failed late, and `--only` / `--changed-since` select steps. The official run stays fail-fast.
+- The workspace control test waits, bounded, for a killed descendant to die instead of reading its state immediately.
+
+## 0.1.12-dev.27 — frame-local native debugger scopes
+
+- Native locals and watches read only frame-local DAP scopes. CodeLLDB's module-wide Static/Global scopes exceeded the DAP message bound on Windows.
+
+## 0.1.12-dev.26 — release gate probe without mandatory gaps
+
+- The release-gate probe proves a real candidate stays blocked through missing human acceptance, qualification and evidence, instead of assuming mandatory gaps remain.
+
+## 0.1.12-dev.25 — physics server buffers and owner triage
+
+- Add `RustPhysicsServer2D/3D` with typed `ServerQueries2D/3D` endpoints for `_body_test_motion`, `_body_collide_shape` and `_shape_collide`. Other server virtuals stay on the script; generated fallbacks report a missing required method.
+- Declare owner-accepted limits: native default arguments and automatic static syntax on the official engine (still provided by the contracts-v1/v2 profiles), background behavior materialization and the TextServer glyph-buffer callbacks.
+- Close the scope of cyclic resource persistence, thread-group dispatch and resource operation edits as implemented with documented limits.
+
+## 0.1.12-dev.24 — safe profiler signature reads
+
+- Add `profiling::recorded_signatures` for Rust callers and document that `copy_to` accepts only the engine's native `ProfilingInfo` array. The path-state probe passed a smaller binding-typed buffer and crashed the editor.
+
+## 0.1.12-dev.23 — UTF-8 file operations on Windows
+
+- Read and write every text file as UTF-8 instead of the Windows ANSI code page. Cargo manifests, scripts, workspace plans, journals and receipts with non-ASCII text no longer fail or decode incorrectly on Windows. A static test rejects new locale-dependent text I/O.
+- Write qualification fixtures as UTF-8, fixing the Windows resource-graph probe.
+
+## 0.1.12-dev.22 — declared contract limits
+
+- Record `EditorVCSInterface._get_line_diff` and arbitrary reentrancy as owner-accepted limits with an explicit decision record. They stay in the inventory, are excluded from mandatory coverage and are listed by the release gate, which rejects a limit without a reason, date and decision owner.
+
+## 0.1.12-dev.21 — cyclic graph dependency moves
+
+- Rewrite `.rustgraph` dependencies in the contracts-v2 workspace transaction while preserving embedded UIDs and byte-exact undo.
+- Restore dynamic Resource metadata when decoding cyclic graphs, including references back to the root.
+
+## 0.1.12-dev.20 — platform-specific desktop qualification
+
+- Record the Windows x86_64 desktop qualification as an individual contract tied to the candidate ZIP. Apply the macOS ARM64 qualification contract when macOS is announced.
+- Require the native desktop workflow to pass before emitting its platform contract proof.
+
+## 0.1.12-dev.19 — export publication on Windows
+
+- Resolve the publication and rollback roots before checking whether an export path stays inside them. This allows Windows short paths and preserves protection against links that leave the output or staged payload.
+
+## 0.1.12-dev.18 — editor placeholders and native C++ consumers
+
+- Attach valid, uncompiled Rust source as a Godot editor placeholder until the editor starts with a compiled library.
+- Verify networking, import support queries, mesh rename, physics, OpenXR modifier bytes, and script protocol callbacks through the official editor's public C++ API in a disposable project.
+
+## 0.1.12-dev.17 — spatial audio and native static reflection
+
+- Verify that the stock 3D audio player mutes and restores the captured audio in response to a Rust direct-space closest-point query.
+- Verify native Script method visibility in the official engine and the contracts-v2 editor with its pinned build receipt.
+
+## 0.1.12-dev.16 — native script editor and physics startup
+
+- Open Rust definitions at their source line and preserve native file inheritance when the editor passes a quoted parent path.
+- Dispatch the lifecycle initializer for typed Rust physics servers through the selected native provider.
+- Exercise editor help, Inspector tooltips, signal handler creation, physics contact rendering, debugger inspection, materials, movie writer filters and the OpenXR modifier editor.
+
+## 0.1.12-dev.15 — native script creation replay
+
+- Record the native script creation dialog's successful completion before continuing through the editor checks.
+
+## 0.1.12-dev.14 — native physics consumers and frame order
+
+- Use stock shape and physics body nodes to verify solver-bias inputs and collision exception identity in 2D and 3D.
+- Verify both Rust physics extensions receive sync, query flush, end-sync and step from the real engine tick, with matching step size and clean shutdown.
+
+## 0.1.12-dev.13 — native version control, language tools and geometry
+
+- Check Rust callbacks in the built-in version-control panel, script editor, scene importer, preview generator and geometry consumers.
+- Attach validation errors to their source file and return warnings in the native editor format.
+- Preserve the completed Rust frame for Godot's profiler and use the actual profiling array layout on the pinned official engine.
+- Track paths of cached Rust source resources loaded by workers so the native debugger can reload them on the main thread.
+
+## 0.1.12-dev.12 — native export platform, audio rate and debugger
+
+- Exercise the Rust platform through the native Project Export dialog, including its preset features, validation, save filter and export arguments.
+- Verify the sample rate by measuring the waveform resampled by the engine.
+- Capture a Rust backtrace through the engine and evaluate a Rust frame expression through the native console debugger.
+
+## 0.1.12-dev.11 — native editor, media and debugger contracts
+
+- Exercise typed arguments, resources and engine objects in the native forwarding campaign.
+- Verify debugger stack and scope data over the engine's remote debugging protocol.
+- Exercise Rust import and export customizations in Godot, validate native video and animation delivery, and observe movie audio configuration.
+- Replay guarded bundle publication and test how frozen evidence affects the stable release gate.
+
+## 0.1.12-dev.10 — additional typed forwarding and editor cases
+
+- Expand native forwarding coverage for networking extension objects, callable and typed-container arguments, and more physics, text and mesh metadata.
+- Record the Rust source loader, language name and script constant-map contracts at their ordinary engine entry points.
+- Verify grouped editor text edits, journal recovery, async LSP request handling and measured editor latency.
+
+## 0.1.12-dev.9 — native forwarding contracts
+
+- Exercise the reviewed native forwarding cases through public Godot calls in an isolated MainLoop and check the arguments and result for each virtual separately.
+- Fix the native public-constant catalog to return the indexed name/value entries expected by Godot DocTools.
+- Register independent proofs for the native language catalogs, MovieWriter lifecycle and existing authoring, editor, worker-handoff and debugger workflows.
+
+## 0.1.12-dev.8 — editor graph and desktop profile probes
+
+- Record additional script protocol and native audio factory/lifecycle proofs.
+- Record the tested subset of SceneTree thread-group dispatch while keeping the full workflow partial.
+- Exercise graph dependency rename, UID-preserving moves and native FileSystem duplication. Accept editor defaults for an empty container with one incoming reference when its type and content match.
+- Run the native desktop qualification campaign against the pinned v2 editor and its matching templates, with separate evidence for v2 language and editor behavior.
+
+## 0.1.12-dev.7 — reproducible native contract campaign
+
+- Run the native contract probes from a single source archive. Collect Linux proofs according to the frozen probe policy.
+- Observe eight additional ScriptExtension reflection entry points, including typed method and property metadata.
+- Record rendered frames and callback-scoped stereo PCM through a dedicated MovieWriter factory.
+- Persist graph UIDs atomically, preserve legacy graph readability and include the native graph loader in selected-resource exports.
+- Build v2 Linux debug and release templates from the pinned engine sources and validate the chosen template before guarded export.
+
+## 0.1.12-dev.6 — typed native endpoints and explicit graphs (development)
+
+- Implement six 2D and six 3D query interfaces through native physics proxies, with callback-scoped exclusion contexts, bounded initialized buffers, correct real_t motion output and detach/revision/destructor-safe collider validation.
+- Add native audio instances and per-instance runtime Resource factories with independent Send + Sync state, typed stereo frame access, silence on partial/panic and real AudioServer worker validation. Generic Variant pointers remain rejected.
+- Add opt-in synchronized process/physics endpoints for real SceneTree thread groups, bounded scalar commands to main, generation cancellation and individual fallback when batching is enabled. Legacy script creation and unrestricted reentrancy remain main-thread/limited contracts.
+- Add an explicit `.rustgraph` native saver/loader for mixed Rust/GDScript cyclic Resource/container identity with bounded validation, cleanup and atomic publication. Native `.tres`/`.res`, UID/editor/export workflows remain separate.
+- Add native debugger/GDScript observations for owner, property type and returned script language. The placeholder ABI observation, eight native buffer interfaces and the remaining multithreading/editor contracts remain open. See [author APIs and limits](docs/NATIVE_ENDPOINTS.md). This increment does not promote platform or stable release support.
+
+## 0.1.12-dev.5 — native core proofs and batch mutation fixes (development)
+
+- Merge registrations made during batch iteration by owner identity, so `request_ready` plus reparenting cannot accumulate duplicate callbacks. Use a separate tree-change listener and binding-free schedule refresh to avoid recursively borrowing the running manager; disconnect the listener on exit.
+- Add individual, engine-observed ScriptInstance ABI proofs using a checksummed disposable SDK copy with entry-only tracing. Include typed results/errors, property and signal reflection, notification direction, ownership, scene round trips, detach/replacement, refcounts and contained setter/reentrancy regressions.
+- Reproduce opaque integer pointer delivery through native 2D/3D ray queries and individually test all 23 mandatory native buffer signature guards. These guards do not implement the buffer contracts. Thread-group dispatch, background behavior materialization and unrestricted reentrancy remain pending; batching stays opt-in/experimental.
+
+## 0.1.12-dev.4 — cancellable workspace transactions (development)
+
+- Prepare file operations in an owned Python worker without writing authored files; cancel from Tools, on shutdown or when the editor dies. Publish only after rechecking saved sources, UIDs, references, buffers and Project Settings under the build lock.
+- Extend optional contracts-v2 operations to chained moves/permutations, safe closed-file deletions, autoload values and bounded GDScript/Rust-parent/shader reference adapters. Preserve UID/cache identities, exact-byte undo/redo and rollback. Stock-engine restrictions remain.
+- Add real-editor cancellation/conflict/shutdown probes, abrupt process-exit recovery at each write boundary, dependency/buffer synchronization and source/archive/engine-bound evidence. This development increment does not qualify a stable release or expand platform/export support.
+
 ## 0.1.11-rc.2 — native desktop qualification candidate
 
 - Make source archives reproducible across Windows/macOS/Linux checkouts: canonical POSIX receipt keys, LF vendor text including UID/ignore files, fixed ZIP host metadata and entry order. Preserve user Cargo files exactly.

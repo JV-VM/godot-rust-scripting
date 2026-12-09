@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aprenda a instalar o Rust Scripting e traduzir scripts de GDScript para Rust no Godot, com exemplos de movimento, sinais, cenas e recursos.">
+  <title>Godot Rust Scripting · Guia de uso</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <div class="layout" id="topo">
+    <aside class="sidebar">
+      <a class="brand" href="#topo">
+        <span class="brand-icon" aria-hidden="true">{ }</span>
+        <span>Godot Rust Scripting<small>Guia de uso</small></span>
+      </a>
+      <nav aria-label="Sumário">
+        <p>Comece aqui</p>
+        <a href="#instalacao">Instalação</a>
+        <a href="#primeiro-script">Primeiro script</a>
+        <a href="#equivalencias">Equivalências</a>
+        <p>Receitas</p>
+        <a href="#jogador">Jogador e física 2D</a>
+        <a href="#hud">Nós, sinais e HUD</a>
+        <a href="#cenas">Cenas, timers e await</a>
+        <a href="#recursos">Resources e salvamento</a>
+        <a href="#avancado">3D, herança e integração</a>
+        <a href="#rust-puro">Rust puro e Cargo</a>
+        <p>Entrega</p>
+        <a href="#depuracao">Depuração e exportação</a>
+        <a href="#limites">Limites e referências</a>
+      </nav>
+      <details class="mobile-nav">
+        <summary>Sumário</summary>
+        <nav aria-label="Sumário móvel">
+          <div>
+            <p>Comece aqui</p>
+            <a href="#instalacao">Instalação</a>
+            <a href="#primeiro-script">Primeiro script</a>
+            <a href="#equivalencias">Equivalências</a>
+          </div>
+          <div>
+            <p>Receitas</p>
+            <a href="#jogador">Jogador e física 2D</a>
+            <a href="#hud">Nós, sinais e HUD</a>
+            <a href="#cenas">Cenas, timers e await</a>
+            <a href="#recursos">Resources e salvamento</a>
+            <a href="#avancado">3D, herança e integração</a>
+            <a href="#rust-puro">Rust puro e Cargo</a>
+          </div>
+          <div>
+            <p>Entrega</p>
+            <a href="#depuracao">Depuração e exportação</a>
+            <a href="#limites">Limites e referências</a>
+          </div>
+        </nav>
+      </details>
+      <div class="sidebar-version"><strong>0.1.12-dev.43</strong><span>Candidato de desenvolvimento</span></div>
+    </aside>
+
+    <main id="conteudo" tabindex="-1">
+      <header class="masthead">
+        <span>Documentação <span aria-hidden="true">/</span> Guia de uso</span>
+        <span>Godot 4.7.2</span>
+      </header>
+
+      <div class="content">
+        <section class="hero" aria-labelledby="titulo">
+          <div class="hero-copy">
+            <h1 id="titulo">Scripts em Rust<br>no Godot<span>.</span></h1>
+            <p>Anexe arquivos <code>.rs</code> aos nós e implemente em Rust o que você já faz em GDScript. Comece pelo primeiro script e monte uma cena com física, sinais e HUD.</p>
+            <div class="hero-actions">
+              <a class="button primary" href="#instalacao">Instalar o plugin <span aria-hidden="true">↓</span></a>
+              <a class="button secondary" href="#equivalencias">Ver equivalências <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="hero-example">
+            <figure class="codebox rust compact">
+  <figcaption><span>hello.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="hello.rs · Rust"><code><span class="c1">// godot-rust-script</span>
+<span class="c1">// godot-rust-base: Node2D</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">classes</span><span class="p">::</span><span class="n">Object</span><span class="p">;</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="cp">#[derive(Default, crate::RustScriptProperties)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Script</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="cp">#[crate::rust_script(fields)]</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[callback]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">ready</span><span class="p">(</span>
+<span class="w">        </span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span>
+<span class="w">        </span><span class="n">_owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">godot_print</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;Rust conectado ao Godot.&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+            <p class="terminal"><span aria-hidden="true">›</span> <code>Rust conectado ao Godot.</code><small>Saída</small></p>
+          </div>
+        </section>
+
+        <div class="start-links" aria-label="Atalhos do guia">
+          <a href="#primeiro-script"><strong>Primeiro script</strong><span>Anexe um <code>.rs</code> e execute a cena.</span><span class="arrow" aria-hidden="true">↗</span></a>
+          <a href="#jogador"><strong>Jogador e HUD</strong><span>Migre movimento, Inspector e sinais.</span><span class="arrow" aria-hidden="true">↗</span></a>
+          <a href="#depuracao"><strong>Do build ao export</strong><span>Compile, depure e empacote o jogo.</span><span class="arrow" aria-hidden="true">↗</span></a>
+        </div>
+
+        <section id="instalacao" class="chapter">
+          <h2>Instale no seu projeto</h2>
+          <p>O pacote contém fontes. O plugin usa o Cargo para compilar a biblioteca nativa do seu projeto na primeira instalação.</p>
+          <div class="requirements">
+            <div><strong>Godot</strong><span>Editor desktop 4.7.2</span></div>
+            <div><strong>Rust e Cargo</strong><span>Rust 1.94 ou superior</span></div>
+            <div><strong>Python</strong><span>3.11 ou superior</span></div>
+            <div><strong>Linker nativo</strong><span>GCC/Clang, MSVC ou Xcode CLI</span></div>
+          </div>
+          <ol class="steps">
+            <li><div><h3>Importe o ZIP</h3><p>Para uma instalação nova, importe o pacote <code>-godot.zip</code> pelo instalador da AssetLib ou extraia <code>addons/rust_scripting/</code> na pasta que contém <code>project.godot</code>. No Windows, instale o componente <strong>Desktop development with C++</strong> e o launcher <code>py</code>.</p>
+              <div class="file-links"><a href="#pacotes">Como gerar os ZIPs</a></div></div></li>
+            <li><div><h3>Ative Rust Scripting</h3><p>Abra <strong>Project → Project Settings → Plugins</strong> e ative <strong>Rust Scripting</strong>. Aguarde a primeira compilação e o reinício do editor. Com o cache do Cargo vazio, a compilação baixa dependências de crates.io.</p></div></li>
+            <li><div><h3>Habilite autocompletar e formatação</h3><p>Instale os componentes no toolchain usado pelo Godot. Use <kbd>Ctrl</kbd> + <kbd>Space</kbd> no editor para abrir as sugestões. O primeiro build cria o espelho Cargo usado na análise dos adaptadores.</p><figure class="codebox shell">
+  <figcaption><span>Componentes do Rustup</span><strong>Terminal</strong></figcaption>
+  <pre tabindex="0" aria-label="Componentes do Rustup · Terminal"><code>rustup<span class="w"> </span>component<span class="w"> </span>add<span class="w"> </span>rust-analyzer<span class="w"> </span>rust-src<span class="w"> </span>rustfmt</code></pre>
+</figure></div></li>
+          </ol>
+          <details>
+            <summary>Como gerar os ZIPs</summary>
+            <div class="details-body" id="pacotes">
+              <p>Na raiz de uma cópia do repositório no commit <code>cdeb62e</code>, execute <code>python3 addons/rust_scripting/tools/package_rust_plugin.py</code>. O comando cria os pacotes <code>-godot.zip</code> e <code>-install.zip</code> e seus checksums na pasta irmã <code>godot-rust-scripting-distribution/</code>.</p>
+              <p>Compare os checksums com o <a href="../releases/0.1.12-dev.43.json">registro do candidato 0.1.12-dev.43</a>.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Instalação pelo terminal e atualização</summary>
+            <div class="details-body">
+              <p>Feche o editor, extraia o <code>-install.zip</code> fora do projeto e execute o instalador da pasta extraída. Depois ative o plugin no editor.</p>
+              <figure class="codebox shell">
+  <figcaption><span>Linux e macOS</span><strong>Terminal</strong></figcaption>
+  <pre tabindex="0" aria-label="Linux e macOS · Terminal"><code>python3<span class="w"> </span>install_rust_scripting.py<span class="w"> </span><span class="s2">&quot;/caminho/do/projeto&quot;</span><span class="w"> </span>--godot<span class="w"> </span><span class="s2">&quot;/caminho/do/godot&quot;</span></code></pre>
+</figure>
+              <figure class="codebox shell">
+  <figcaption><span>Windows</span><strong>Terminal</strong></figcaption>
+  <pre tabindex="0" aria-label="Windows · Terminal"><code>py<span class="w"> </span>install_rust_scripting.py<span class="w"> </span><span class="s2">&quot;C:\projetos\meu_jogo&quot;</span><span class="w"> </span>--godot<span class="w"> </span><span class="s2">&quot;C:\Godot\Godot.exe&quot;</span></code></pre>
+</figure>
+              <p>Para atualizar uma instalação existente com <code>--upgrade</code>, confira como verificar conflitos no <a href="../addons/rust_scripting/docs/UPGRADING.md">guia de atualização</a>.</p>
+            </div>
+          </details>
+        </section>
+
+        <section id="primeiro-script" class="chapter">
+          <h2>Seu primeiro script Rust</h2>
+          <p>Crie uma cena com raiz <code>Node2D</code> e salve-a. Selecione a raiz e abra <strong>Attach Script → Rust → Godot Node Adapter</strong>. Salve em <code>res://hello.rs</code>. Anexe um arquivo por nó. Ao testar as versões GDScript e Rust de uma classe global, use projetos separados ou nomes <code>class_name</code> distintos.</p>
+          <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>hello.gd</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="hello.gd · GDScript"><code><span class="k">extends</span><span class="w"> </span><span class="n">Node2D</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">_ready</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;GDScript conectado ao Godot.&quot;</span><span class="p">)</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>hello.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="hello.rs · Rust"><code><span class="c1">// godot-rust-script</span>
+<span class="c1">// godot-rust-base: Node2D</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">classes</span><span class="p">::</span><span class="n">Object</span><span class="p">;</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="cp">#[derive(Default, crate::RustScriptProperties)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Script</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="cp">#[crate::rust_script(fields)]</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[callback]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">ready</span><span class="p">(</span>
+<span class="w">        </span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span>
+<span class="w">        </span><span class="n">_owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">godot_print</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;Rust conectado ao Godot.&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+          <ol>
+            <li>Coloque <code>// godot-rust-script</code> sozinho na primeira linha. O cabeçalho <code>godot-rust-base</code> define o tipo do nó.</li>
+            <li>Cada nó recebe sua própria instância de <code>Script</code>. <code>self</code> é o estado Rust e <code>owner</code> é o objeto do Godot que recebeu o script.</li>
+            <li>Salve e use <strong>Build Rust</strong> no painel Rust. Execute a cena com <kbd>F6</kbd> e abra <strong>Output</strong> para conferir a mensagem. Para carregar o novo código nativo, inicie uma nova execução do jogo.</li>
+          </ol>
+        </section>
+
+        <section id="equivalencias" class="chapter">
+          <h2>GDScript → Rust</h2>
+          <p>Use esta tabela para localizar a API equivalente ao migrar um script.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela de equivalências">
+            <table>
+              <thead><tr><th scope="col">No GDScript</th><th scope="col">No plugin Rust Scripting</th><th scope="col">Exemplo</th></tr></thead>
+              <tbody>
+                <tr><td><code>extends CharacterBody2D</code></td><td><code>// godot-rust-base: CharacterBody2D</code> e <code>owner_as</code> para acessar a API do corpo</td><td><a href="#jogador">Jogador</a></td></tr>
+                <tr><td><code>_ready()</code>, <code>_process(delta)</code>, <code>_physics_process(delta)</code></td><td><code>#[callback]</code> em <code>ready</code>, <code>process</code> e <code>physics_process</code>. O <code>delta</code> é <code>f64</code>.</td><td><a href="#primeiro-script">Ciclo de vida</a></td></tr>
+                <tr><td><code>var</code>, <code>@export</code>, <code>@export_range</code></td><td>Campos da <code>struct Script</code>, <code>#[export]</code>, <code>#[export(range = "0,600,1")]</code> e <code>Default</code> para valores iniciais</td><td><a href="#jogador">Inspector</a></td></tr>
+                <tr><td><code>func</code>, argumentos padrão, <code>const</code></td><td><code>#[func]</code> expõe métodos ao Godot. Use <code>#[default(...)]</code> nos argumentos finais e <code>#[constant]</code> nas constantes expostas.</td><td><a href="#jogador">Moedas</a></td></tr>
+                <tr><td><code>@onready</code>, <code>$Player</code></td><td>Encontre o nó durante <code>ready</code> com <code>get_node_or_null</code> ou exporte uma referência com <code>Option&lt;Gd&lt;T&gt;&gt;</code>.</td><td><a href="#hud">HUD</a></td></tr>
+                <tr><td><code>signal</code>, <code>.emit()</code>, <code>.connect()</code></td><td><code>#[signal]</code>, <code>owner.emit_signal(...)</code> e <code>connect</code> com <code>Callable</code></td><td><a href="#hud">Conexões</a></td></tr>
+                <tr><td><code>Input.get_axis()</code>, <code>_input(event)</code></td><td><code>Input::singleton().get_axis(...)</code> e <code>#[callback] fn input(..., event: Gd&lt;InputEvent&gt;)</code></td><td><a href="#jogador">Controles</a></td></tr>
+                <tr><td><code>preload()</code>, <code>instantiate()</code>, <code>add_child()</code></td><td><code>load::&lt;PackedScene&gt;("res://...")</code> ou um <code>PackedScene</code> no Inspector, depois <code>instantiate()</code> e <code>add_child(&amp;node)</code></td><td><a href="#cenas">Cenas</a></td></tr>
+                <tr><td><code>await</code></td><td>Use um <code>Timer</code> com sinal ou execute uma future na thread principal com <code>AsyncScope</code>.</td><td><a href="#cenas">Temporizadores</a></td></tr>
+                <tr><td><code>class_name</code>, <code>_init()</code>, <code>@tool</code></td><td><code>// godot-rust-class: Nome</code>, <code>Default</code> ou <code>#[constructor]</code>, e <code>#[crate::rust_script(fields, tool)]</code></td><td><a href="#avancado">Integração</a></td></tr>
+                <tr><td><code>static func</code>, <code>@rpc</code></td><td>Estático com <code>#[func]</code> sem <code>self</code> e chamada via <code>invoke_static</code>. RPC usa o contrato <code>rpc_config()</code>.</td><td><a href="#avancado">Integração</a></td></tr>
+                <tr><td><code>FileAccess</code>, <code>ResourceSaver</code></td><td>As classes equivalentes de <code>godot::classes</code> acessam <code>user://</code> e serializam recursos.</td><td><a href="#recursos">Salvar dados</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <aside class="note"><strong>Tipos que você vai usar</strong><p><code>int → i64</code>, <code>float → f64</code>, <code>String → GString</code>, <code>Node → Gd&lt;Node&gt;</code> e <code>Array[T] → Array&lt;T&gt;</code>, usando o tipo Rust correspondente para <code>T</code>. Em um <code>Vector2</code> do perfil padrão, os componentes são <code>f32</code>.</p></aside>
+        </section>
+
+        <section id="jogador" class="chapter">
+          <h2>Jogador e física 2D</h2>
+          <p>Monte uma cena <code>Main</code> (<code>Node2D</code>) com <code>Player</code> (<code>CharacterBody2D</code>) e um chão (<code>StaticBody2D</code>). Dê um <code>CollisionShape2D</code> a cada corpo, coloque o jogador acima do chão e adicione um <code>Sprite2D</code> ao jogador para vê-lo. Confira <code>ui_left</code>, <code>ui_right</code> e <code>ui_accept</code> em <strong>Project Settings → Input Map</strong>.</p>
+          <p>Anexe <code>res://player.rs</code> ao jogador. Use as setas para mover e a ação <code>ui_accept</code> para pular. Ajuste <code>speed</code> no Inspector e execute novamente para perceber a diferença.</p>
+          <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>player.gd</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="player.gd · GDScript"><code><span class="k">class_name</span><span class="w"> </span><span class="n">Player</span>
+<span class="k">extends</span><span class="w"> </span><span class="n">CharacterBody2D</span>
+
+<span class="k">signal</span><span class="w"> </span><span class="n">coins_changed</span><span class="p">(</span><span class="n">total</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="p">)</span>
+<span class="k">const</span><span class="w"> </span><span class="n">MAX_COINS</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">999</span>
+
+<span class="err">@</span><span class="n">export_group</span><span class="p">(</span><span class="s2">&quot;Movimento&quot;</span><span class="p">)</span>
+<span class="err">@</span><span class="n">export_range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="n">speed</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">float</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">300.0</span>
+<span class="err">@</span><span class="n">export_range</span><span class="p">(</span><span class="o">-</span><span class="mi">2000</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="n">jump_velocity</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">float</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mf">400.0</span>
+<span class="err">@</span><span class="n">export_range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">4000</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="n">gravity</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">float</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">980.0</span>
+
+<span class="k">var</span><span class="w"> </span><span class="n">_coins</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">add_coins</span><span class="p">(</span><span class="n">amount</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="p">:</span>
+<span class="w">    </span><span class="n">_coins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">clampi</span><span class="p">(</span><span class="n">_coins</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">clampi</span><span class="p">(</span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">MAX_COINS</span><span class="p">,</span><span class="w"> </span><span class="n">MAX_COINS</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MAX_COINS</span><span class="p">)</span>
+<span class="w">    </span><span class="n">coins_changed</span><span class="o">.</span><span class="n">emit</span><span class="p">(</span><span class="n">_coins</span><span class="p">)</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">_coins</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">coins</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="p">:</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">_coins</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">_physics_process</span><span class="p">(</span><span class="n">delta</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">float</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="n">is_on_floor</span><span class="p">():</span>
+<span class="w">        </span><span class="n">velocity</span><span class="o">.</span><span class="n">y</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">gravity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">delta</span>
+<span class="w">    </span><span class="k">elif</span><span class="w"> </span><span class="n">Input</span><span class="o">.</span><span class="n">is_action_just_pressed</span><span class="p">(</span><span class="s2">&quot;ui_accept&quot;</span><span class="p">):</span>
+<span class="w">        </span><span class="n">velocity</span><span class="o">.</span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">jump_velocity</span>
+<span class="w">    </span><span class="n">velocity</span><span class="o">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Input</span><span class="o">.</span><span class="n">get_axis</span><span class="p">(</span><span class="s2">&quot;ui_left&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ui_right&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">speed</span>
+<span class="w">    </span><span class="n">move_and_slide</span><span class="p">()</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>player.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="player.rs · Rust"><code><span class="c1">// godot-rust-script</span>
+<span class="c1">// godot-rust-class: Player</span>
+<span class="c1">// godot-rust-base: CharacterBody2D</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">classes</span><span class="p">::{</span><span class="n">CharacterBody2D</span><span class="p">,</span><span class="w"> </span><span class="n">Input</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="k">use</span><span class="w"> </span><span class="k">crate</span><span class="p">::</span><span class="n">bridge</span><span class="p">::</span><span class="n">owner_as</span><span class="p">;</span>
+
+<span class="sd">/// Movimento 2D e contador de moedas.</span>
+<span class="cp">#[derive(crate::RustScriptProperties)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[export(range = </span><span class="s">&quot;0,1000,1&quot;</span><span class="cp">, group = </span><span class="s">&quot;Movimento&quot;</span><span class="cp">)]</span>
+<span class="w">    </span><span class="n">speed</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">,</span>
+<span class="w">    </span><span class="cp">#[export(range = </span><span class="s">&quot;-2000,0,1&quot;</span><span class="cp">, group = </span><span class="s">&quot;Movimento&quot;</span><span class="cp">)]</span>
+<span class="w">    </span><span class="n">jump_velocity</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">,</span>
+<span class="w">    </span><span class="cp">#[export(range = </span><span class="s">&quot;0,4000,1&quot;</span><span class="cp">, group = </span><span class="s">&quot;Movimento&quot;</span><span class="cp">)]</span>
+<span class="w">    </span><span class="n">gravity</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">,</span>
+<span class="w">    </span><span class="c1">// Estado próprio desta instância.</span>
+<span class="w">    </span><span class="n">coins</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="c1">// Inspector defaults and &quot;revert&quot; values come from Default.</span>
+<span class="k">impl</span><span class="w"> </span><span class="nb">Default</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">default</span><span class="p">()</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">Self</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="bp">Self</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">speed</span><span class="p">:</span><span class="w"> </span><span class="mf">300.0</span><span class="p">,</span><span class="w"> </span><span class="n">jump_velocity</span><span class="p">:</span><span class="w"> </span><span class="o">-</span><span class="mf">400.0</span><span class="p">,</span><span class="w"> </span><span class="n">gravity</span><span class="p">:</span><span class="w"> </span><span class="mf">980.0</span><span class="p">,</span><span class="w"> </span><span class="n">coins</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="cp">#[crate::rust_script(fields)]</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[signal]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">coins_changed</span><span class="p">(</span><span class="n">total</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">    </span><span class="cp">#[constant]</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">MAX_COINS</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">999</span><span class="p">;</span>
+
+<span class="w">    </span><span class="sd">/// Adiciona moedas e emite o novo total.</span>
+<span class="w">    </span><span class="cp">#[func]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">add_coins</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="cp">#[owner]</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="cp">#[default(1)]</span><span class="w"> </span><span class="n">amount</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">i64</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">coins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="n">coins</span><span class="p">.</span><span class="n">saturating_add</span><span class="p">(</span><span class="n">amount</span><span class="p">).</span><span class="n">clamp</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="bp">Self</span><span class="p">::</span><span class="n">MAX_COINS</span><span class="p">);</span>
+<span class="w">        </span><span class="n">owner</span><span class="p">.</span><span class="n">emit_signal</span><span class="p">(</span><span class="s">&quot;coins_changed&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="p">[</span><span class="bp">self</span><span class="p">.</span><span class="n">coins</span><span class="p">.</span><span class="n">to_variant</span><span class="p">()]);</span>
+<span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">coins</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cp">#[func]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">coins</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">i64</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">coins</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cp">#[callback]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">physics_process</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">delta</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="k">mut</span><span class="w"> </span><span class="n">body</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">owner_as</span><span class="p">::</span><span class="o">&lt;</span><span class="n">CharacterBody2D</span><span class="o">&gt;</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Input</span><span class="p">::</span><span class="n">singleton</span><span class="p">();</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">velocity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">body</span><span class="p">.</span><span class="n">get_velocity</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="n">body</span><span class="p">.</span><span class="n">is_on_floor</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">velocity</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">gravity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">delta</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f32</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">input</span><span class="p">.</span><span class="n">is_action_just_pressed</span><span class="p">(</span><span class="s">&quot;ui_accept&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">velocity</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="n">jump_velocity</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f32</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="n">velocity</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">input</span><span class="p">.</span><span class="n">get_axis</span><span class="p">(</span><span class="s">&quot;ui_left&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;ui_right&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="n">speed</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f32</span><span class="p">;</span>
+<span class="w">        </span><span class="n">body</span><span class="p">.</span><span class="n">set_velocity</span><span class="p">(</span><span class="n">velocity</span><span class="p">);</span>
+<span class="w">        </span><span class="n">body</span><span class="p">.</span><span class="n">move_and_slide</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+          <p>O método <code>add_coins()</code> é chamado pelo botão no próximo exemplo. O argumento <code>#[owner]</code> é injetado pelo plugin, então quem chama passa somente a quantidade ou usa o padrão de uma moeda.</p>
+          <details>
+            <summary>Onde entram outros callbacks do Godot?</summary>
+            <div class="details-body">
+              <ul>
+                <li><code>enter_tree</code> e <code>exit_tree</code> recebem <code>owner: &amp;mut Gd&lt;Object&gt;</code> após <code>&amp;mut self</code>.</li>
+                <li><code>input</code>, <code>unhandled_input</code> e <code>gui_input</code> recebem mais um parâmetro, <code>event: Gd&lt;InputEvent&gt;</code>. Use <code>gui_input</code> em um <code>Control</code>.</li>
+                <li><code>draw</code> corresponde a <code>_draw</code> em <code>CanvasItem</code>. Chame o desenho no <code>owner</code> tipado e solicite novos frames de desenho com <code>queue_redraw()</code>.</li>
+                <li>Para controlar áudio, animação e câmera, obtenha o nó correspondente e use a API da classe, como <code>animator.play("idle")</code> em um <code>AnimationPlayer</code> ou <code>camera.make_current()</code> em um <code>Camera2D</code>. Confira as assinaturas na <a href="https://docs.rs/godot/0.5.5/godot/">referência de godot-rust 0.5.5</a>.</li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <section id="hud" class="chapter">
+          <h2>Nós, sinais e HUD</h2>
+          <p>Adicione ao <code>Main</code> um <code>Label</code> chamado <code>HUD</code> e um <code>Button</code> chamado <code>AddCoin</code>, com o texto “+1 moeda”. Anexe <code>res://hud.rs</code> ao Label. No Inspector do HUD, selecione <code>Player</code> em <strong>Player Path</strong> (o caminho relativo será <code>../Player</code>).</p>
+          <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>hud.gd</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="hud.gd · GDScript"><code><span class="k">extends</span><span class="w"> </span><span class="n">Label</span>
+
+<span class="err">@</span><span class="k">export</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="n">player_path</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">NodePath</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">_ready</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="n">get_node_or_null</span><span class="p">(</span><span class="n">player_path</span><span class="p">)</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">player</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb nb-Type">null</span><span class="p">:</span>
+<span class="w">        </span><span class="n">push_warning</span><span class="p">(</span><span class="s2">&quot;HUD: configure player_path no Inspector&quot;</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span>
+<span class="w">    </span><span class="n">player</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&quot;coins_changed&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">on_coins_changed</span><span class="p">)</span>
+<span class="w">    </span><span class="n">on_coins_changed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">on_coins_changed</span><span class="p">(</span><span class="n">total</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="n">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;Moedas: </span><span class="si">%d</span><span class="s2">&quot;</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">total</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>hud.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="hud.rs · Rust"><code><span class="c1">// godot-rust-script</span>
+<span class="c1">// godot-rust-base: Label</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">classes</span><span class="p">::{</span><span class="n">Label</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="k">use</span><span class="w"> </span><span class="k">crate</span><span class="p">::</span><span class="n">bridge</span><span class="p">::</span><span class="n">owner_as</span><span class="p">;</span>
+
+<span class="cp">#[derive(Default, crate::RustScriptProperties)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[export]</span>
+<span class="w">    </span><span class="n">player_path</span><span class="p">:</span><span class="w"> </span><span class="nc">NodePath</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="cp">#[crate::rust_script(fields)]</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[callback]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">ready</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">label</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">owner_as</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="k">mut</span><span class="w"> </span><span class="n">player</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">label</span><span class="p">.</span><span class="n">get_node_or_null</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">.</span><span class="n">player_path</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">godot_warn</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;HUD: configure player_path no Inspector&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Callable</span><span class="p">::</span><span class="n">from_object_method</span><span class="p">(</span><span class="o">&amp;</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;on_coins_changed&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">player</span><span class="p">.</span><span class="n">connect</span><span class="p">(</span><span class="s">&quot;coins_changed&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">handler</span><span class="p">);</span>
+<span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">show</span><span class="p">(</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cp">#[func]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">on_coins_changed</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="cp">#[owner]</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">show</span><span class="p">(</span><span class="n">owner</span><span class="p">.</span><span class="n">clone</span><span class="p">(),</span><span class="w"> </span><span class="n">total</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">label</span><span class="p">:</span><span class="w"> </span><span class="nc">Gd</span><span class="o">&lt;</span><span class="n">Label</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">label</span><span class="p">.</span><span class="n">set_text</span><span class="p">(</span><span class="o">&amp;</span><span class="fm">format!</span><span class="p">(</span><span class="s">&quot;Moedas: {total}&quot;</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+          <p>Anexe <code>res://main.rs</code> ou <code>res://main.gd</code> à raiz para ligar o botão ao jogador. Cada versão funciona com o jogador em Rust ou em GDScript. Execute a cena e clique no botão. O HUD deve passar de <code>Moedas: 0</code> para <code>Moedas: 1</code>.</p>
+          <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>main.gd</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="main.gd · GDScript"><code><span class="k">extends</span><span class="w"> </span><span class="n">Node2D</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">_ready</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="o">$</span><span class="n">AddCoin</span><span class="o">.</span><span class="n">pressed</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">_on_add_coin_pressed</span><span class="p">)</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">_on_add_coin_pressed</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="o">$</span><span class="n">Player</span><span class="o">.</span><span class="n">call</span><span class="p">(</span><span class="s2">&quot;add_coins&quot;</span><span class="p">)</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>main.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="main.rs · Rust"><code><span class="c1">// godot-rust-script</span>
+<span class="c1">// godot-rust-base: Node2D</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">classes</span><span class="p">::{</span><span class="n">Button</span><span class="p">,</span><span class="w"> </span><span class="n">Node2D</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="cp">#[derive(Default, crate::RustScriptProperties)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Script</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="cp">#[crate::rust_script(fields)]</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[callback]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">ready</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">main</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">crate</span><span class="p">::</span><span class="n">bridge</span><span class="p">::</span><span class="n">owner_as</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Node2D</span><span class="o">&gt;</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="k">mut</span><span class="w"> </span><span class="n">button</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">main</span><span class="p">.</span><span class="n">get_node_or_null</span><span class="p">(</span><span class="s">&quot;AddCoin&quot;</span><span class="p">)</span>
+<span class="w">            </span><span class="p">.</span><span class="n">and_then</span><span class="p">(</span><span class="o">|</span><span class="n">node</span><span class="o">|</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="n">try_cast</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Button</span><span class="o">&gt;</span><span class="p">().</span><span class="n">ok</span><span class="p">())</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">godot_warn</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;Adicione um Button chamado AddCoin.&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Callable</span><span class="p">::</span><span class="n">from_object_method</span><span class="p">(</span><span class="o">&amp;</span><span class="n">main</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;on_add_coin_pressed&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">button</span><span class="p">.</span><span class="n">connect</span><span class="p">(</span><span class="s">&quot;pressed&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">handler</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cp">#[func]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">on_add_coin_pressed</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="cp">#[owner]</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Node2D</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="k">mut</span><span class="w"> </span><span class="n">player</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">owner</span><span class="p">.</span><span class="n">get_node_or_null</span><span class="p">(</span><span class="s">&quot;Player&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">player</span><span class="p">.</span><span class="n">call</span><span class="p">(</span><span class="s">&quot;add_coins&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="p">[]);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+          <aside class="note"><strong>Sinais Rust no GDScript</strong><p>Para ouvir um sinal declarado em Rust, use <code>player.connect("coins_changed", callback)</code>. Passe o novo valor no próprio sinal para que o receptor consiga atualizar a interface sem chamar de volta o método Rust que ainda está em execução.</p></aside>
+        </section>
+
+        <section id="cenas" class="chapter">
+          <h2>Cenas, timers e await</h2>
+          <p>Crie um nó <code>Spawner</code> (<code>Node2D</code>) com um filho do tipo <code>Timer</code> chamado <code>Timer</code> e com <strong>One Shot</strong> ligado. Anexe o script ao Spawner e atribua uma cena com raiz <code>Node2D</code> ao campo <strong>Spawn Scene</strong>. O Timer gera uma instância após o intervalo configurado.</p>
+          <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>spawner.gd</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="spawner.gd · GDScript"><code><span class="k">extends</span><span class="w"> </span><span class="n">Node2D</span>
+
+<span class="err">@</span><span class="k">export</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="n">spawn_scene</span><span class="p">:</span><span class="w"> </span><span class="n">PackedScene</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">_ready</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="o">$</span><span class="n">Timer</span><span class="o">.</span><span class="n">timeout</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">spawn</span><span class="p">)</span>
+<span class="w">    </span><span class="o">$</span><span class="n">Timer</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">spawn</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">spawn_scene</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb nb-Type">null</span><span class="p">:</span>
+<span class="w">        </span><span class="n">push_warning</span><span class="p">(</span><span class="s2">&quot;Selecione uma cena em Spawn Scene.&quot;</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span>
+<span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="n">child</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="n">spawn_scene</span><span class="o">.</span><span class="n">instantiate</span><span class="p">()</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">child</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb nb-Type">null</span><span class="p">:</span>
+<span class="w">        </span><span class="n">add_child</span><span class="p">(</span><span class="n">child</span><span class="p">)</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>spawner.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="spawner.rs · Rust"><code><span class="c1">// godot-rust-script</span>
+<span class="c1">// godot-rust-base: Node2D</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">classes</span><span class="p">::{</span><span class="n">Node2D</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="p">,</span><span class="w"> </span><span class="n">PackedScene</span><span class="p">,</span><span class="w"> </span><span class="n">Timer</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="cp">#[derive(Default, crate::RustScriptProperties)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[export]</span>
+<span class="w">    </span><span class="n">spawn_scene</span><span class="p">:</span><span class="w"> </span><span class="nb">Option</span><span class="o">&lt;</span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">PackedScene</span><span class="o">&gt;&gt;</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="cp">#[crate::rust_script(fields)]</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[callback]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">ready</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">crate</span><span class="p">::</span><span class="n">bridge</span><span class="p">::</span><span class="n">owner_as</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Node2D</span><span class="o">&gt;</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="k">mut</span><span class="w"> </span><span class="n">timer</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="n">get_node_or_null</span><span class="p">(</span><span class="s">&quot;Timer&quot;</span><span class="p">)</span>
+<span class="w">            </span><span class="p">.</span><span class="n">and_then</span><span class="p">(</span><span class="o">|</span><span class="n">child</span><span class="o">|</span><span class="w"> </span><span class="n">child</span><span class="p">.</span><span class="n">try_cast</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Timer</span><span class="o">&gt;</span><span class="p">().</span><span class="n">ok</span><span class="p">())</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">godot_warn</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;Adicione um filho Timer.&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">handler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Callable</span><span class="p">::</span><span class="n">from_object_method</span><span class="p">(</span><span class="o">&amp;</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;spawn&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">timer</span><span class="p">.</span><span class="n">connect</span><span class="p">(</span><span class="s">&quot;timeout&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">handler</span><span class="p">);</span>
+<span class="w">        </span><span class="n">timer</span><span class="p">.</span><span class="n">start</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cp">#[func]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">spawn</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="cp">#[owner]</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Node2D</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">scene</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="n">spawn_scene</span><span class="p">.</span><span class="n">as_ref</span><span class="p">()</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">godot_warn</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;Selecione uma cena em Spawn Scene.&quot;</span><span class="p">);</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">child</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scene</span><span class="p">.</span><span class="n">instantiate</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">owner</span><span class="p">.</span><span class="n">add_child</span><span class="p">(</span><span class="o">&amp;</span><span class="n">child</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+          <details>
+            <summary>Como escrever o equivalente a await</summary>
+            <div class="details-body">
+              <p>Se preferir aguardar um sinal diretamente, este adaptador usa um <code>SceneTreeTimer</code>. Anexe-o a um nó <code>Node</code> e aguarde um segundo para ver “Tempo esgotado” em <strong>Output</strong>. O escopo pertence ao script e pode cancelar a espera ao sair da árvore.</p>
+              <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>wait.gd</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="wait.gd · GDScript"><code><span class="k">extends</span><span class="w"> </span><span class="n">Node</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">_ready</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="n">await</span><span class="w"> </span><span class="n">get_tree</span><span class="p">()</span><span class="o">.</span><span class="n">create_timer</span><span class="p">(</span><span class="mf">1.0</span><span class="p">)</span><span class="o">.</span><span class="n">timeout</span>
+<span class="w">    </span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Tempo esgotado&quot;</span><span class="p">)</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>wait.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="wait.rs · Rust"><code><span class="c1">// godot-rust-script</span>
+<span class="c1">// godot-rust-base: Node</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">classes</span><span class="p">::{</span><span class="n">Node</span><span class="p">,</span><span class="w"> </span><span class="n">Object</span><span class="p">};</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="k">use</span><span class="w"> </span><span class="k">crate</span><span class="p">::</span><span class="n">async_scope</span><span class="p">::</span><span class="n">AsyncScope</span><span class="p">;</span>
+
+<span class="cp">#[derive(Default, crate::RustScriptProperties)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">scope</span><span class="p">:</span><span class="w"> </span><span class="nc">AsyncScope</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="cp">#[crate::rust_script(fields)]</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[callback]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">ready</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">crate</span><span class="p">::</span><span class="n">bridge</span><span class="p">::</span><span class="n">owner_as</span><span class="p">::</span><span class="o">&lt;</span><span class="n">Node</span><span class="o">&gt;</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="p">};</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">tree</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="n">get_tree</span><span class="p">();</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">timer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tree</span><span class="p">.</span><span class="n">create_timer</span><span class="p">(</span><span class="mf">1.0</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="n">scope</span><span class="p">.</span><span class="n">spawn</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="k">move</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">timer</span><span class="p">.</span><span class="n">signals</span><span class="p">().</span><span class="n">timeout</span><span class="p">().</span><span class="n">to_future</span><span class="p">().</span><span class="k">await</span><span class="p">;</span>
+<span class="w">            </span><span class="n">godot_print</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;Tempo esgotado&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">});</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">godot_error</span><span class="o">!</span><span class="p">(</span><span class="s">&quot;Falha no temporizador: {error:?}&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="cp">#[callback]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">exit_tree</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">_owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">scope</span><span class="p">.</span><span class="n">cancel_all</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+              <p>Em operações mais longas que voltam a acessar um nó depois do <code>await</code>, capture o <code>InstanceId</code> e recupere o nó com <code>Gd::try_from_instance_id</code>. Para destruir o dono a partir de um callback, agende com <code>queue_free()</code>.</p>
+            </div>
+          </details>
+        </section>
+
+        <section id="recursos" class="chapter">
+          <h2>Resources e salvamento</h2>
+          <p>Use o template <strong>Godot Resource Adapter</strong> do menu <strong>Rust → Tools</strong> para criar <code>res://weapon_data.rs</code>. Depois do build e do reinício do editor, crie um recurso <code>WeaponData</code> no FileSystem, ajuste os campos e salve como <code>sword.tres</code>. Em um nó do jogo, você pode exportar <code>Option&lt;Gd&lt;Resource&gt;&gt;</code> e atribuir esse arquivo no Inspector.</p>
+          <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>weapon_data.gd</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="weapon_data.gd · GDScript"><code><span class="k">class_name</span><span class="w"> </span><span class="n">WeaponData</span>
+<span class="k">extends</span><span class="w"> </span><span class="n">Resource</span>
+
+<span class="err">@</span><span class="k">export</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="n">display_name</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">String</span>
+<span class="err">@</span><span class="n">export_range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">var</span><span class="w"> </span><span class="n">damage</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">int</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">damage_with_bonus</span><span class="p">(</span><span class="n">bonus</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="p">:</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">damage</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bonus</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>weapon_data.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="weapon_data.rs · Rust"><code><span class="c1">// godot-rust-script</span>
+<span class="c1">// godot-rust-class: WeaponData</span>
+<span class="c1">// godot-rust-base: Resource</span>
+<span class="k">use</span><span class="w"> </span><span class="n">godot</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="cp">#[derive(Default, crate::RustScriptProperties)]</span>
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[export]</span>
+<span class="w">    </span><span class="n">display_name</span><span class="p">:</span><span class="w"> </span><span class="nc">GString</span><span class="p">,</span>
+<span class="w">    </span><span class="cp">#[export(range = </span><span class="s">&quot;0,500,1&quot;</span><span class="cp">)]</span>
+<span class="w">    </span><span class="n">damage</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">,</span>
+<span class="p">}</span>
+
+<span class="cp">#[crate::rust_script(fields)]</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Script</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[func]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">damage_with_bonus</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">bonus</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">i64</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="bp">self</span><span class="p">.</span><span class="n">damage</span><span class="p">.</span><span class="n">saturating_add</span><span class="p">(</span><span class="n">bonus</span><span class="p">)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+          <details>
+            <summary>Salvar e ler o total de moedas com FileAccess</summary>
+            <div class="details-body">
+              <p>Use estes métodos dentro do <code>impl Script</code> do jogador. Importe <code>godot::classes::{FileAccess, file_access::ModeFlags}</code> no arquivo Rust. Chame <code>save_coins()</code> para gravar e <code>load_coins()</code> para obter o valor. O retorno de leitura é zero quando o arquivo ainda não existe.</p>
+              <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>Trecho em GDScript</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="Trecho em GDScript · GDScript"><code><span class="k">func</span><span class="w"> </span><span class="n">save_coins</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="n">file</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="n">FileAccess</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;user://coins.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">FileAccess</span><span class="o">.</span><span class="n">WRITE</span><span class="p">)</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">file</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb nb-Type">null</span><span class="p">:</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="bp">false</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">file</span><span class="o">.</span><span class="n">store_string</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">_coins</span><span class="p">))</span>
+
+<span class="k">func</span><span class="w"> </span><span class="n">load_coins</span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">int</span><span class="p">:</span>
+<span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="n">file</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="n">FileAccess</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">&quot;user://coins.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">FileAccess</span><span class="o">.</span><span class="n">READ</span><span class="p">)</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="n">file</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb nb-Type">null</span><span class="p">:</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">clampi</span><span class="p">(</span><span class="n">file</span><span class="o">.</span><span class="n">get_as_text</span><span class="p">()</span><span class="o">.</span><span class="n">to_int</span><span class="p">(),</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MAX_COINS</span><span class="p">)</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>Trecho em Rust</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="Trecho em Rust · Rust"><code><span class="cp">#[func]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">save_coins</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="k">mut</span><span class="w"> </span><span class="n">file</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FileAccess</span><span class="p">::</span><span class="n">open</span><span class="p">(</span><span class="s">&quot;user://coins.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">ModeFlags</span><span class="p">::</span><span class="n">WRITE</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="n">file</span><span class="p">.</span><span class="n">store_string</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">.</span><span class="n">coins</span><span class="p">.</span><span class="n">to_string</span><span class="p">())</span>
+<span class="p">}</span>
+
+<span class="cp">#[func]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">load_coins</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">i64</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FileAccess</span><span class="p">::</span><span class="n">open</span><span class="p">(</span><span class="s">&quot;user://coins.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">ModeFlags</span><span class="p">::</span><span class="n">READ</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">file</span><span class="p">.</span><span class="n">get_as_text</span><span class="p">().</span><span class="n">to_string</span><span class="p">();</span>
+<span class="w">    </span><span class="n">text</span><span class="p">.</span><span class="n">trim</span><span class="p">().</span><span class="n">parse</span><span class="p">::</span><span class="o">&lt;</span><span class="kt">i64</span><span class="o">&gt;</span><span class="p">().</span><span class="n">unwrap_or</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="n">clamp</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="bp">Self</span><span class="p">::</span><span class="n">MAX_COINS</span><span class="p">)</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+              <p>Para persistir o próprio recurso, use <code>ResourceSaver</code> e carregue o <code>.tres</code> com <code>ResourceLoader</code>. Mantenha os arquivos <code>.rs.uid</code> junto dos scripts versionados para preservar as referências das cenas.</p>
+            </div>
+          </details>
+        </section>
+
+        <section id="avancado" class="chapter">
+          <h2>3D, herança e integração</h2>
+          <div class="topic-grid">
+            <article><h3>Movimento em 3D</h3><p>Use <code>CharacterBody3D</code> no cabeçalho e em <code>owner_as</code>. A velocidade é um <code>Vector3</code>. Com os mesmos controles do exemplo 2D, mova no plano X/Z e aplique gravidade em Y.</p><a href="#movimento-3d">Ver o callback</a></article>
+            <article><h3>Herança entre scripts</h3><p>Use <code>// godot-rust-extends: res://base_actor.rs</code> no filho. O ancestral define a classe nativa e cada arquivo tem sua <code>struct Script</code>. O pai recebe <code>ready</code> primeiro e o filho recebe <code>exit_tree</code> primeiro.</p><a href="../addons/rust_scripting/examples/guide/enemy.rs.example">Exemplo de script filho</a></article>
+            <article><h3>Autoload e ferramentas</h3><p>Para um singleton, crie uma cena com um nó que já tenha o adaptador e registre a cena em <strong>Project Settings → Globals → Autoload</strong>. Acesse-a por <code>/root/Nome</code>. Para código ativo no editor, acrescente <code>tool</code> em <code>#[crate::rust_script(fields, tool)]</code>.</p></article>
+            <article><h3>Construtores e estáticos</h3><p>Use <code>Default</code> para o estado inicial e <code>#[constructor]</code> para validar argumentos. No GDScript, use <code>load("res://enemy.rs").instantiate([5])</code> se o construtor recebe um nível, ou <code>invoke_static("nome", [arg])</code> no recurso do script para um método estático registrado.</p></article>
+            <article><h3>RPC e multiplayer</h3><p>O plugin expõe <code>rpc_config()</code> no contrato de script, junto à declaração dos métodos e tipos. O teste portátil cobre a troca entre dois processos locais.</p><a href="../addons/rust_scripting/docs/PORTABLE_PLUGIN.md">Contrato de multiplayer</a></article>
+            <article><h3>Propriedades e virtuals</h3><p>Use os hooks de propriedades dinâmicas para ajustar o Inspector em tempo de execução. Para uma virtual compatível, use <code>#[virtual_method]</code> e o nome da Godot, como <code>_get_tooltip</code> em <code>Control</code>.</p><a href="../addons/rust_scripting/docs/AUTHORING_API.md">Referência dos atributos do plugin</a></article>
+          </div>
+          <details>
+            <summary>Trecho de movimento 3D com CharacterBody3D</summary>
+            <div class="details-body" id="movimento-3d">
+              <p>No arquivo Rust do jogador, altere a classe base e o import para <code>CharacterBody3D</code> e substitua o callback de física. No GDScript, use <code>extends CharacterBody3D</code> e substitua <code>_physics_process</code>. Ambos reaproveitam os três campos do jogador 2D.</p>
+              <div class="code-pair">
+<figure class="codebox gdscript">
+  <figcaption><span>Trecho em GDScript</span><strong>GDScript</strong></figcaption>
+  <pre tabindex="0" aria-label="Trecho em GDScript · GDScript"><code><span class="k">func</span><span class="w"> </span><span class="n">_physics_process</span><span class="p">(</span><span class="n">delta</span><span class="p">:</span><span class="w"> </span><span class="nb nb-Type">float</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nb nb-Type">void</span><span class="p">:</span>
+<span class="w">    </span><span class="k">var</span><span class="w"> </span><span class="n">direction</span><span class="w"> </span><span class="p">:</span><span class="o">=</span><span class="w"> </span><span class="n">Input</span><span class="o">.</span><span class="n">get_vector</span><span class="p">(</span>
+<span class="w">        </span><span class="s2">&quot;ui_left&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ui_right&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ui_up&quot;</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;ui_down&quot;</span>
+<span class="w">    </span><span class="p">)</span>
+<span class="w">    </span><span class="n">velocity</span><span class="o">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">direction</span><span class="o">.</span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">speed</span>
+<span class="w">    </span><span class="n">velocity</span><span class="o">.</span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">direction</span><span class="o">.</span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">speed</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="ow">not</span><span class="w"> </span><span class="n">is_on_floor</span><span class="p">():</span>
+<span class="w">        </span><span class="n">velocity</span><span class="o">.</span><span class="n">y</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">gravity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">delta</span>
+<span class="w">    </span><span class="k">elif</span><span class="w"> </span><span class="n">Input</span><span class="o">.</span><span class="n">is_action_just_pressed</span><span class="p">(</span><span class="s2">&quot;ui_accept&quot;</span><span class="p">):</span>
+<span class="w">        </span><span class="n">velocity</span><span class="o">.</span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="n">jump_velocity</span>
+<span class="w">    </span><span class="n">move_and_slide</span><span class="p">()</span></code></pre>
+</figure>
+<figure class="codebox rust">
+  <figcaption><span>Trecho em Rust</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="Trecho em Rust · Rust"><code><span class="cp">#[callback]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">physics_process</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">owner</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="n">Gd</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="n">delta</span><span class="p">:</span><span class="w"> </span><span class="kt">f64</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nb">Some</span><span class="p">(</span><span class="k">mut</span><span class="w"> </span><span class="n">body</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">owner_as</span><span class="p">::</span><span class="o">&lt;</span><span class="n">CharacterBody3D</span><span class="o">&gt;</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Input</span><span class="p">::</span><span class="n">singleton</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">direction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">input</span><span class="p">.</span><span class="n">get_vector</span><span class="p">(</span><span class="s">&quot;ui_left&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;ui_right&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;ui_up&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;ui_down&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">velocity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">body</span><span class="p">.</span><span class="n">get_velocity</span><span class="p">();</span>
+<span class="w">    </span><span class="n">velocity</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">direction</span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="n">speed</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f32</span><span class="p">;</span>
+<span class="w">    </span><span class="n">velocity</span><span class="p">.</span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">direction</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="n">speed</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f32</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="o">!</span><span class="n">body</span><span class="p">.</span><span class="n">is_on_floor</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">velocity</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">gravity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">delta</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f32</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">input</span><span class="p">.</span><span class="n">is_action_just_pressed</span><span class="p">(</span><span class="s">&quot;ui_accept&quot;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">velocity</span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="bp">self</span><span class="p">.</span><span class="n">jump_velocity</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="kt">f32</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">body</span><span class="p">.</span><span class="n">set_velocity</span><span class="p">(</span><span class="n">velocity</span><span class="p">);</span>
+<span class="w">    </span><span class="n">body</span><span class="p">.</span><span class="n">move_and_slide</span><span class="p">();</span>
+<span class="p">}</span></code></pre>
+</figure>
+</div>
+            </div>
+          </details>
+        </section>
+
+        <section id="rust-puro" class="chapter">
+          <h2>Rust puro e Cargo</h2>
+          <p>O adaptador lê o estado da engine e aplica os resultados. Uma biblioteca Cargo guarda regras como dano, economia ou geração de mapas e permite testá-las sem abrir o Godot.</p>
+          <ol>
+            <li>Abra <strong>Rust → New Library</strong> e crie <code>game_core</code>. Para uma biblioteca já existente no projeto, use <strong>Sync Libraries</strong> para conectá-la.</li>
+            <li>Salve a função abaixo em <code>game_core/src/lib.rs</code>. O código é um módulo Cargo normal, então deixe o cabeçalho <code>// godot-rust-script</code> para os adaptadores.</li>
+            <li>Substitua a atribuição de <code>self.coins</code> no jogador pela chamada mostrada abaixo e faça <strong>Build Rust</strong>.</li>
+          </ol>
+          <figure class="codebox rust">
+  <figcaption><span>game_core/src/lib.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="game_core/src/lib.rs · Rust"><code><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">add_coins</span><span class="p">(</span><span class="n">total</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">,</span><span class="w"> </span><span class="n">max</span><span class="p">:</span><span class="w"> </span><span class="kt">i64</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">i64</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">total</span><span class="p">.</span><span class="n">saturating_add</span><span class="p">(</span><span class="n">amount</span><span class="p">).</span><span class="n">clamp</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">max</span><span class="p">)</span>
+<span class="p">}</span>
+
+<span class="cp">#[cfg(test)]</span>
+<span class="k">mod</span><span class="w"> </span><span class="nn">tests</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[test]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">total_respeita_o_limite</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="k">super</span><span class="p">::</span><span class="n">add_coins</span><span class="p">(</span><span class="mi">998</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">999</span><span class="p">),</span><span class="w"> </span><span class="mi">999</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre>
+</figure>
+          <figure class="codebox rust">
+  <figcaption><span>Dentro de add_coins, em player.rs</span><strong>Rust</strong></figcaption>
+  <pre tabindex="0" aria-label="Dentro de add_coins, em player.rs · Rust"><code><span class="bp">self</span><span class="p">.</span><span class="n">coins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">game_core</span><span class="p">::</span><span class="n">add_coins</span><span class="p">(</span><span class="bp">self</span><span class="p">.</span><span class="n">coins</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="bp">Self</span><span class="p">::</span><span class="n">MAX_COINS</span><span class="p">);</span></code></pre>
+</figure>
+          <figure class="codebox shell">
+  <figcaption><span>Teste a biblioteca a partir da raiz do jogo</span><strong>Terminal</strong></figcaption>
+  <pre tabindex="0" aria-label="Teste a biblioteca a partir da raiz do jogo · Terminal"><code>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--manifest-path<span class="w"> </span>game_core/Cargo.toml</code></pre>
+</figure>
+          <p>Para trabalho pesado em paralelo, <code>crate::tasks::spawn_for</code> executa a computação com dados próprios (<code>Send</code>), e <code>try_take()</code> recolhe o resultado na thread principal. Mantenha <code>Gd&lt;T&gt;</code> e operações de cena nessa thread. Veja o <a href="../addons/rust_scripting/examples/guide/pathfinder.rs.example">exemplo de busca de caminho do pacote</a>.</p>
+        </section>
+
+        <section id="depuracao" class="chapter">
+          <h2>Depuração e exportação</h2>
+          <dl class="checks">
+            <div><dt>Rust não aparece em Attach Script</dt><dd>Confirme a ativação em Plugins, abra o painel Rust e use <strong>Build Editor</strong>. Reinicie o editor quando solicitado.</dd></div>
+            <div><dt>Script antigo ou Inspector desatualizado</dt><dd>Salve e faça <strong>Build Rust</strong>, depois inicie um novo processo do jogo. Se o editor ainda usa a geração antiga após mudanças de campos, métodos ou sinais, use <strong>Build Editor</strong> e reinicie.</dd></div>
+            <div><dt>Erros de compilação ou execução</dt><dd>Leia a primeira mensagem do Cargo no painel Rust. Use <code>godot_print!</code>, <code>godot_warn!</code> e <code>godot_error!</code> para registrar o estado. Para pilhas nativas, configure GDB no Linux ou LLDB no Windows/macOS conforme o <a href="../addons/rust_scripting/docs/ITERATION_AND_DEBUGGING.md">guia de depuração</a>.</dd></div>
+            <div><dt>Distribuir o jogo</dt><dd>Crie o preset do sistema e arquitetura no Godot e instale os templates de exportação. Abra <strong>Rust → Tools → Export Rust bundle…</strong> para compilar a biblioteca do destino e reunir binário, PCK e dependências no ZIP. O pacote é publicado após as verificações do plugin.</dd></div>
+          </dl>
+          <details>
+            <summary>Exportar por terminal para Linux x86_64</summary>
+            <div class="details-body">
+              <p>Execute da raiz do jogo e troque <code>Linux</code> pelo nome do seu preset. O diretório de saída fica fora do projeto.</p>
+              <figure class="codebox shell">
+  <figcaption><span>Exportação com preset Linux</span><strong>Terminal</strong></figcaption>
+  <pre tabindex="0" aria-label="Exportação com preset Linux · Terminal"><code>python3<span class="w"> </span>addons/rust_scripting/tools/export_game.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--godot<span class="w"> </span>/caminho/do/godot<span class="w"> </span>--project<span class="w"> </span>.<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--os<span class="w"> </span>linux<span class="w"> </span>--arch<span class="w"> </span>x86_64<span class="w"> </span>--preset<span class="w"> </span>Linux<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--output<span class="w"> </span>/caminho/fora/do/projeto/jogo.zip<span class="w"> </span>--bundle</code></pre>
+</figure>
+              <p>Consulte os requisitos por plataforma no <a href="../addons/rust_scripting/docs/EXPORTING.md">guia de exportação</a>.</p>
+            </div>
+          </details>
+        </section>
+
+        <section id="limites" class="chapter">
+          <h2>Limites e referências</h2>
+          <p>O guia usa o candidato local <strong>0.1.12-dev.43</strong> e as bindings <strong>godot-rust 0.5.5</strong>. A qualificação desse candidato está pendente. Confira a situação por plataforma antes de empacotar para distribuição.</p>
+          <ul>
+            <li>A compilação gera código nativo. O jogo carrega a nova biblioteca ao abrir um novo processo e o editor a carrega ao reiniciar.</li>
+            <li>No Godot oficial, use <code>invoke_static()</code> para chamar estáticos via GDScript. Os parâmetros de <code>#[default]</code> são preenchidos pelo plugin durante a chamada, com limites nos metadados nativos.</li>
+            <li>Uma chamada síncrona de volta ao mesmo script durante um método Rust ativo pode ser recusada. Use os dados do sinal ou adie a chamada com <code>call_deferred</code>.</li>
+            <li>O perfil documentado usa bibliotecas nativas. Web está fora da configuração do plugin. A cobertura de callbacks, plataformas e recursos depende da versão e do perfil.</li>
+          </ul>
+          <ul class="references">
+            <li><a href="../addons/rust_scripting/docs/GAME_DEVELOPMENT_GUIDE.md">Guia completo do plugin e exemplos do pacote</a></li>
+            <li><a href="../addons/rust_scripting/docs/SCRIPT_CONTRACT_MATRIX.md">Matriz de funcionalidades e suporte</a></li>
+            <li><a href="../releases/0.1.12-dev.43.json">Versão e verificações do candidato local</a></li>
+            <li><a href="https://docs.rs/godot/0.5.5/godot/">referência de godot-rust 0.5.5</a></li>
+            <li><a href="https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html">Referência de GDScript do Godot</a></li>
+          </ul>
+        </section>
+
+        <footer class="footer"><span>Godot Rust Scripting · Guia de uso</span><a href="#topo">Voltar ao topo ↑</a></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

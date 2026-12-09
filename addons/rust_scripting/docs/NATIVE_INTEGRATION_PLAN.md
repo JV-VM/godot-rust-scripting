@@ -221,7 +221,7 @@ O gate de release exige evidências próprias do novo ZIP localmente e no CI. A 
 2. Repetir instalação, editor renderizado, build/upgrade/rollback, debugger e jogo exportado debug/release em máquinas sem o ambiente de desenvolvimento do projeto original.
 
 **F09.T02 — Mobile.**
-1. Validar Android ARM64 em aparelho real, além de emulator companion; qualificar iOS com ambiente Apple e execução no aparelho quando houver suporte anunciado.
+1. Validar Android ARM64 em aparelho real, com emulator companion como teste adicional. iOS está fora do escopo por decisão do usuário; não é tarefa pendente nem requisito de conclusão.
 2. Cobrir ABI/SDK, empacotamento/assinatura, carregamento, pause/resume, tarefas, persistência e execução sem ferramentas desktop. Registrar explicitamente aparelhos/OS testados.
 
 **F09.T03 — Exportação que não oculta falhas.**
@@ -301,4 +301,14 @@ Isso autoriza a declaração de **integração nativa estável e completa para a
 
 Implementação e procedimentos F06–F08: [Cargo, debugger e métricas](ITERATION_AND_DEBUGGING.md). Batching continua experimental; ASan/TSan/Miri e backends fora de Linux não são declarados como qualificados.
 
-Execução F09–F10: [qualificação por plataforma, exportação protegida e aceitação de release](RELEASE_ACCEPTANCE.md). Implementar o gate não aprova uma release estável; relatórios parciais, instalação Android recusada, ausência de iOS e lacunas obrigatórias continuam bloqueadores explícitos.
+Execução F09–F10: [qualificação por plataforma, exportação protegida e aceitação de release](RELEASE_ACCEPTANCE.md). Implementar o gate não aprova uma release estável; relatórios parciais de alvos anunciados, instalação Android recusada e lacunas obrigatórias continuam bloqueadores explícitos. iOS foi retirado do escopo e não bloqueia esta entrega.
+
+## Continuação de contratos — desenvolvimento 0.1.12
+
+O bloco descrito em [CONTRACT_COMPLETION.md](CONTRACT_COMPLETION.md) implementa serviços de linguagem, fontes embutidas em containers texto, operações LSP transacionais para módulos puros e a plataforma pública Rust (transactional) no diálogo de exportação. Acrescenta provas individuais verificáveis por contrato. Ainda há limites obrigatórios de ABI, concorrência, reentrância, ciclos, fontes somente binárias e movimentação de adapters via LSP. Implementação parcial e campanhas aprovadas não equivalem à conclusão de F09/F10. A fonte nova precisa de nova qualificação em cada alvo; o único telefone disponível é um Poco C65 e não há ambiente Apple local.
+
+## Escopo ativo após a qualificação Linux/Android
+
+Decisão do usuário: iOS fora do plano. Na sequência recente de quatro etapas, **3 — exportação protegida** e **4 — Android físico** estão concluídas na baseline `9cb3ebbad32fd7065260e43e13ddfa6ab4b8d08b`. O trabalho ativo passa a ser **1 — completar contratos** e **2 — produzir provas individuais**. Consulte [o backlog focado](CONTRACT_FOCUS.md).
+
+A baseline passou na campanha Linux completa e no Poco C65/Android 15, em debug e release. Os artefatos e relatórios dessa revisão permanecem imutáveis. Esta atualização é de planejamento/política e não transfere automaticamente a qualificação para novos commits. Exportação/Android continuam como regressões das próximas releases, sem reabrir a implementação dessas etapas. Novas declarações de suporte a Windows/macOS exigem evidência própria; sua ampliação não é o foco deste bloco.

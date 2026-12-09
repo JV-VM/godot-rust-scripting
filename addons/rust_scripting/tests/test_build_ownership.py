@@ -51,28 +51,28 @@ class BuildOwnership(unittest.TestCase):
     def test_network_policy_retries_only_cache_misses(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);script=root/'cargo.py';log=root/'calls'
-            script.write_text('import os,sys\nfrom pathlib import Path\np=Path(os.environ["CALLS"])\nwith p.open("a") as f:f.write(" ".join(sys.argv)+"\\n")\nif "--offline" in sys.argv:\n print(os.environ.get("FAILURE","no matching package named cache_missing"));sys.exit(101)\n')
+            script.write_text('import os,sys\nfrom pathlib import Path\np=Path(os.environ["CALLS"])\nwith p.open("a") as f:f.write(" ".join(sys.argv)+"\\n")\nif "--offline" in sys.argv:\n print(os.environ.get("FAILURE","no matching package named cache_missing"));sys.exit(101)\n', encoding='utf-8')
             for policy,expected,count in [('offline',101,1),('auto',0,2),('online',0,1)]:
                 log.unlink(missing_ok=True)
                 env={**os.environ,'RUST_SCRIPTING_NETWORK':policy,'CALLS':str(log)}
                 self.assertEqual(cargo_with_network([sys.executable,str(script)],env),expected)
-                self.assertEqual(len(log.read_text().splitlines()),count)
+                self.assertEqual(len(log.read_text(encoding='utf-8').splitlines()),count)
             log.unlink()
             self.assertEqual(cargo_with_network([sys.executable,str(script)],{**env,'RUST_SCRIPTING_NETWORK':'auto','FAILURE':'linker cc not found'}),101)
-            self.assertEqual(len(log.read_text().splitlines()),1)
+            self.assertEqual(len(log.read_text(encoding='utf-8').splitlines()),1)
 
     def test_rejected_candidates_do_not_accumulate_or_replace_rollback_metadata(self):
         with tempfile.TemporaryDirectory() as temp:
             root,dest,candidate=self.fixture(temp)
             versions=dest.parent/'.versions';old=tx.digest(dest)
-            (versions/(old+'.json')).write_text('{"plugin_version":"old-version"}')
+            (versions/(old+'.json')).write_text('{"plugin_version":"old-version"}', encoding='utf-8')
             for iteration in range(12):
                 candidate.write_bytes(f'rejected-{iteration}'.encode())
                 with patch.object(tx,'probe',side_effect=RuntimeError('rejected candidate')):
                     with self.assertRaisesRegex(RuntimeError,'rejected'):tx.promote(root,candidate,dest,godot='probe',version='new-version')
                 self.check_old(root,dest)
                 self.assertEqual(len(list(versions.glob('*.so'))),1)
-                self.assertEqual((versions/(old+'.json')).read_text(),'{"plugin_version":"old-version"}')
+                self.assertEqual((versions/(old+'.json')).read_text(encoding='utf-8'),'{"plugin_version":"old-version"}')
             # A killed probe can leave an orphan; the next promotion removes it.
             orphan=versions/('f'*64+'.so');orphan.write_bytes(b'orphan after killed validation')
             tx.promote(root,candidate,dest,version='new-version')
@@ -82,23 +82,23 @@ class BuildOwnership(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root,dest,_=self.fixture(temp);versions=dest.parent/'.versions';key=tx.digest(dest)
             metadata=versions/(key+'.json');original='{"plugin_version":"old-version"}'
-            metadata.write_text(original);atomic=tx.atomic_bytes;fired=False
+            metadata.write_text(original, encoding='utf-8');atomic=tx.atomic_bytes;fired=False
             def fail_once(path,data):
                 nonlocal fired
                 if path.name=='.plugin-version' and not fired:fired=True;raise OSError(28,'ENOSPC during version stamp')
                 return atomic(path,data)
             with patch.object(tx,'atomic_bytes',side_effect=fail_once):
                 with self.assertRaises(OSError):tx.promote(root,dest,dest,version='new-version')
-            self.assertEqual(metadata.read_text(),original);self.check_old(root,dest)
+            self.assertEqual(metadata.read_text(encoding='utf-8'),original);self.check_old(root,dest)
 
     def test_promotion_without_override_keeps_stamp_and_archive_versions_consistent(self):
         import json
         with tempfile.TemporaryDirectory() as temp:
             root,dest,candidate=self.fixture(temp)
             tx.promote(root,candidate,dest)
-            self.assertEqual((dest.parent/'.plugin-version').read_text(),'old-version\n')
+            self.assertEqual((dest.parent/'.plugin-version').read_text(encoding='utf-8'),'old-version\n')
             info=dest.parent/'.versions'/(tx.digest(dest)+'.json')
-            self.assertEqual(json.loads(info.read_text())['plugin_version'],'old-version')
+            self.assertEqual(json.loads(info.read_text(encoding='utf-8'))['plugin_version'],'old-version')
 
     def test_retention_protects_current_and_rollback(self):
         with tempfile.TemporaryDirectory() as temp,patch.dict(os.environ,{'RUST_SCRIPTING_RETAIN_BUILDS':'2'}):
@@ -107,7 +107,7 @@ class BuildOwnership(unittest.TestCase):
                 candidate.write_bytes(f'candidate-{version}'.encode());tx.promote(root,candidate,dest,version='same')
             versions=dest.parent/'.versions'
             import json
-            history=json.loads((versions/'history.json').read_text())
+            history=json.loads((versions/'history.json').read_text(encoding='utf-8'))
             self.assertEqual(len(history),2);self.assertEqual(len(list(versions.glob('*.so'))),2)
             self.assertTrue(all((versions/(key+'.so')).is_file() for key in history))
             self.assertEqual(tx.digest(dest),history[-1])

@@ -49,9 +49,34 @@ tx.os.replace=killed;tx.publish(payload,stage,output)
             self.assertEqual(result.returncode,77);tx.recover(output)
             for name in ['game','game.pck','addons/native.so']:self.assertEqual((root/name).read_bytes(),b'previous-'+name.encode())
     @unittest.skipIf(os.name=='nt','symlinks require Windows privileges')
+    def test_publication_resolves_an_alias_for_the_output_root(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            actual=root/'actual';actual.mkdir()
+            alias=root/'alias';alias.symlink_to(actual,target_is_directory=True)
+            _,output,stage,payload=self.fixture(alias)
+            replace=os.replace
+            def fail(source,target):
+                if Path(source).is_relative_to(payload) and Path(target).name=='game.pck':
+                    raise OSError(28,'ENOSPC')
+                return replace(source,target)
+            with patch.object(tx.os,'replace',side_effect=fail):
+                with self.assertRaises(OSError):
+                    tx.publish(payload,stage,output)
+            self.assertEqual((actual/'addons/native.so').read_bytes(),b'previous-addons/native.so')
+            self.assertEqual((actual/'game.pck').read_bytes(),b'previous-game.pck')
+            self.assertFalse((stage/'publication.json').exists())
+            outside=root/'outside';outside.mkdir()
+            (actual/'addons').rename(actual/'original-addons')
+            (actual/'addons').symlink_to(outside,target_is_directory=True)
+            (payload/'addons/native.so').write_bytes(b'new-native.so')
+            with self.assertRaisesRegex(ValueError,'symlink escapes publication root'):
+                tx.publish(payload,stage,output)
+            self.assertFalse((outside/'native.so').exists())
+    @unittest.skipIf(os.name=='nt','symlinks require Windows privileges')
     def test_bundle_rejects_external_links(self):
         with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp);payload=root/'payload';payload.mkdir();(root/'private').write_text('not an artifact')
+            root=Path(temp);payload=root/'payload';payload.mkdir();(root/'private').write_text('not an artifact', encoding='utf-8')
             (payload/'escape').symlink_to(root/'private')
             with self.assertRaises(ValueError):bundle_tree(payload,root/'bundle.zip')
 if __name__=='__main__':unittest.main()

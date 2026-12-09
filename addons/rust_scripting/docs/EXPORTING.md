@@ -10,11 +10,17 @@ The export helper builds an explicit Rust target and stages its library under `r
 | Windows arm64 | MSVC target | Unvalidated |
 | macOS arm64 | Apple target | Native VM lifecycle/debugger/guarded-export campaign; exact candidate report required |
 | macOS x86_64 | Apple target | Unvalidated |
-| Android arm64/x86_64 | NDK linker and target-specific `.so` | 0.1.10-rc.2 debug/release ran on physical Poco C65 (ARM64/Android 15); older x86_64 companion ran on API 26 emulator. New source requires its own report |
-| iOS arm64 | Apple target and generated `.framework` | Requires macOS, Xcode, signing and device validation |
+| Android arm64/x86_64 | NDK linker and target-specific `.so` | Baseline 9cb3ebb debug/release passed on physical Poco C65 (ARM64/Android 15); older x86_64 companion ran on API 26 emulator. New source requires its own report |
+| iOS arm64 | Existing helper code retained | Outside the delivery scope; no qualification planned |
 | Web | Not configured | Upstream Wasm support remains experimental |
 
 Use Godot's matching export templates. A successful Cargo build proves compilation; a PCK test proves resource loading with a native library present. Neither proves that a standalone binary, APK or signed iOS app works on its target device.
+
+## Project → Export
+
+The plugin registers **Rust (transactional)** as a public export platform. First configure an ordinary platform preset (for example `Desktop`, Linux x86_64, with the matching export template). Add a **Rust (transactional)** preset, set **Rust → Native Preset** to `Desktop`, then use **Export Project** and select a ZIP outside the project. Save Rust buffers and finish active builds first. The wrapper delegates the configured native target, validates its Rust build/export acknowledgement and atomically publishes a complete ZIP. A failed build preserves the previous ZIP.
+
+This is a new platform inside the native export dialog. Ordinary unwrapped presets keep Godot's stock export-hook cancellation limitation. Export PCK alone, Run/deploy flags and macOS universal binaries are not supported by this wrapper; select an explicit architecture. CLI automation may use the existing `export_game.py --bundle` command below. A project export is synchronous; this does not promise a responsive native export dialog during compilation. Native-dialog success, failed-build preservation and executing the exported game are required in both headless and rendered X11 qualification.
 
 ## Prepare a target
 

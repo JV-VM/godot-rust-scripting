@@ -1,0 +1,4 @@
+//! Engine-independent game rules. No `godot` dependency: test with `cargo test`.
+pub mod combat;
+pub mod economy;
+pub mod grid;

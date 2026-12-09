@@ -76,6 +76,7 @@ struct Published {
     items: Vec<Diagnostic>,
 }
 
+#[derive(Default)]
 struct Shared {
     status: String,
     versions: HashMap<String, i64>,
@@ -156,22 +157,7 @@ fn sender(root: &str) -> Option<(mpsc::SyncSender<Request>, Arc<Mutex<Shared>>)>
         }
         let shared = Arc::new(Mutex::new(Shared {
             status: "Starting rust-analyzer…".into(),
-            versions: HashMap::new(),
-            sources: HashMap::new(),
-            diagnostics: HashMap::new(),
-            last_pull: HashMap::new(),
-            semantic: HashMap::new(),
-            last_semantic_pull: HashMap::new(),
-            semantic_legend: Vec::new(),
-            completions: Completions::default(),
-            last_error: None,
-            workspace_ready: false,
-            pid: 0,
-            actions: actions::Actions::default(),
-            pinned_documents: Default::default(),
-            compat_actions: Default::default(),
-            retry_actions: Default::default(),
-            pending_buffers: None,
+            ..Shared::default()
         }));
         let (tx, rx) = mpsc::sync_channel(128);
         let root_owned = root.to_owned();
@@ -290,11 +276,44 @@ fn uri(root: &str, path: &str) -> Option<String> {
                 .is_some_and(|relative| Path::new(root).join(relative).is_file())
         })
         .unwrap_or(path);
+    if embedded_path(path) && mapped == path {
+        return None;
+    }
     let relative = mapped.strip_prefix("res://")?;
     let absolute = Path::new(root).join(relative);
     Some(file_uri(&absolute))
 }
 
+// Original Rust text, separate from debug-instrumented Cargo mirrors and binary
+// scene bytes. Produced only by the build's non-executing source readers.
+fn embedded_sources(root: &str) -> HashMap<String, String> {
+    let path = Path::new(root).join(".godot/rust_scripting/embedded_sources.json");
+    if fs::metadata(&path).is_ok_and(|m| m.len() <= 32 * 1024 * 1024) {
+        fs::read_to_string(path)
+            .ok()
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default()
+    } else {
+        HashMap::new()
+    }
+}
+fn embedded_path(path: &str) -> bool {
+    let (container, id) = path
+        .split_once("::")
+        .map_or((path, None), |(file, id)| (file, Some(id)));
+    path.starts_with("res://")
+        && !path.contains('\\')
+        && !container.starts_with("res://addons/rust_scripting/")
+        && container.strip_prefix("res://").is_some_and(|rel| {
+            Path::new(rel)
+                .components()
+                .all(|p| matches!(p, std::path::Component::Normal(_)))
+        })
+        && [".tscn", ".tres", ".scn", ".res"]
+            .iter()
+            .any(|ext| container.ends_with(ext))
+        && id.is_none_or(|id| !id.is_empty() && !id.contains(['/', '\\', ':']))
+}
 fn script_mapping(root: &str) -> HashMap<String, String> {
     fs::read_to_string(Path::new(root).join("addons/rust_scripting/rust/script_map.json"))
         .ok()
@@ -454,10 +473,22 @@ pub fn open_buffers(root: &str, buffers: &str) {
     if buffers.len() > 8 * 1024 * 1024 {
         return;
     }
-    if let (Some((_, shared)), Ok(values)) = (
-        sender(root),
-        serde_json::from_str::<HashMap<String, String>>(buffers),
-    ) {
+    let Ok(values) = serde_json::from_str::<HashMap<String, String>>(buffers) else {
+        return;
+    };
+    // An empty snapshot can close documents on an existing client. During
+    // startup or command-line export it has no documents to send at all.
+    let shared = if values.is_empty() {
+        slot()
+            .lock()
+            .unwrap()
+            .as_ref()
+            .filter(|client| client.root == root)
+            .map(|client| client.shared.clone())
+    } else {
+        sender(root).map(|(_, shared)| shared)
+    };
+    if let Some(shared) = shared {
         shared.lock().unwrap().pending_buffers = Some(values);
     }
 }
@@ -954,7 +985,7 @@ fn run(
         "params": {
             "processId": std::process::id(), "rootUri": root_uri,
             "workspaceFolders": [{"uri": root_uri, "name": "Rust scripts"}],
-            "capabilities": {"workspace":{"workspaceEdit":{"documentChanges":true}},"experimental": {"serverStatusNotification": true}, "textDocument": {
+            "capabilities": {"workspace":{"workspaceEdit":{"documentChanges":true,"resourceOperations":["create","rename","delete"],"failureHandling":"transactional"}},"experimental": {"serverStatusNotification": true}, "textDocument": {
                 "completion": {"completionItem": {"snippetSupport": false}},
                 "hover": {}, "references": {}, "rename": {}, "signatureHelp": {}, "codeAction": {"codeActionLiteralSupport": {"codeActionKind": {"valueSet": ["quickfix", "refactor"]}}},
                 "semanticTokens": {"requests": {"full": true}, "tokenTypes": ["namespace", "type", "class", "enum", "interface", "struct", "typeParameter", "parameter", "variable", "property", "enumMember", "event", "function", "method", "macro", "keyword", "modifier", "comment", "string", "number", "regexp", "operator"], "tokenModifiers": [], "formats": ["relative"]}
@@ -1387,7 +1418,9 @@ fn read_loop(
                     continue;
                 };
                 let result = requests::response(&message);
-                if let Err(error) = &result {
+                if let Err(error) = &result
+                    && !error.is_retryable()
+                {
                     shared.lock().unwrap().last_error = Some(error.clone());
                 }
                 match request.purpose {
@@ -1400,7 +1433,7 @@ fn read_loop(
                         let settled = state.workspace_ready;
                         drop(state);
                         let retryable = match &result {
-                            Err(error) => matches!(error.code, -32800 | -32801),
+                            Err(error) => error.is_retryable(),
                             Ok(value) => {
                                 !settled
                                     && (value.is_null()
@@ -1677,7 +1710,93 @@ fn completion_kind(kind: i64) -> i32 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn embedded_identities_reject_paths_and_do_not_analyze_container_bytes() {
+        for path in [
+            "res://a.tscn::RustScript_id",
+            "res://scene.scn::id",
+            "res://source.res",
+            "res://source.tres",
+        ] {
+            assert!(super::embedded_path(path));
+            assert!(super::uri("/unused-test-root", path).is_none());
+        }
+        for path in [
+            "res://../outside.scn::id",
+            "res://scene.scn::../id",
+            "res://scene.scn::",
+            "file:///scene.scn::id",
+            "res://addons/rust_scripting/internal.res",
+        ] {
+            assert!(!super::embedded_path(path));
+        }
+    }
+    #[test]
+    fn embedded_mirror_navigation_preserves_logical_source_identity() {
+        let root = std::env::temp_dir().join(format!("rust-inline-map-{}", std::process::id()));
+        let relative = "addons/rust_scripting/rust/src/bridge/scripts/test_inline.rs";
+        let mirror = root.join(relative);
+        std::fs::create_dir_all(mirror.parent().unwrap()).unwrap();
+        std::fs::write(&mirror, "// analysis mirror\n").unwrap();
+        let source = "res://scene.scn::RustScript_inline";
+        std::fs::write(
+            root.join("addons/rust_scripting/rust/script_map.json"),
+            serde_json::json!({source:format!("res://{relative}")}).to_string(),
+        )
+        .unwrap();
+        let root_text = root.to_string_lossy();
+        let uri = super::uri(&root_text, source).unwrap();
+        assert_eq!(
+            super::uri_to_project_path(&root_text, &uri).as_deref(),
+            Some(source)
+        );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     use super::*;
+
+    #[test]
+    fn cancelled_diagnostics_do_not_set_or_overwrite_last_error() {
+        let shared = Arc::new(Mutex::new(Shared::default()));
+        let pending = Arc::new(Mutex::new(Requests::default()));
+        let input: Input = Arc::new(Mutex::new(Box::new(std::io::sink())));
+        for (code, expected_error) in [
+            (-32802, None),
+            (-32603, Some(-32603)),
+            (-32802, Some(-32603)),
+        ] {
+            assert!(
+                pending
+                    .lock()
+                    .unwrap()
+                    .insert(
+                        1,
+                        Purpose::Diagnostics {
+                            uri: "file:///test.rs".into(),
+                            version: 1,
+                        }
+                    )
+                    .is_ok()
+            );
+            let reply = json!({"jsonrpc": "2.0", "id": 1, "error": {"code": code, "message": "test response"}}).to_string();
+            let frame = format!("Content-Length: {}\r\n\r\n{reply}", reply.len());
+            read_loop(
+                frame.as_bytes(),
+                input.clone(),
+                pending.clone(),
+                shared.clone(),
+            );
+            assert_eq!(
+                shared
+                    .lock()
+                    .unwrap()
+                    .last_error
+                    .as_ref()
+                    .map(|error| error.code),
+                expected_error
+            );
+        }
+    }
 
     #[test]
     #[cfg(unix)]

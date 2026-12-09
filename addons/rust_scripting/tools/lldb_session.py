@@ -15,6 +15,13 @@ import threading
 import time
 
 MAX_MESSAGE=1024*1024
+
+
+def local_scope(scope):
+    if scope.get('expensive'):return False
+    hint=scope.get('presentationHint')
+    if hint:return hint in ('locals','arguments')
+    return str(scope.get('name','')).strip().lower() in ('local','locals','arguments')
 WATCH=re.compile(r'[A-Za-z_]\w*(?:::\w+)*(?:(?:\.\w+)|(?:\[\d+\]))*\Z')
 
 
@@ -67,7 +74,7 @@ def symbol_search_paths(project):
     with library.open('rb') as file:key=hashlib.file_digest(file,'sha256').hexdigest()
     folder=library.parent/'.versions/symbols'/key;receipt=folder/'symbols.json'
     if not receipt.is_file():return []
-    value=json.loads(receipt.read_text());name=value.get('pdb','')
+    value=json.loads(receipt.read_text(encoding='utf-8'));name=value.get('pdb','')
     if value.get('schema')!=1 or value.get('library_sha256')!=key or Path(name).name!=name or not name.endswith('.pdb'):raise ValueError('Invalid native debug-symbol receipt')
     pdb=folder/name
     with pdb.open('rb') as file:actual=hashlib.file_digest(file,'sha256').hexdigest()
@@ -107,15 +114,15 @@ class LldbSession:
         self.process=None;self.job=None;self.epoch=0;self.stopped=False;self.launched=False
         self.sequence=0;self.events=queue.Queue(maxsize=1024);self.responses={};self.breakpoints={};self.panic=False
         self.initialized=False;self.thread=1;self.frame_ids={};self.variables={};self.backend_version='not started'
-        path=self.project/'addons/rust_scripting/rust/script_map.json';self.mapping=json.loads(path.read_text()) if path.is_file() else {};self.reverse={v:k for k,v in self.mapping.items()}
+        path=self.project/'addons/rust_scripting/rust/script_map.json';self.mapping=json.loads(path.read_text(encoding='utf-8')) if path.is_file() else {};self.reverse={v:k for k,v in self.mapping.items()}
         self.inferior=None;self.tcp=None;self.read_stream=None;self.write_stream=None
     def start(self):
         if self.process:raise RuntimeError('Session already started')
-        if not re.search(r'(?m)^run/main_scene\s*=\s*"[^"]+"',(self.project/'project.godot').read_text()):raise ValueError('Configure a main scene before native debugging')
+        if not re.search(r'(?m)^run/main_scene\s*=\s*"[^"]+"',(self.project/'project.godot').read_text(encoding='utf-8')):raise ValueError('Configure a main scene before native debugging')
         self.is_codelldb=Path(self.adapter).stem=='codelldb'
         if self.is_codelldb:
             package=Path(self.adapter).resolve().parents[1]/'package.json'
-            self.backend_version='CodeLLDB '+json.loads(package.read_text())['version']
+            self.backend_version='CodeLLDB '+json.loads(package.read_text(encoding='utf-8'))['version']
         else:self.backend_version=subprocess.check_output([self.adapter,'--version'],text=True,stderr=subprocess.STDOUT,timeout=15).strip()
         listener=None;arguments=[self.adapter]
         if self.is_codelldb:
@@ -292,8 +299,11 @@ class LldbSession:
             if op=='watch' and (len(expression)>512 or not WATCH.fullmatch(expression)):raise ValueError('Read-only watch accepts names, fields and constant indices')
             scopes=self.command('scopes',{'frameId':self.frame(request)}).get('scopes',[])
             rows=[]
+            # Only frame-local scopes: CodeLLDB also offers module-wide Static/Global
+            # scopes whose listing grows with the whole library and can exceed
+            # the DAP message bound; they are not locals.
             for scope in scopes[:8]:
-                if not scope.get('expensive'):rows.extend(self.child_rows(scope.get('variablesReference',0)))
+                if local_scope(scope):rows.extend(self.child_rows(scope.get('variablesReference',0)))
             if op=='locals':return {'variables':[{'name':row['name'],'value':row.get('value',''),'type':row.get('type','')} for row in rows[:256]]}
             tokens=re.findall(r'^[A-Za-z_]\w*(?:::\w+)*|\.\w+|\[\d+\]',expression)
             current=None

@@ -71,15 +71,15 @@ def main():
             archive=next((fixture.root/'dist').glob('*-'+kind+'.zip'))
             for repeat in range(args.repetitions):
                 project=fixture.root/f'{kind}-{repeat}';project.mkdir()
-                (project/'project.godot').write_text(fixture.config)
+                (project/'project.godot').write_text(fixture.config, encoding='utf-8')
                 with ZipFile(archive) as package:package.extractall(project)
                 addon=project/'addons/rust_scripting'
                 if kind=='install':
                     fixture.run(f'{kind}-{repeat}-install',[sys.executable,str(project/'install_rust_scripting.py'),str(project)])
                 probe=project/'addons/package_probe';probe.mkdir()
-                (probe/'plugin.gd').write_text(EDITOR_PROBE)
-                (probe/'plugin.cfg').write_text('[plugin]\nname="Package probe"\nscript="plugin.gd"\n')
-                (project/'project.godot').write_text(fixture.config+'[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg","res://addons/package_probe/plugin.cfg")\n')
+                (probe/'plugin.gd').write_text(EDITOR_PROBE, encoding='utf-8')
+                (probe/'plugin.cfg').write_text('[plugin]\nname="Package probe"\nscript="plugin.gd"\n', encoding='utf-8')
+                (project/'project.godot').write_text(fixture.config+'[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg","res://addons/package_probe/plugin.cfg")\n', encoding='utf-8')
                 output=fixture.run(f'{kind}-{repeat}-editor',[fixture.godot,'--headless','--editor','--path',str(project)])
                 restarts=0
                 if 'PACKAGE_RESTART_REQUIRED' in output:
@@ -90,18 +90,18 @@ def main():
         # A closed-project upgrade from the supplied previous release preserves
         # a custom Cargo crate and user file, including after injected failures.
         project=fixture.root/'upgrade';project.mkdir()
-        (project/'project.godot').write_text(fixture.config)
+        (project/'project.godot').write_text(fixture.config, encoding='utf-8')
         old_source=fixture.root/'previous-source'
         with ZipFile(previous) as package:package.extractall(old_source)
         installer=old_source/'install_rust_scripting.py'
         fixture.run('previous-install',[sys.executable,str(installer),str(project)])
         installed=project/'addons/rust_scripting';rust=installed/'rust'
         core=project/'custom_core/src';core.mkdir(parents=True)
-        (core.parent/'Cargo.toml').write_text('[package]\nname="custom_core"\nversion="0.1.0"\nedition="2024"\n')
-        (core/'lib.rs').write_text('pub fn answer()->i64{42}\n')
-        manifest=rust/'Cargo.toml';manifest.write_text(manifest.read_text().replace('[build-dependencies]','custom_core={path="../../../custom_core"}\n\n[build-dependencies]'))
-        custom_manifest=manifest.read_bytes();notes=installed/'user_notes.md';notes.write_text('preserve user data\n')
-        (project/'adapter.rs').write_text(ADAPTER);(project/'probe.gd').write_text(GAME_PROBE)
+        (core.parent/'Cargo.toml').write_text('[package]\nname="custom_core"\nversion="0.1.0"\nedition="2024"\n', encoding='utf-8')
+        (core/'lib.rs').write_text('pub fn answer()->i64{42}\n', encoding='utf-8')
+        manifest=rust/'Cargo.toml';manifest.write_text(manifest.read_text(encoding='utf-8').replace('[build-dependencies]','custom_core={path="../../../custom_core"}\n\n[build-dependencies]'), encoding='utf-8')
+        custom_manifest=manifest.read_bytes();notes=installed/'user_notes.md';notes.write_text('preserve user data\n', encoding='utf-8')
+        (project/'adapter.rs').write_text(ADAPTER, encoding='utf-8');(project/'probe.gd').write_text(GAME_PROBE, encoding='utf-8')
         helper=[sys.executable,str(rust/'build_editor.py')]
         fixture.run('previous-custom-build',helper)
         shutil.copyfile(installed/'rust_scripting.gdextension.template',installed/'rust_scripting.gdextension')
@@ -109,22 +109,22 @@ def main():
         if 'PACKAGE_RUNTIME_PASS' not in fixture.run('previous-runtime',[fixture.godot,'--headless','--path',str(project),'--script','res://probe.gd']):raise RuntimeError('Previous release runtime failed')
         native=rust/'staged/debug/libgodot_rust_scripting.so'
         before=hashlib.sha256(native.read_bytes()).hexdigest();cfg=(installed/'plugin.cfg').read_bytes()
-        failed=fixture.root/'failed-cargo';failed.write_text('#!/bin/sh\nif [ "$1" = "--version" ]; then echo "cargo qualification"; exit 0; fi\necho "injected build failure" >&2\nexit 37\n');failed.chmod(0o755)
+        failed=fixture.root/'failed-cargo';failed.write_text('#!/bin/sh\nif [ "$1" = "--version" ]; then echo "cargo qualification"; exit 0; fi\necho "injected build failure" >&2\nexit 37\n', encoding='utf-8');failed.chmod(0o755)
         candidate=next((fixture.root/'dist').glob('godot-rust-scripting-v*/install_rust_scripting.py'))
         result=subprocess.run([sys.executable,str(candidate),str(project),'--upgrade'],env={**fixture.env,'CARGO':str(failed)},capture_output=True,text=True,timeout=180)
-        (fixture.root/'rejected-upgrade.log').write_text(result.stdout+result.stderr)
+        (fixture.root/'rejected-upgrade.log').write_text(result.stdout+result.stderr, encoding='utf-8')
         if result.returncode==0 or 'injected build failure' not in result.stdout+result.stderr:raise RuntimeError('Upgrade failure injection was not exercised')
         if hashlib.sha256(native.read_bytes()).hexdigest()!=before or manifest.read_bytes()!=custom_manifest or (installed/'plugin.cfg').read_bytes()!=cfg:raise RuntimeError('Failed upgrade modified previous installation')
         fixture.run('upgrade',[sys.executable,str(candidate),str(project),'--upgrade'])
-        if manifest.read_bytes()!=custom_manifest or notes.read_text()!='preserve user data\n':raise RuntimeError('Upgrade rewrote Cargo/user files')
+        if manifest.read_bytes()!=custom_manifest or notes.read_text(encoding='utf-8')!='preserve user data\n':raise RuntimeError('Upgrade rewrote Cargo/user files')
         if 'PACKAGE_RUNTIME_PASS' not in fixture.run('upgraded-runtime',[fixture.godot,'--headless','--path',str(project),'--script','res://probe.gd']):raise RuntimeError('Upgraded runtime failed')
         # Kill the whole helper/cargo process group while its deterministic
         # compiler barrier is active. OS locks must release without intervention.
         ready=fixture.root/'compiler-entered'
         slow=fixture.root/'slow-cargo';real=shutil.which('cargo')
-        slow.write_text('#!/usr/bin/env python3\nimport os,sys,time\nfrom pathlib import Path\n'+f'args=sys.argv[1:]\nif args[:1]==["build"]:\n Path({str(ready)!r}).write_text("ready")\n time.sleep(30)\nos.execv({real!r},[{real!r},*args])\n');slow.chmod(0o755)
+        slow.write_text('#!/usr/bin/env python3\nimport os,sys,time\nfrom pathlib import Path\n'+f'args=sys.argv[1:]\nif args[:1]==["build"]:\n Path({str(ready)!r}).write_text("ready")\n time.sleep(30)\nos.execv({real!r},[{real!r},*args])\n', encoding='utf-8');slow.chmod(0o755)
         before=hashlib.sha256(native.read_bytes()).hexdigest()
-        with (fixture.root/'interrupted-build.log').open('w') as log:
+        with (fixture.root/'interrupted-build.log').open('w', encoding='utf-8') as log:
             process=subprocess.Popen(helper,env={**fixture.env,'CARGO':str(slow)},stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             try:
                 end=time.monotonic()+15

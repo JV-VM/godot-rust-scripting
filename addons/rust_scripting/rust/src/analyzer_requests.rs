@@ -27,6 +27,11 @@ impl RpcError {
             message: message.into(),
         }
     }
+
+    pub fn is_retryable(&self) -> bool {
+        // LSP RequestCancelled, ContentModified, and ServerCancelled.
+        matches!(self.code, -32800 | -32801 | -32802)
+    }
 }
 
 pub(super) fn response(message: &Value) -> Result<Value, RpcError> {
@@ -420,9 +425,12 @@ mod tests {
         let now = Instant::now();
         let mut cache = Completions::default();
         let generation = cache.request("a", "text", 0, now).1.unwrap();
-        let error = response(&json!({"error":{"code":-32801,"message":"content modified"}}));
-        assert_eq!(error.as_ref().unwrap_err().code, -32801);
-        assert_eq!(error.as_ref().unwrap_err().message, "content modified");
+        let error =
+            response(&json!({"error":{"code":-32802,"message":"server cancelled the request"}}));
+        let details = error.as_ref().unwrap_err();
+        assert_eq!(details.code, -32802);
+        assert_eq!(details.message, "server cancelled the request");
+        assert!(details.is_retryable());
         cache.finish("a", generation, &error, now, false);
         assert_eq!(cache.request("a", "text", 0, now).1, None);
         assert_eq!(

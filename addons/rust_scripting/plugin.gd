@@ -19,6 +19,8 @@ const SOURCE_HASH_AUDIT_BATCH := 16
 const SOURCE_EVENT_AUDIT_BATCH := 16
 const SOURCE_INVENTORY_INTERVAL_MS := 30000
 const SOURCE_EVENT_DEBOUNCE_MS := 400
+const SOURCE_READ_CHUNK := 256 * 1024
+const RUST_SCENE_MARKER := 'type="RustScript"'
 const RustExportPlugin = preload("res://addons/rust_scripting/export.gd")
 const RustSyntaxHighlighter = preload("res://addons/rust_scripting/rust_highlighter.gd")
 const PureModuleMenu = preload("res://addons/rust_scripting/pure_module_menu.gd")
@@ -94,6 +96,7 @@ var _rename_dialog: ConfirmationDialog
 var _rename_name: LineEdit
 var _rename_preview: ConfirmationDialog
 var _pending_rename: Array = []
+var _pending_edit_disk: Dictionary = {}
 var _pending_action_label := "Rename"
 var _actions_dialog: ConfirmationDialog
 var _action_items: ItemList
@@ -118,13 +121,21 @@ var _editor_build_button: Button
 var _rollback_ready := false
 var _annotations: Dictionary = {}
 var _annotations_revision := 0
+var _embedded_annotation_sources: Variant
 var _marked_edit: CodeEdit
 var _marked_gutter := -1
 var _rendered_markers := ""
 var _export_plugin: EditorExportPlugin
+var _native_export_platform: EditorExportPlatformExtension
 var _filesystem_tree: Tree
 var _filesystem_list: ItemList
 var _pure_rust_icon: Texture2D
+var _exiting := false
+var _workspace_recovery_error := ""
+var _filesystem_scan_requested := false
+var _filesystem_scan_scheduled := false
+var _filesystem_update_paths := {}
+var _filesystem_uid_bindings := {}
 var _godot_rust_icon: Texture2D
 var _rust_icon_cache: Dictionary = {}
 var _script_dialog_hooks: Array[Dictionary] = []
@@ -135,12 +146,16 @@ func _enter_tree() -> void:
 	_godot_rust_icon = _read_svg_icon(GODOT_RUST_ICON_PATH)
 	_register_pure_rust_text_files()
 	_create_dock()
+	_recover_workspace_transactions()
 	_pure_module_menu = PureModuleMenu.new()
 	_pure_module_menu.create_module = _show_new_pure_module_from_filesystem
 	_pure_module_menu.rust_icon = _pure_rust_icon
 	add_context_menu_plugin(EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM_CREATE, _pure_module_menu)
 	_export_plugin = RustExportPlugin.new(self)
 	add_export_plugin(_export_plugin)
+	_native_export_platform = preload("res://addons/rust_scripting/native_export_platform.gd").new()
+	_native_export_platform.setup(self,_godot_rust_icon)
+	add_export_platform(_native_export_platform)
 	add_tool_menu_item(MENU_NAME, _queue_build)
 	add_tool_menu_item(PURE_MODULE_MENU_NAME, _show_new_pure_module)
 	add_tool_menu_item(PURE_LIBRARY_MENU_NAME, _show_new_pure_library)
@@ -157,13 +172,15 @@ func _enter_tree() -> void:
 	_editor_actions = preload("res://addons/rust_scripting/rust_editor_actions.gd").new()
 	_editor_actions.setup(self)
 	_script_map_hash = _current_script_map_hash()
-	_set_status("Ready. Save a Rust script or press Build Rust.")
+	_set_status("Ready. Save a Rust script or press Build Rust." if _workspace_recovery_error.is_empty() else "Rust workspace recovery blocked: "+_workspace_recovery_error)
 	call_deferred("_refresh_current_markers")
 	call_deferred("_refresh_analyzer")
 	call_deferred("_refresh_pure_file_types")
 	call_deferred("_refresh_rust_file_icons")
 	call_deferred("_refresh_rust_script_editor_icons")
 	call_deferred("_setup_script_dialogs")
+	if not _workspace_recovery_error.is_empty():
+		return
 	if _loaded_library_hash.is_empty() or not FileAccess.file_exists(EXTENSION_DESCRIPTOR) or _staged_plugin_version() != _plugin_version():
 		_bootstrap_build = true
 		_queue_build()
@@ -173,7 +190,83 @@ func _enter_tree() -> void:
 		_set_status("Rust library is staged, but the language is not loaded. Restart the editor to enable Attach Script.")
 
 
+func _recover_workspace_transactions() -> void:
+	# No helper process on the normal startup path without transaction history.
+	var pending := false
+	for folder in ["res://.godot/rust_scripting/workspace-transactions","res://.godot/rust_scripting/native-workspace-transactions"]:
+		if not DirAccess.dir_exists_absolute(folder):continue
+		for name in DirAccess.get_files_at(folder):
+			if not name.ends_with(".json"):continue
+			var record = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join(name)))
+			if not record is Dictionary or record.get("state","") not in ["applied","undone"]:
+				pending = true
+				break
+	if not pending:
+		return
+	var response := _run_editor_builder(ProjectSettings.globalize_path(RUST_ROOT.path_join("workspace_transaction.py")),PackedStringArray(["--project",ProjectSettings.globalize_path("res://"),"--action","recover"]))
+	var result = JSON.parse_string(String(response.output).strip_edges())
+	if int(response.status) != 0 or not result is Dictionary or result.get("status") != "ok":
+		_workspace_recovery_error = String(result.get("error",response.output)) if result is Dictionary else String(response.output)
+	else:
+		_request_filesystem_scan(PackedStringArray(result.get("updated_paths",[])))
+
+
+func _request_filesystem_scan(paths: PackedStringArray = PackedStringArray(), uid_bindings: Dictionary = {}) -> void:
+	if _exiting or not is_inside_tree():
+		return
+	for uid in uid_bindings:_filesystem_uid_bindings[uid]=uid_bindings[uid]
+	for path in paths:
+		_filesystem_update_paths[path]=true
+	_filesystem_scan_requested = true
+	if not _filesystem_scan_scheduled:
+		_filesystem_scan_scheduled = true
+		# A deferred callback may be flushed inside editor initialization or a
+		# progress dialog. Use a future frame, independent of plugin processing.
+		get_tree().process_frame.connect(_flush_filesystem_scan, CONNECT_ONE_SHOT)
+
+
+func _flush_filesystem_scan() -> void:
+	_filesystem_scan_scheduled = false
+	if _exiting or not is_inside_tree() or not _filesystem_scan_requested:
+		return
+	var filesystem := get_editor_interface().get_resource_filesystem()
+	# is_scanning includes the engine's first scan. Imports can run nested
+	# main-loop iterations; their process_frame signal is not a safe scan point.
+	if filesystem.is_scanning() or filesystem.is_importing():
+		_request_filesystem_scan()
+		return
+	_filesystem_scan_requested = false
+	# A full scan replaces EditorFileSystem's directory tree. Godot's startup
+	# documentation loader can still traverse that tree after is_scanning clears.
+	# Incremental source scanning keeps the root alive and coalesces native work.
+	var paths := _filesystem_update_paths.keys()
+	var bindings := _filesystem_uid_bindings.duplicate()
+	_filesystem_update_paths.clear();_filesystem_uid_bindings.clear()
+	# Remove stale identities before adding their renamed destinations. Source
+	# scanning alone does not discover every newly created file in Godot 4.7.2.
+	for exists in [false,true]:
+		for path in paths:
+			if FileAccess.file_exists(path)==exists:filesystem.update_file(path)
+	for uid in bindings:
+		var destination=bindings[uid]
+		if destination==null:
+			if ResourceUID.has_id(uid):ResourceUID.remove_id(uid)
+		elif FileAccess.file_exists(destination):
+			if ResourceUID.has_id(uid):ResourceUID.set_id(uid,destination)
+			else:ResourceUID.add_id(uid,destination)
+	filesystem.scan_sources()
+
+
 func _exit_tree() -> void:
+	_exiting = true
+	_filesystem_scan_requested = false
+	_filesystem_update_paths.clear();_filesystem_uid_bindings.clear()
+	if _filesystem_scan_scheduled and get_tree().process_frame.is_connected(_flush_filesystem_scan):
+		get_tree().process_frame.disconnect(_flush_filesystem_scan)
+	_filesystem_scan_scheduled = false
+	_build_pending = false
+	_editor_build_pending = false
+	set_process(false)
 	if _editor_actions != null:
 		_editor_actions.shutdown()
 		_editor_actions = null
@@ -187,6 +280,9 @@ func _exit_tree() -> void:
 	_pure_module_menu = null
 	remove_export_plugin(_export_plugin)
 	_export_plugin = null
+	if _native_export_platform != null:
+		remove_export_platform(_native_export_platform)
+		_native_export_platform = null
 	remove_tool_menu_item(MENU_NAME)
 	remove_tool_menu_item(PURE_MODULE_MENU_NAME)
 	remove_tool_menu_item(PURE_LIBRARY_MENU_NAME)
@@ -317,6 +413,7 @@ func _create_dock() -> void:
 	tools_menu.add_item("Find References", TOOL_REFERENCES)
 	tools_menu.add_item("Rename Symbol", TOOL_RENAME)
 	tools_menu.add_item("Quick Fix", TOOL_QUICK_FIX)
+	tools_menu.add_item("Cancel File Operation", 1001)
 	tools_menu.add_separator()
 	tools_menu.add_item("Rollback Rust", TOOL_ROLLBACK)
 	tools_menu.add_item("Export Rust bundle…", TOOL_EXPORT_BUNDLE)
@@ -485,6 +582,8 @@ func _create_library_manager() -> void:
 
 func _on_rust_tool_selected(id: int) -> void:
 	match id:
+		1001:
+			if _editor_actions!=null:_editor_actions.cancel_file_operation()
 		TOOL_NEW_RESOURCE:
 			_show_new_object_script("Resource")
 		TOOL_EXPORT_BUNDLE:
@@ -536,7 +635,7 @@ func _create_pure_library() -> void:
 		_show_file_error(String(result.error))
 		return
 	var sync_result: Dictionary = LibrarySync.synchronize()
-	get_editor_interface().get_resource_filesystem().scan()
+	_request_filesystem_scan()
 	if sync_result.has("error"):
 		_show_file_error("Created %s, but could not connect it: %s" % [result.path, sync_result.error])
 		return
@@ -697,7 +796,7 @@ func _finish_dependency_command(result: Dictionary) -> void:
 	_refresh_library_list(String(task.path))
 	_dependency_spec.clear()
 	_dependency_features.clear()
-	get_editor_interface().get_resource_filesystem().scan()
+	_request_filesystem_scan()
 	_restart_analyzer()
 	_source_fingerprints.clear()
 	_source_signature = _current_signature(true)
@@ -725,7 +824,7 @@ func _remove_selected_library() -> void:
 		_show_file_error(String(result.error))
 		return
 	_refresh_library_list()
-	get_editor_interface().get_resource_filesystem().scan()
+	_request_filesystem_scan()
 	_restart_analyzer()
 	_source_fingerprints.clear()
 	_source_signature = _current_signature(true)
@@ -865,7 +964,7 @@ func _create_pure_module(path: String) -> void:
 	file.store_string(source)
 	file.flush()
 	file = null
-	get_editor_interface().get_resource_filesystem().scan()
+	_request_filesystem_scan()
 	_set_status("Created pure Rust module: %s. Add it to Cargo to compile it." % path if _new_rust_base.is_empty() else "Created Rust %s script: %s. Build Rust to compile it." % [_new_rust_base, path])
 
 
@@ -963,7 +1062,7 @@ func _start_editor_build() -> void:
 		push_error("Could not start the Rust editor build thread: %s" % error_string(error))
 
 
-func _run_editor_builder(script_path: String, extra_arguments: PackedStringArray = PackedStringArray()) -> Dictionary:
+func _editor_builder_command(script_path: String, extra_arguments: PackedStringArray = PackedStringArray()) -> Dictionary:
 	if not FileAccess.file_exists(script_path):
 		return {"status": 1, "output": "Missing Rust editor build helper: " + script_path}
 	var executable := "py" if OS.get_name() == "Windows" else "python3"
@@ -987,9 +1086,15 @@ func _run_editor_builder(script_path: String, extra_arguments: PackedStringArray
 	if script_path.get_file() == "build_editor.py":
 		arguments.append_array(PackedStringArray(["--godot", OS.get_executable_path(), "--activate"]))
 	arguments.append_array(extra_arguments)
+	return {"executable":executable,"arguments":arguments}
+
+
+func _run_editor_builder(script_path: String, extra_arguments: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var command := _editor_builder_command(script_path,extra_arguments)
+	if not command.has("executable"):return command
 	var output: Array = []
-	var status := OS.execute(executable, arguments, output, true)
-	return {"status": status, "output": "\n".join(output)}
+	var status := OS.execute(command.executable,command.arguments,output,true)
+	return {"status":status,"output":"\n".join(output)}
 
 
 func _apply_editor_build_result(result: Dictionary) -> bool:
@@ -1098,6 +1203,7 @@ func _apply_result(result: Dictionary, signature: String) -> bool:
 	var first_error := ""
 	_clear_markers()
 	_annotations.clear()
+	_embedded_annotation_sources = null
 	_annotations_revision += 1
 	_diagnostics.clear()
 	for line in String(result.output).split("\n", false):
@@ -1122,6 +1228,7 @@ func _apply_result(result: Dictionary, signature: String) -> bool:
 	var sources_changed := signature != _current_signature(true)
 	if sources_changed:
 		_annotations.clear()
+		_embedded_annotation_sources = null
 		_queue_build()
 	_refresh_current_markers()
 	var invalid_path := RUST_ROOT.path_join("invalid_scripts.json")
@@ -1199,18 +1306,47 @@ func _add_diagnostic(diagnostic: Dictionary, level: String) -> void:
 	if level == "error":
 		_diagnostics.set_item_custom_fg_color(index, Color(1.0, 0.45, 0.4))
 	var path := String(location.path)
-	if path.ends_with(".rs") and location.line > 0 and FileAccess.file_exists(path):
+	if location.line > 0:
 		if not _annotations.has(path):
-			_annotations[path] = {"source": FileAccess.get_file_as_string(path), "items": []}
-		var entry: Dictionary = _annotations[path]
-		var items: Array = entry.items
-		items.append({"line": location.line, "level": level, "dock_index": index})
+			var source: Variant
+			if path.ends_with(".rs") and FileAccess.file_exists(path):
+				source = FileAccess.get_file_as_string(path)
+			else:
+				if _embedded_annotation_sources == null:
+					var file := FileAccess.open("res://.godot/rust_scripting/embedded_sources.json",FileAccess.READ)
+					var parsed = JSON.parse_string(file.get_as_text()) if file != null and file.get_length() <= 32 * 1024 * 1024 else null
+					_embedded_annotation_sources = parsed if parsed is Dictionary else {}
+				source = _embedded_annotation_sources.get(path)
+			if source is String:
+				_annotations[path] = {"source":source,"items":[]}
+		if _annotations.has(path):
+			var items: Array = _annotations[path].items
+			items.append({"line":location.line,"level":level,"dock_index":index})
 
 
 func _on_editor_script_changed(_script: Script) -> void:
 	call_deferred("_refresh_current_markers")
 	call_deferred("_refresh_analyzer")
 	call_deferred("_refresh_rust_script_editor_icons")
+
+
+func _is_rust_source(script: Script) -> bool:
+	return script != null and script.is_class("RustScript")
+
+
+func _load_rust_script(path: String) -> Script:
+	if not preload("res://addons/rust_scripting/rust_workspace_edit.gd").safe_target(path):
+		return null
+	var container := path.get_slice("::",0)
+	if not FileAccess.file_exists(container):
+		return null
+	# Native subresource paths address the resource cache. Load and retain the
+	# owning container before resolving a closed embedded script's identity.
+	var resource = load(container)
+	if container != path and not ResourceLoader.has_cached(path):
+		return null
+	var script = resource if container == path else load(path)
+	return script as Script if script is Script and _is_rust_source(script) else null
 
 
 func _find_rust_language() -> Object:
@@ -1239,7 +1375,7 @@ func _refresh_analyzer_completion() -> void:
 	var script_editor := get_editor_interface().get_script_editor()
 	var script := script_editor.get_current_script()
 	var editor := script_editor.get_current_editor()
-	if script == null or not String(script.resource_path).ends_with(".rs") or editor == null:
+	if not _is_rust_source(script) or editor == null:
 		return
 	var code_edit := editor.get_base_editor() as CodeEdit
 	if code_edit == null or not code_edit.has_focus():
@@ -1263,7 +1399,7 @@ func _refresh_analyzer() -> void:
 	var editor := script_editor.get_current_editor()
 	var code_edit: CodeEdit = editor.get_base_editor() as CodeEdit if editor != null else null
 	var path := String(script.resource_path) if script != null else ""
-	if not path.ends_with(".rs") or code_edit == null:
+	if not _is_rust_source(script) or code_edit == null:
 		_clear_analyzer_marks()
 		_restore_highlighter()
 		_analyzer_diagnostics.clear()
@@ -1398,7 +1534,7 @@ func _rust_cursor_context() -> Dictionary:
 	var script := script_editor.get_current_script()
 	var editor := script_editor.get_current_editor()
 	var code_edit: CodeEdit = editor.get_base_editor() as CodeEdit if editor != null else null
-	if script == null or not String(script.resource_path).ends_with(".rs") or code_edit == null or _analyzer_language == null:
+	if not _is_rust_source(script) or code_edit == null or _analyzer_language == null:
 		_set_status("Open a Rust script to use rust-analyzer.")
 		return {}
 	var lines := code_edit.text.split("\n")
@@ -1468,9 +1604,18 @@ func _show_edit_preview() -> void:
 		_set_status("No editable Rust references found.")
 		return
 	var preview: PackedStringArray = []
+	var resource_operations := false
 	for item in _pending_rename:
-		preview.append("%s:%d:%d → %s" % [item.path, int(item.line) + 1, int(item.column) + 1, item.new_text])
-	_rename_preview.dialog_text = "%s: %d edit(s) in original .rs files:\n\n%s" % [_pending_action_label, _pending_rename.size(), "\n".join(preview.slice(0, 20))]
+		if item.get("kind","text") != "text":
+			resource_operations = true
+			preview.append("%s: %s%s" % [String(item.kind).capitalize(),String(item.get("old_path",""))+" → " if item.has("old_path") else "",item.path])
+		else:
+			preview.append("%s:%d:%d → %s" % [item.path, int(item.line) + 1, int(item.column) + 1, item.new_text])
+	_rename_preview.dialog_text = "%s: %d edit(s) in original Rust sources:\n\n%s" % [_pending_action_label, _pending_rename.size(), "\n".join(preview.slice(0, 20))]
+	if resource_operations:
+		_rename_preview.dialog_text += "\n\nThis operation creates/moves/deletes files and writes text to disk immediately, with one guarded undo action. Save All first."
+		if ClassDB.class_has_method("ScriptExtension","get_native_resource_operations"):
+			_rename_preview.dialog_text += " Native moves also update supported scene/resource dependencies and UID sidecars in the same undo action."
 	_rename_preview.popup_centered()
 
 
@@ -1484,7 +1629,7 @@ func _utf16_column_to_index(line: String, column: int) -> int:
 
 
 func _apply_rename() -> void:
-	_editor_actions.apply_edits(_pending_rename.duplicate(true), _pending_edit_sources.duplicate(true), _pending_action_label)
+	_editor_actions.apply_edits(_pending_rename.duplicate(true), _pending_edit_sources.duplicate(true), _pending_action_label, _pending_edit_disk.duplicate(true))
 
 
 func _ensure_rust_highlighter(code_edit: CodeEdit) -> void:
@@ -1607,7 +1752,7 @@ func _open_diagnostic(index: int) -> void:
 	var path := String(location.get("path", ""))
 	if not path.begins_with("res://"):
 		return
-	var script = load(path)
+	var script := _load_rust_script(path)
 	if script is Script:
 		get_editor_interface().edit_script(script, maxi(0, location.line - 1), maxi(0, location.column - 1))
 
@@ -1634,6 +1779,8 @@ func _set_status(message: String) -> void:
 
 
 func _queue_build() -> void:
+	if _exiting or not is_inside_tree():
+		return
 	_build_pending = true
 	_build_queued_at = Time.get_ticks_msec()
 	if _build_thread == null:
@@ -1733,7 +1880,7 @@ func _source_directories_changed() -> bool:
 func _current_source_directory_entries(folder: String) -> String:
 	var entries: PackedStringArray = []
 	for file_name in DirAccess.get_files_at(folder):
-		if file_name.ends_with(".rs") or file_name == "Cargo.toml":
+		if _is_rust_build_input(file_name):
 			entries.append("f:" + file_name)
 	for directory in DirAccess.get_directories_at(folder):
 		if _scan_source_directory(folder, directory):
@@ -1822,7 +1969,9 @@ func _poll_source_changes() -> void:
 func _rebuild_cached_source_signature() -> void:
 	var pieces: PackedStringArray = []
 	for path in _source_paths:
-		pieces.append(path + ":" + String(_source_fingerprints.get(path, {}).get("hash", "")))
+		var fingerprint := String(_source_fingerprints.get(path, {}).get("hash", ""))
+		if fingerprint != "container:plain":
+			pieces.append(path + ":" + fingerprint)
 	_cached_source_signature = "|".join(pieces)
 
 
@@ -1839,11 +1988,13 @@ func _refresh_source_hash(path: String) -> bool:
 func _collect_sources(folder: String, pieces: PackedStringArray, seen: Dictionary, directory_entries: Dictionary, force_hash: bool) -> void:
 	var entries: PackedStringArray = []
 	for file_name in DirAccess.get_files_at(folder):
-		if file_name.ends_with(".rs") or file_name == "Cargo.toml":
+		if _is_rust_build_input(file_name):
 			entries.append("f:" + file_name)
 			var path := folder.path_join(file_name)
 			seen[path] = true
-			pieces.append(path + ":" + _source_hash(path, force_hash))
+			var fingerprint := _source_hash(path, force_hash)
+			if fingerprint != "container:plain":
+				pieces.append(path + ":" + fingerprint)
 	for directory in DirAccess.get_directories_at(folder):
 		if not _scan_source_directory(folder, directory):
 			continue
@@ -1854,6 +2005,9 @@ func _collect_sources(folder: String, pieces: PackedStringArray, seen: Dictionar
 	directory_entries[folder] = "|".join(entries)
 
 
+func _is_rust_build_input(file_name: String) -> bool:
+	return file_name.ends_with(".rs") or file_name.get_extension() in ["tscn", "tres", "scn", "res"] or file_name == "Cargo.toml"
+
 func _source_hash(path: String, force_hash: bool) -> String:
 	var cached: Dictionary = _source_fingerprints.get(path, {})
 	if not force_hash and not cached.is_empty():
@@ -1861,9 +2015,33 @@ func _source_hash(path: String, force_hash: bool) -> String:
 	var metadata := _source_metadata(path)
 	if metadata.is_empty():
 		return ""
-	var digest := FileAccess.get_sha256(path)
+	var digest := _text_container_hash(path) if path.ends_with(".tscn") or path.ends_with(".tres") else FileAccess.get_sha256(path)
 	_source_fingerprints[path] = {"metadata": metadata, "modified_time": FileAccess.get_modified_time(path), "hash": digest}
 	return digest
+
+
+func _text_container_hash(path: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	var context := HashingContext.new()
+	if context.start(HashingContext.HASH_SHA256) != OK:
+		return ""
+	var remaining := file.get_length()
+	var found_marker := false
+	var tail := ""
+	while remaining > 0:
+		var count := mini(remaining, SOURCE_READ_CHUNK)
+		var bytes := file.get_buffer(count)
+		if bytes.size() != count or context.update(bytes) != OK:
+			return ""
+		remaining -= count
+		if not found_marker:
+			# Search for the ASCII marker without decoding the entire UTF-8 scene.
+			var text := tail + bytes.get_string_from_ascii()
+			found_marker = text.contains(RUST_SCENE_MARKER)
+			tail = text.right(RUST_SCENE_MARKER.length() - 1)
+	return context.finish().hex_encode() if found_marker else "container:plain"
 
 
 func _source_metadata(path: String) -> String:

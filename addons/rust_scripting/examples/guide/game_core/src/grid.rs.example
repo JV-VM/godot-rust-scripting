@@ -1,0 +1,79 @@
+use std::collections::VecDeque;
+
+/// A walkable grid. Plain data: safe to move to a worker thread.
+#[derive(Clone, Debug)]
+pub struct Grid {
+    width: i32,
+    height: i32,
+    blocked: Vec<bool>,
+}
+
+impl Grid {
+    pub fn open(width: i32, height: i32) -> Self {
+        Self { width, height, blocked: vec![false; (width * height) as usize] }
+    }
+
+    pub fn block(&mut self, x: i32, y: i32) {
+        if let Some(index) = self.index(x, y) {
+            self.blocked[index] = true;
+        }
+    }
+
+    fn index(&self, x: i32, y: i32) -> Option<usize> {
+        (x >= 0 && y >= 0 && x < self.width && y < self.height).then(|| (y * self.width + x) as usize)
+    }
+
+    /// Breadth-first shortest path including both ends, or None if unreachable.
+    pub fn shortest_path(&self, start: (i32, i32), goal: (i32, i32)) -> Option<Vec<(i32, i32)>> {
+        let start_index = self.index(start.0, start.1)?;
+        self.index(goal.0, goal.1)?;
+        let mut previous = vec![usize::MAX; self.blocked.len()];
+        let mut queue = VecDeque::from([start]);
+        previous[start_index] = start_index;
+        while let Some((x, y)) = queue.pop_front() {
+            if (x, y) == goal {
+                let mut path = vec![goal];
+                let mut current = self.index(x, y)?;
+                while current != start_index {
+                    current = previous[current];
+                    path.push((current as i32 % self.width, current as i32 / self.width));
+                }
+                path.reverse();
+                return Some(path);
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if let Some(next) = self.index(nx, ny) {
+                    if !self.blocked[next] && previous[next] == usize::MAX {
+                        previous[next] = self.index(x, y)?;
+                        queue.push_back((nx, ny));
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Grid;
+
+    #[test]
+    fn finds_shortest_path_around_a_wall() {
+        let mut grid = Grid::open(3, 3);
+        grid.block(1, 0);
+        grid.block(1, 1);
+        let path = grid.shortest_path((0, 0), (2, 0)).unwrap();
+        assert_eq!(path.first(), Some(&(0, 0)));
+        assert_eq!(path.last(), Some(&(2, 0)));
+        assert_eq!(path.len(), 7);
+    }
+
+    #[test]
+    fn unreachable_goal_returns_none() {
+        let mut grid = Grid::open(3, 1);
+        grid.block(1, 0);
+        assert!(grid.shortest_path((0, 0), (2, 0)).is_none());
+    }
+}

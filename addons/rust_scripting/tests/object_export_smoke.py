@@ -83,15 +83,15 @@ def main():
         project = root/'project'
         installed = project/'addons/rust_scripting'
         shutil.copytree(addon, installed)
-        (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust Objects"\nrun/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
+        (project/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust Objects"\nrun/main_scene="res://main.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n', encoding='utf-8')
         for name, base in [('reference','RefCounted'),('data','Resource'),('invalid','MissingRustBase')]:
-            (project/(name+'.rs')).write_text(SOURCE.replace('BASE',base))
+            (project/(name+'.rs')).write_text(SOURCE.replace('BASE',base), encoding='utf-8')
         node_source = SOURCE.replace('BASE', 'Node').replace('impl RustObjectScript for Script {', 'impl RustObjectScript for Script {\n    fn process(&mut self, _owner: &mut Gd<Object>, _delta: f64) { self.value += 1; }')
-        (project/'node.rs').write_text(node_source)
-        (project/'probe.gd').write_text(PROBE)
-        (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript = ExtResource("1")\n')
+        (project/'node.rs').write_text(node_source, encoding='utf-8')
+        (project/'probe.gd').write_text(PROBE, encoding='utf-8')
+        (project/'main.tscn').write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Probe" type="Node"]\nscript = ExtResource("1")\n', encoding='utf-8')
         build_output=run(['python3',str(installed/'rust/build_editor.py')],env)
-        (root/'editor-build.log').write_text(build_output)
+        (root/'editor-build.log').write_text(build_output, encoding='utf-8')
         if 'Rust toolchain Cargo:' not in build_output or 'Rust toolchain Rustc:' not in build_output:
             raise RuntimeError('Build Editor omitted its toolchain diagnostics')
         shutil.copy2(installed/'rust_scripting.gdextension.template',installed/'rust_scripting.gdextension')
@@ -99,7 +99,7 @@ def main():
         output=run([godot,'--headless','--path',str(project),'--quit-after','100'],env)
         if 'RUST_OBJECT_EXPORT_PASS' not in output: raise RuntimeError(output)
         print('RefCounted lifetime, methods, Resource save/load, invalid base: OK',flush=True)
-        (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter="addons/rust_scripting/rust/src/*,addons/rust_scripting/tests/*"\n[preset.0.options]\nbinary_format/architecture="x86_64"\n')
+        (project/'export_presets.cfg').write_text('[preset.0]\nname="Linux"\nplatform="Linux"\nrunnable=true\nexport_filter="all_resources"\ninclude_filter="*.rs"\nexclude_filter="addons/rust_scripting/rust/src/*,addons/rust_scripting/tests/*"\n[preset.0.options]\nbinary_format/architecture="x86_64"\n', encoding='utf-8')
         pack=root/'game.pck'
         run([godot,'--headless','--path',str(project),'--export-pack','Linux',str(pack)],env)
         empty=root/'empty';empty.mkdir()
@@ -109,9 +109,9 @@ def main():
         print('Linux exported PCK loaded and executed Rust objects: OK',flush=True)
         if env.get('GODOT_EXPORT_DEBUG_TEMPLATE'):
             preset = project/'export_presets.cfg'
-            with preset.open('a') as stream:
+            with preset.open('a', encoding='utf-8') as stream:
                 stream.write('custom_template/debug="' + env['GODOT_EXPORT_DEBUG_TEMPLATE'] + '"\n')
-            with (project/'project.godot').open('a') as stream:
+            with (project/'project.godot').open('a', encoding='utf-8') as stream:
                 stream.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
             binary = root/'application/game.x86_64'
             binary.parent.mkdir()
@@ -121,17 +121,17 @@ def main():
                 raise RuntimeError(output)
             print('Standalone exported Linux debug executable: OK', flush=True)
         if env.get('GODOT_EXPORT_RELEASE_TEMPLATE'):
-            with (project/'export_presets.cfg').open('a') as stream:
+            with (project/'export_presets.cfg').open('a', encoding='utf-8') as stream:
                 stream.write('custom_template/release="' + env['GODOT_EXPORT_RELEASE_TEMPLATE'] + '"\n')
             if not env.get('GODOT_EXPORT_DEBUG_TEMPLATE'):
-                with (project/'project.godot').open('a') as stream:
+                with (project/'project.godot').open('a', encoding='utf-8') as stream:
                     stream.write('\n[editor_plugins]\nenabled=PackedStringArray("res://addons/rust_scripting/plugin.cfg")\n')
             binary = root/'release-application/game.x86_64'
             run(['python3', str(installed/'tools/export_game.py'), '--godot', godot,
                  '--project', str(project), '--os', 'linux', '--arch', 'x86_64',
                  '--preset', 'Linux', '--output', str(binary)], env, timeout=600)
             output = run([str(binary), '--headless', '--quit-after', '100'], env)
-            (root/'linux-release.log').write_text(output)
+            (root/'linux-release.log').write_text(output, encoding='utf-8')
             if 'RUST_OBJECT_EXPORT_PASS' not in output:
                 raise RuntimeError(output)
             print('Standalone exported Linux release executable (explicit runtime checks): OK', flush=True)

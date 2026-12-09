@@ -12,7 +12,7 @@ def edition_for(source: Path, root: Path) -> str:
     while current.is_relative_to(root):
         manifest=current/'Cargo.toml'
         if manifest.is_file():
-            data=tomllib.loads(manifest.read_text())
+            data=tomllib.loads(manifest.read_text(encoding='utf-8'))
             edition=data.get('package',{}).get('edition')
             if isinstance(edition,str):return edition
             if isinstance(edition,dict) and edition.get('workspace'):
@@ -20,7 +20,7 @@ def edition_for(source: Path, root: Path) -> str:
                     if not parent.is_relative_to(root):break
                     workspace=parent/'Cargo.toml'
                     if workspace.is_file():
-                        value=tomllib.loads(workspace.read_text()).get('workspace',{}).get('package',{}).get('edition')
+                        value=tomllib.loads(workspace.read_text(encoding='utf-8')).get('workspace',{}).get('package',{}).get('edition')
                         if isinstance(value,str):return value
             if 'package' in data:return '2015'
         if current==root:break
@@ -30,8 +30,10 @@ def edition_for(source: Path, root: Path) -> str:
 
 def format_text(text:str, executable:str, edition:str, timeout:float=15)->dict:
     try:
+        # Rust source is UTF-8 on every host; the locale default (cp1252 on
+        # Windows) could not encode non-ASCII input and would garble the output.
         result=subprocess.run([executable,'--edition',edition,'--emit','stdout'],input=text,
-                              text=True,capture_output=True,timeout=timeout)
+                              encoding='utf-8',capture_output=True,timeout=timeout)
     except subprocess.TimeoutExpired:return {'error':'rustfmt timed out; no editor source was changed.'}
     except OSError as error:return {'error':f'rustfmt unavailable: {error}'}
     if result.returncode:return {'error':'rustfmt failed: '+result.stderr.strip()[:500]}
@@ -46,7 +48,7 @@ def main():
     parser.add_argument('--rustfmt',default='rustfmt')
     args=parser.parse_args()
     try:
-        text=args.input.read_text()
+        text=args.input.read_text(encoding='utf-8')
         if len(text.encode())>4*1024*1024:raise ValueError('Format input exceeds 4 MiB budget')
         result=format_text(text,args.rustfmt,edition_for(args.source_path,args.project_root))
     except (OSError,ValueError) as error:result={'error':str(error)}

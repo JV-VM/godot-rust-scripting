@@ -13,14 +13,14 @@ from release_evidence import audit_archive, evaluate
 
 class ReleaseEvidenceTests(unittest.TestCase):
     def test_missing_evidence_is_blocked(self):
-        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text(encoding='utf-8'))
         result=evaluate(policy,'candidate-sha',{})
         self.assertEqual(result['status'],'blocked')
         self.assertTrue(any('previous-release' in message for message in result['failures']))
         self.assertTrue(any('editor' in message for message in result['failures']))
 
     def test_green_report_from_another_candidate_is_blocked(self):
-        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text(encoding='utf-8'))
         result=evaluate(policy,'new-sha',{'runtime':{'status':'pass','provenance':{'archive_sha256':'old-sha'}}})
         self.assertIn('runtime: evidence belongs to a different source archive',result['failures'])
 
@@ -57,21 +57,21 @@ class ReleaseEvidenceTests(unittest.TestCase):
         return reports
 
     def test_complete_evidence_qualifies_but_latency_regression_blocks(self):
-        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text(encoding='utf-8'))
         reports=self.valid_reports(policy)
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'qualified')
         reports['editor-x11']['metrics']['completion_ms']['p99']=policy['max_warm_completion_p99_ms']+1
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
 
     def test_missing_rendered_editor_or_process_repetitions_blocks(self):
-        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text(encoding='utf-8'))
         reports=self.valid_reports(policy)
         del reports['editor-x11']
         reports['runtime']['records']=reports['runtime']['records'][:1]
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
 
     def test_missing_or_nonresponsive_editor_actions_block_release(self):
-        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text(encoding='utf-8'))
         reports=self.valid_reports(policy)
         del reports['editor-actions-x11']
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
@@ -80,7 +80,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
 
     def test_new_integration_contracts_cannot_use_missing_or_partial_reports(self):
-        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text(encoding='utf-8'))
         for name in policy['integration_contracts']:
             reports=self.valid_reports(policy);del reports[name]
             self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked',name)
@@ -88,7 +88,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
         self.assertEqual(evaluate(policy,'candidate',reports)['status'],'blocked')
 
     def test_workload_samples_and_replay_seed_are_mandatory(self):
-        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text())
+        policy=json.loads((Path(__file__).resolve().parents[1]/'ci/linux-release-policy.json').read_text(encoding='utf-8'))
         for mutation in ['missing-cpu','missing-profile','few-samples','slow','wrong-callback-count','missing-seed']:
             reports=self.valid_reports(policy)
             if mutation=='missing-cpu':reports['workloads']['hardware']={}
@@ -126,8 +126,8 @@ class ReleaseEvidenceTests(unittest.TestCase):
             for name,order in [("first",list(files)),("second",list(reversed(files)))]:
                 tree=root/name
                 for path in order:
-                    file=tree/path;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(files[path])
-                (tree/".install-generation").write_text(name+"-private-install-token")
+                    file=tree/path;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(files[path], encoding='utf-8')
+                (tree/".install-generation").write_text(name+"-private-install-token", encoding='utf-8')
                 self.assertIn(".install-generation",ignore_build_artifacts(str(tree),[".install-generation"]))
                 release=root/(name+"-release")
                 shutil.copytree(tree,release,ignore=ignored)
@@ -147,7 +147,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
             for name in files:
                 path=root/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b'evidence')
             retire_native_copies(root)
-            record=json.loads((root/'native-retention.json').read_text())
+            record=json.loads((root/'native-retention.json').read_text(encoding='utf-8'))
             self.assertEqual(record['state'],'retired');self.assertEqual(len(record['files']),2)
             for item in record['files']:
                 self.assertEqual(item['sha256'],hashlib.sha256(b'evidence').hexdigest());self.assertFalse((root/item['path']).exists())

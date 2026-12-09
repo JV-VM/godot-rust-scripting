@@ -23,6 +23,7 @@ use crate::{bridge, debug, editor, language, profiling, runtime};
 #[derive(GodotClass)]
 #[class(base = ScriptExtension, tool, init)]
 pub struct RustScript {
+    #[var(rename=rust_source_code, get=get_embedded_source, set=set_embedded_source, usage_flags=[STORAGE])]
     source_code: GString,
     last_path: std::sync::Mutex<GString>,
     // Instances can check this without borrowing a Godot object on every callback.
@@ -69,7 +70,9 @@ impl RustScript {
         if old != path && godot::init::is_main_thread() {
             crate::format::resource_moved(&old.to_string(), &path.to_string(), self.has_marker());
             crate::source_identity::moved(&old.to_string(), &path.to_string());
-            self.revision.fetch_add(1, Ordering::Release);
+            // A path change is metadata, not a behavior revision. Replacing
+            // the compiled instance here would discard ordinary Rust fields.
+            crate::runtime::mark_dirty();
         }
     }
 
@@ -100,7 +103,8 @@ impl RustScript {
         crate::format::resource_moved("", &self.source_path(), self.has_marker());
         let ancestors = self.ancestor_paths().ok()?;
         if ancestors.is_empty() {
-            return bridge::create(&self.source_path());
+            return bridge::create(&self.source_path())
+                .or_else(|| bridge::create_embedded(&self.source_code.to_string()));
         }
         let mut layers = Vec::new();
         let paths = ancestors
@@ -208,9 +212,32 @@ impl RustScript {
             .into_iter()
             .map(|method| StringName::from(method.name))
             .collect();
-        let shared = Rc::new(crate::dispatch_state::State::new(behavior));
+        let native_attachment =
+            match crate::native_spaces::install(&for_object, behavior.as_ref(), can_execute) {
+                Ok(attachment) => attachment,
+                Err(()) => return unsafe { RawPtr::null() },
+            };
+        let shared = Rc::new(crate::dispatch_state::State::new(
+            behavior,
+            native_attachment,
+        ));
         shared.set_owner(for_object.instance_id());
         crate::ownership::bind(for_object.instance_id(), &shared);
+        let parallel = if can_execute {
+            shared
+                .borrow()
+                .as_ref()
+                .and_then(|behavior| behavior.parallel_callbacks())
+                .map(|endpoint| crate::parallel::Binding::create(endpoint, &shared))
+        } else {
+            None
+        };
+        let parallel_enabled = parallel.is_some();
+        if parallel_enabled {
+            callbacks.process = true;
+            callbacks.physics_process = true;
+            callbacks.ready = true;
+        }
         let shared_for_live_owner = Rc::clone(&shared);
         let applied_revision = Rc::new(Cell::new(self.source_revision()));
         let batching = Rc::new(Cell::new(false));
@@ -228,6 +255,7 @@ impl RustScript {
             batching: Rc::clone(&batching),
             language: language.upcast(),
             behavior: shared,
+            parallel,
             initialized: initialize_default,
             cached_properties: RefCell::new(Vec::new()),
             cached_reverts: RefCell::new(HashMap::new()),
@@ -256,24 +284,31 @@ impl RustScript {
         let process_line = instance.lines.get("process").copied().unwrap_or(0);
         let physics_line = instance.lines.get("physics_process").copied().unwrap_or(0);
         let result = unsafe { create_script_instance(instance, for_object.clone()) };
+        // The factory moved this exact State into RustScriptInstance; its Drop
+        // detaches before Godot releases the opaque native instance.
+        unsafe { shared_for_live_owner.set_native_instance(result) };
         // Godot does not send _ready again when a script is attached to a node
         // that is already in the tree. Register it here as well as in _ready.
         if can_execute {
             if let Ok(mut node) = for_object.clone().try_cast::<godot::classes::Node>() {
                 if node.is_inside_tree() {
-                    runtime::register(
-                        &for_object,
-                        &shared_for_live_owner,
-                        &script,
-                        &self.revision,
-                        &applied_revision,
-                        &batching,
-                        &source_path,
-                        callbacks.process,
-                        callbacks.physics_process,
-                        process_line,
-                        physics_line,
-                    );
+                    if parallel_enabled {
+                        crate::parallel::ensure_runtime(&for_object);
+                    } else {
+                        runtime::register(
+                            &for_object,
+                            &shared_for_live_owner,
+                            &script,
+                            &self.revision,
+                            &applied_revision,
+                            &batching,
+                            &source_path,
+                            callbacks.process,
+                            callbacks.physics_process,
+                            process_line,
+                            physics_line,
+                        );
+                    }
                     // Godot does not run _ready again for a script attached to
                     // an already active node, so enable its declared callbacks.
                     if callbacks.process {
@@ -291,6 +326,29 @@ impl RustScript {
 
 #[godot_api]
 impl RustScript {
+    #[func]
+    fn _rust_has_live_instances(&self) -> bool {
+        crate::ownership::has_script_instances(self.to_gd().instance_id())
+    }
+    #[func]
+    fn _script_call_static(
+        &self,
+        method: StringName,
+        arguments: godot::builtin::VarArray,
+    ) -> VarDictionary {
+        crate::script_api::native_static_bridge(self, method, arguments)
+    }
+    #[func]
+    fn get_embedded_source(&self) -> GString {
+        self.source_code.clone()
+    }
+    #[func]
+    fn set_embedded_source(&mut self, code: GString) {
+        if self.source_code != code {
+            self.source_code = code;
+            self.revision.fetch_add(1, Ordering::Release);
+        }
+    }
     #[func]
     fn native_contract_errors(&self) -> PackedStringArray {
         self.compiled_behavior()
@@ -323,8 +381,9 @@ impl IScriptExtension for RustScript {
         true
     }
     fn can_instantiate(&self) -> bool {
-        self.is_valid()
-            && (self.compiled_behavior().is_some() || Engine::singleton().is_editor_hint())
+        // A valid source-only script should take Godot's editor placeholder path
+        // until a new process loads the compiled Rust library.
+        self.is_valid() && self.compiled_behavior().is_some()
     }
     fn get_base_script(&self) -> Option<Gd<Script>> {
         self.ancestor_paths().ok()?;
@@ -537,8 +596,14 @@ impl IScriptExtension for RustScript {
                 .any(|item| item.name == method.to_string())
         })
     }
-    fn has_static_method(&self, _method: StringName) -> bool {
-        false
+    fn has_static_method(&self, method: StringName) -> bool {
+        crate::native_profile::statics()
+            && self.compiled_behavior().is_some_and(|behavior| {
+                behavior
+                    .static_methods()
+                    .iter()
+                    .any(|item| item.name == method.to_string())
+            })
     }
     fn get_method_info(&self, method: StringName) -> AnyDictionary {
         self.get_script_method_list()
@@ -629,6 +694,15 @@ impl IScriptExtension for RustScript {
         );
         if let Some(behavior) = self.compiled_behavior() {
             result.push(describe_method(behavior.as_ref(), &behavior.constructor()));
+            if crate::native_profile::statics() {
+                for method in behavior.static_methods() {
+                    let mut info = describe_method(behavior.as_ref(), &method)
+                        .try_cast_var_dictionary()
+                        .expect("static method dictionary");
+                    info.set("flags", MethodFlags::STATIC.ord() as i64);
+                    result.push(info.upcast_any_dictionary());
+                }
+            }
             for method in behavior.methods() {
                 if specific.iter().any(|kind| kind.name() == method.name) {
                     continue;
@@ -728,6 +802,7 @@ struct RustScriptInstance {
     batching: Rc<Cell<bool>>,
     language: Gd<ScriptLanguage>,
     behavior: runtime::Behavior,
+    parallel: Option<crate::parallel::Binding>,
     initialized: bool,
     cached_properties: RefCell<Vec<PropertyInfo>>,
     cached_reverts: RefCell<HashMap<StringName, Variant>>,
@@ -942,7 +1017,13 @@ impl RustScriptInstance {
             this.behavior.mark_metadata();
             return Ok(Variant::nil());
         }
-        if method == "_init" {
+        if method == "_init"
+            && !this
+                .behavior
+                .borrow()
+                .as_ref()
+                .is_some_and(|behavior| behavior.native_virtuals().contains(&"_init"))
+        {
             if this.initialized || crate::script_api::explicit_construction(this.owner_id) {
                 return Ok(Variant::nil());
             }
@@ -1111,6 +1192,21 @@ impl RustScriptInstance {
             .as_ref()
             .is_some_and(|behavior| behavior.is_editor_tool());
         this.can_execute = execution_allowed(this.placeholder, this.in_editor, is_tool);
+        if !this.can_execute {
+            this.parallel = None;
+        } else if !this
+            .parallel
+            .as_ref()
+            .is_some_and(|binding| binding.matches(&this.behavior))
+        {
+            let shared = Rc::clone(&this.behavior);
+            let endpoint = shared
+                .borrow()
+                .as_ref()
+                .and_then(|behavior| behavior.parallel_callbacks());
+            this.parallel =
+                endpoint.map(|endpoint| crate::parallel::Binding::create(endpoint, &shared));
+        }
         this.callbacks = if this.can_execute {
             script.callback_methods()
         } else {
@@ -1118,6 +1214,12 @@ impl RustScriptInstance {
         };
         if runtime::enabled() && (this.callbacks.process || this.callbacks.physics_process) {
             this.callbacks.ready = true;
+        }
+        if this.parallel.is_some() {
+            this.callbacks.process = true;
+            this.callbacks.physics_process = true;
+            this.callbacks.ready = true;
+            this.batching.set(false);
         }
         this.specific =
             crate::class_callbacks::active(&this.callbacks, &script.get_instance_base_type());
@@ -1169,7 +1271,9 @@ impl RustScriptInstance {
         let execute =
             execution_allowed(this.placeholder, this.in_editor, candidate.is_editor_tool());
         if !execute || candidate.restore_state(&snapshot) {
-            this.behavior.replace(candidate);
+            if !this.behavior.replace(candidate, execute) {
+                return;
+            }
             this.applied_revision.set(revision);
             Self::refresh_metadata(this, &script, revision);
         }
@@ -1235,6 +1339,7 @@ impl RustScriptInstance {
             line,
             locals,
             members,
+            owner: this.behavior.stamp(),
         });
         if debug::has_breakpoint(&path, line) {
             debug::break_now();
@@ -1272,6 +1377,7 @@ impl RustScriptInstance {
                         .map(|(info, value)| (info.property_name.to_string(), (*value).clone()))
                         .collect(),
                     members: debug::members(lease.get_mut()),
+                    owner: shared.stamp(),
                 });
                 if debug::has_breakpoint(&this.script.get_path().to_string(), line) {
                     debug::break_now();
@@ -1389,7 +1495,9 @@ impl RustScriptInstance {
             let result = match callback {
                 CallbackMethod::Ready => {
                     behavior.get_mut().ready(&mut this.base_mut());
-                    if !this.placeholder
+                    if this.parallel.is_some() {
+                        crate::parallel::ensure_runtime(&this.base_mut());
+                    } else if !this.placeholder
                         && (this.callbacks.process || this.callbacks.physics_process)
                     {
                         let owner = this.base_mut().clone();
@@ -1522,6 +1630,12 @@ impl ScriptInstance for RustScriptInstance {
     }
 
     fn on_notification(mut this: SiMut<Self>, what: i32, reversed: bool) {
+        if !godot::init::is_main_thread() {
+            if let Some(binding) = &this.parallel {
+                binding.notify(what, reversed);
+                return;
+            }
+        }
         if !script_thread() {
             return;
         }
@@ -1807,6 +1921,9 @@ impl ScriptInstance for RustScriptInstance {
             let mut result = PropertyInfo::new_var::<Variant>("");
             result.usage = PropertyUsageFlags::NONE;
             constructor_info.return_type = result;
+            if crate::native_profile::defaults() && !constructor.arguments.is_empty() {
+                constructor_info.default_arguments = behavior.method_default_arguments("_init");
+            }
             methods.push(constructor_info);
             for (index, method) in behavior.methods().iter().enumerate() {
                 if self
@@ -1842,10 +1959,11 @@ impl ScriptInstance for RustScriptInstance {
                     info.variant_type = behavior.method_return_type(method.name);
                     info
                 });
-                // Godot 4.7 MethodInfo(GDExtensionMethodInfo) interprets the pointer
-                // array as inline Variants. Keep instance defaults empty to avoid
-                // a native crash; resource dictionaries and call_other retain them.
-                // https://github.com/godotengine/godot/blob/4.7-stable/core/object/method_info.h
+                // The official 4.7.2 ABI misreads this pointer array. Only the
+                // separately negotiated engine fix may publish native defaults.
+                if crate::native_profile::defaults() && !method.arguments.is_empty() {
+                    info.default_arguments = behavior.method_default_arguments(method.name);
+                }
 
                 methods.push(info);
             }
@@ -1860,6 +1978,34 @@ impl ScriptInstance for RustScriptInstance {
         method: StringName,
         args: &[&Variant],
     ) -> Result<Variant, CallErrorType> {
+        let parallel_callback = if this.parallel.is_some()
+            && method == this.callback_names.process
+            && this.callbacks.process
+        {
+            Some(false)
+        } else if this.parallel.is_some()
+            && method == this.callback_names.physics_process
+            && this.callbacks.physics_process
+        {
+            Some(true)
+        } else {
+            None
+        };
+        if parallel_callback.is_some() {
+            if godot::init::is_main_thread() {
+                Self::refresh(&mut this);
+            }
+            if let Some(binding) = &this.parallel {
+                if args.len() != 1 {
+                    return Err(CallErrorType::InvalidArgument);
+                }
+                let Ok(delta) = args[0].try_to::<f64>() else {
+                    return Err(CallErrorType::InvalidArgument);
+                };
+                binding.call(parallel_callback.expect("matched callback"), delta);
+                return Ok(Variant::nil());
+            }
+        }
         if !script_thread() {
             return Err(CallErrorType::InvalidMethod);
         }

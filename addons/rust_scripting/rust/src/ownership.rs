@@ -1,5 +1,5 @@
 //! Main-thread lifetime tokens. They never keep an engine object or script alive.
-use crate::dispatch_state::State;
+use crate::dispatch_state::{OwnerStamp, State};
 use godot::{
     classes::{Node, Object},
     prelude::*,
@@ -115,4 +115,79 @@ pub(crate) fn defer_metadata(owner: &Gd<Object>, state: &State) {
         Variant::nil()
     })
     .call_deferred(&[]);
+}
+
+/// Resolve only during a main-thread debugger query. The stamp rejects replaced,
+/// detached and refreshed behaviors, including a new script on the same object.
+pub(crate) fn instance_for_stamp(
+    stamp: OwnerStamp,
+) -> Option<godot::meta::conv::RawPtr<*mut std::ffi::c_void>> {
+    if !godot::init::is_main_thread() {
+        return None;
+    }
+    let state = OWNERS.with(|owners| owners.borrow().get(&stamp.owner).and_then(Weak::upgrade))?;
+    let instance = state.instance_for_stamp(stamp)?;
+    let owner = Gd::<Object>::try_from_instance_id(stamp.owner).ok()?;
+    if owner
+        .try_cast::<Node>()
+        .is_ok_and(|node| node.is_queued_for_deletion())
+    {
+        return None;
+    }
+    Some(instance)
+}
+
+/// Main-thread application of value-only commands from a parallel callback.
+pub(crate) enum OwnerResolution {
+    Stale,
+    Busy,
+    Ready(Gd<Object>),
+}
+pub(crate) fn owner_for_stamp(stamp: OwnerStamp) -> OwnerResolution {
+    if !godot::init::is_main_thread() {
+        return OwnerResolution::Stale;
+    }
+    let Some(state) =
+        OWNERS.with(|owners| owners.borrow().get(&stamp.owner).and_then(Weak::upgrade))
+    else {
+        return OwnerResolution::Stale;
+    };
+    if state.stamp() != Some(stamp) {
+        return OwnerResolution::Stale;
+    }
+    let Ok(owner) = Gd::<Object>::try_from_instance_id(stamp.owner) else {
+        return OwnerResolution::Stale;
+    };
+    if owner
+        .clone()
+        .try_cast::<Node>()
+        .is_ok_and(|node| node.is_queued_for_deletion())
+    {
+        return OwnerResolution::Stale;
+    }
+    if state.borrow().is_none() {
+        return OwnerResolution::Busy;
+    }
+    OwnerResolution::Ready(owner)
+}
+
+/// Cold editor deletion guard; no counters or path polling on runtime callbacks.
+pub(crate) fn has_script_instances(script_id: InstanceId) -> bool {
+    if !godot::init::is_main_thread() {
+        return true;
+    }
+    let ids = OWNERS.with(|owners| {
+        owners
+            .borrow()
+            .iter()
+            .filter(|(_, state)| state.strong_count() > 0)
+            .map(|(id, _)| *id)
+            .collect::<Vec<_>>()
+    });
+    ids.into_iter().any(|id| {
+        Gd::<Object>::try_from_instance_id(id)
+            .ok()
+            .and_then(|owner| owner.get_script())
+            .is_some_and(|script| script.instance_id() == script_id)
+    })
 }

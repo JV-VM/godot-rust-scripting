@@ -2,7 +2,7 @@
 """Native virtuals, real GUI/picking delivery, and freed-signal-provider recovery."""
 import argparse,json
 from pathlib import Path
-from qualification_common import Fixture,write_json
+from qualification_common import Fixture,write_json, display_args, driver_args, DISPLAY_NAME
 
 def script(base,fields,body):
  return '// godot-rust-script\n// godot-rust-base: '+base+'\nuse godot::prelude::*;\n#[derive(Default,crate::RustScriptProperties)]pub struct Script{'+fields+'}\n#[crate::rust_script(fields)]impl Script{'+body+'}\n'
@@ -106,10 +106,19 @@ def main():
  try:
   for name,source in SOURCES.items():f.write(name,source)
   f.build();f.write('probe.gd',PROBE)
-  prefix=['--display-driver','x11','--rendering-method','gl_compatibility','--rendering-driver','opengl3','--audio-driver','Dummy'] if a.gui else ['--headless']
+  prefix=[*display_args(), '--rendering-method','gl_compatibility',*driver_args(), '--audio-driver','Dummy'] if a.gui else ['--headless']
   output=f.run('runtime',[f.godot,*prefix,'--path',str(f.project),'--script','res://probe.gd'],timeout=120)
   if 'NATIVE_RUNTIME_PASS' not in output or 'ERROR:' in output:raise RuntimeError(output[-7000:])
-  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':'x11' if a.gui else 'headless','checks':['animation-process','native-tooltip','gui-hit-test','shortcut-input','resource-reset','2d-picking','3d-picking','signature-rejection','signal-emission','worker-signal','refcounted-provider-freed','provider-freed','scope-cancel','owner-freed']})
+  write_json(f.root/'result.json',{'status':'pass','provenance':f.provenance,'display':DISPLAY_NAME if a.gui else 'headless','checks':['animation-process','native-tooltip','gui-hit-test','shortcut-input','resource-reset','2d-picking','3d-picking','signature-rejection','signal-emission','worker-signal','refcounted-provider-freed','provider-freed','scope-cancel','owner-freed'],
+      'contract_assertions': [{'id': 'feature.signal-futures',
+        'status': 'pass',
+        'delivery': 'workflow',
+        'checks': ['signal-emission',
+                   'worker-signal',
+                   'refcounted-provider-freed',
+                   'provider-freed',
+                   'scope-cancel',
+                   'owner-freed']}]})
   print('Native virtual/input/signal lifecycle PASS')
  except Exception as error:write_json(f.root/'result.json',{'status':'fail','error':str(error)});raise
 if __name__=='__main__':main()

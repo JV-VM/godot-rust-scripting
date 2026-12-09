@@ -116,6 +116,35 @@ pub struct ScriptSignal {
 
 /// Implement this trait in each attached `.rs` file.
 pub trait RustObjectScript {
+    /// Recording-only factory for the script selected in project settings.
+    fn movie_writer(&self) -> Option<(&'static str, Box<dyn crate::native_movie::Writer>)> {
+        None
+    }
+
+    /// Opt-in processing endpoint with independent Send + Sync state. Declare
+    /// process/physics_process hooks to select engine scheduling; their bodies
+    /// are replaced by this endpoint, including on the main thread.
+    fn parallel_callbacks(&self) -> Option<std::sync::Arc<dyn crate::parallel::ParallelScript>> {
+        None
+    }
+    /// Install an independent typed native physics endpoint on RustPhysicsSpace2D.
+    fn native_space_2d(&self) -> Option<std::sync::Arc<dyn crate::native_spaces::Space2D>> {
+        None
+    }
+    fn native_space_3d(&self) -> Option<std::sync::Arc<dyn crate::native_spaces_3d::Space3D>> {
+        None
+    }
+    /// Install typed buffer callbacks on RustPhysicsServer2D/3D.
+    fn native_physics_server_2d(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::native_physics_server::ServerQueries2D>> {
+        None
+    }
+    fn native_physics_server_3d(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::native_physics_server::ServerQueries3D>> {
+        None
+    }
     /// Metadata/conversion-only validation for inert editor storage; never a setter.
     fn validate_property_value(&self, _name: &str, _value: &Variant) -> Option<bool> {
         None
@@ -350,6 +379,40 @@ impl CompositeScript {
 }
 
 impl RustNodeScript for CompositeScript {
+    fn parallel_callbacks(&self) -> Option<std::sync::Arc<dyn crate::parallel::ParallelScript>> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.parallel_callbacks())
+    }
+    fn native_space_3d(&self) -> Option<std::sync::Arc<dyn crate::native_spaces_3d::Space3D>> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.native_space_3d())
+    }
+    fn native_space_2d(&self) -> Option<std::sync::Arc<dyn crate::native_spaces::Space2D>> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.native_space_2d())
+    }
+    fn native_physics_server_2d(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::native_physics_server::ServerQueries2D>> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.native_physics_server_2d())
+    }
+    fn native_physics_server_3d(
+        &self,
+    ) -> Option<std::sync::Arc<dyn crate::native_physics_server::ServerQueries3D>> {
+        self.layers
+            .iter()
+            .rev()
+            .find_map(|layer| layer.native_physics_server_3d())
+    }
     fn reentrant_property_snapshot(&self) -> bool {
         self.layers
             .iter()
@@ -1020,6 +1083,9 @@ mod generated;
 
 pub fn create(path: &str) -> Option<Box<dyn RustNodeScript>> {
     generated::create(&crate::source_identity::compiled_path(path))
+}
+pub(crate) fn create_embedded(source: &str) -> Option<Box<dyn RustNodeScript>> {
+    generated::create_embedded(source)
 }
 pub(crate) fn compiled_uid_path(uid: &str) -> Option<&'static str> {
     generated::compiled_uid_path(uid)

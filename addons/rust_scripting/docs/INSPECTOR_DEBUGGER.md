@@ -106,3 +106,9 @@ python3 addons/rust_scripting/tests/editor_integration_smoke.py
 The suite packages the add-on, copies it to an unrelated project with spaces in its path, builds it, imports it, runs per-node and batched Inspector/serialization probes, starts the real EditorInspector/undo probe, and runs local and TCP debugger probes. With the matching release template it exports and runs the serialization/recovery probe as a game. Evidence is local Linux x86_64; the CI definition includes the suite but remote CI/platform execution is not implied.
 
 Native Rust changes still need a new game process or an editor build/restart. Batching remains experimental. See [export coverage](EXPORTING.md) and [release gates](ROADMAP.md).
+
+## Native script instance identity
+
+`_debug_get_stack_level_instance` returns the SDK factory's exact opaque engine instance, not its Rust userdata, an object ID or a cast `Gd`. A frame captures a plain owned owner/instance/revision stamp. On a main-thread query it resolves through weak state, validates generation and object liveness, and rejects queued deletion. Detach clears the pointer before unbinding; a replacement instance on the same owner has a new serial. Refresh invalidates previously captured origins even when the C++ instance stays the same. Worker origins remain `Send + Sync` plain data; they cannot resolve engine pointers from worker threads. Panic snapshots retain no native instance.
+
+Run the independent native test with `python3 addons/rust_scripting/tests/debug_instance_smoke.py --output /outside/project/debug-instance`. `GODOT_BIN` must point to the pinned executable. It covers invalid levels, live/detached/replaced/refreshed/freed/queued identities, then drives the real TCP debugger and requires its native `self` variable. This adds no pointer lookup to ordinary callbacks while the debugger is inactive.

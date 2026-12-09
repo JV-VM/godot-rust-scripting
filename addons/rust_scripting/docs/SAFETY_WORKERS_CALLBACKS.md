@@ -21,9 +21,34 @@ Without opt-in, reentrant reads of Rust properties fail with an explicit diagnos
 
 Setter/callback panic handling restores the extracted behavior, discards pending events where applicable and reports the failure. It does **not** roll back Rust field mutations or engine side effects performed before a panic. `panic=abort` cannot support this contract and is rejected at compile time; use Cargo's default `panic=unwind` strategy.
 
-Use `queue_free` or deferred script replacement for the active owner. Direct `free` or immediate script replacement during its own active callback remains outside the supported engine/binding lifetime contract. Direct destruction from a worker or concurrent access to an attached Rust behavior is not supported. Script instances/callbacks/properties are main-thread APIs; scene sub-thread-group dispatch is rejected with diagnostics and can resume after switching back to main-thread processing. Creating Rust script instances during background Resource loading is likewise rejected: load/instantiate these script-bearing objects on the main thread. Owned pure Rust computations are the parallel path.
+Use `queue_free` or deferred script replacement for the active owner. Direct `free` or immediate script replacement during its own active callback remains outside the supported engine/binding lifetime contract. Direct destruction from a worker or concurrent access to an attached Rust behavior is not supported. Legacy ScriptInstance behavior/callbacks/properties require main; legacy scene sub-thread dispatch is rejected and can resume after switching back. In dev.6, the explicit synchronized `parallel::ParallelScript` endpoint supports process/physics in real thread groups with value-only main handoff. It does not move the main behavior; see [the endpoint contract](NATIVE_ENDPOINTS.md). Creating Rust script instances during background Resource loading is likewise rejected: load/instantiate these script-bearing objects on the main thread. Owned pure Rust computations are the parallel path.
 
 ## WorkerThreadPool API
+
+### Batch mutation regression in 0.1.12-dev.5
+
+Batch dispatch temporarily owns the active schedule. A callback may cause another
+participant to run `_ready` again through `request_ready` and reparenting. Registrations
+made during that interval replace the existing entry for the same owner ID when the
+schedule is returned; they are not appended as duplicate participants. A replacement
+script registration likewise supersedes the old entry. New entries run on a later
+manager tick, and the dirty schedule is rebuilt before using its order again.
+
+The `tree_changed` listener marks the separate schedule without borrowing the running
+manager. It is disconnected when the manager exits. `refresh_schedule` also avoids
+borrowing the manager, allowing calls from a synchronous participant signal. Manager
+exit restores ordinary per-node delivery; recreating it installs one new listener.
+`tests/batch_mutation_smoke.py` exercises these paths in real engine processes,
+including disable/detach after re-registration. This bounded mutation fix does not
+establish equivalence with mixed-language ordering, thread groups or arbitrary
+synchronous reentrant behavior calls.
+
+`tests/core_contract_smoke.py` copies the exact checksummed SDK crate into its external
+fixture and adds entry logging only to foreign ABI callbacks. Original and patched
+hashes/diff, logs, semantic checks and positive observations are retained. No trace
+counters or patched bindings ship with the plugin. `tests/native_buffer_guard_smoke.py`
+confirms the 23 mandatory signature refusals and actual opaque integer marshalling
+from native ray queries; it deliberately emits no buffer contract approvals.
 
 Godot's [WorkerThreadPool](https://docs.godotengine.org/en/stable/classes/class_workerthreadpool.html) owns task scheduling. The bridge joins completed jobs through its main-thread reaper and waits for outstanding callbacks before extension shutdown.
 

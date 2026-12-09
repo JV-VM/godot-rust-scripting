@@ -24,12 +24,13 @@ def relative_path(value):
 def restore(staging,output):
     journal=staging/'publication.json'
     if not journal.exists():return
-    record=json.loads(journal.read_text())
+    record=json.loads(journal.read_text(encoding='utf-8'))
     if record.get('schema')!=1 or record.get('output')!=str(output):raise ValueError('Export recovery journal belongs to another output')
+    output_root=output.parent.resolve()
     rows=record['files']
     for row in reversed(rows):
         path=relative_path(row['path']);target=output.parent/path
-        if not target.parent.resolve().is_relative_to(output.parent):raise ValueError('Export target parent escapes output')
+        if not target.parent.resolve().is_relative_to(output_root):raise ValueError('Export target parent escapes output')
         if row['previous'] is None:
             if target.is_file() or target.is_symlink():target.unlink()
         elif not target.exists() or digest(target)!=row['previous']:
@@ -49,17 +50,19 @@ def recover(output):
         if staging.is_symlink() or not staging.is_dir():continue
         journal=staging/'publication.json'
         if not journal.is_file():continue
-        if json.loads(journal.read_text()).get('output')!=str(output):continue
+        if json.loads(journal.read_text(encoding='utf-8')).get('output')!=str(output):continue
         restore(staging,output);shutil.rmtree(staging)
 
 
 def publish(stage,staging,output):
+    output_root=output.parent.resolve()
+    stage_root=stage.resolve()
     rows=[]
     for file in sorted(stage.rglob('*')):
         if file.is_dir() and not file.is_symlink():continue
         path=file.relative_to(stage);relative_path(str(path));target=output.parent/path
-        if not target.parent.resolve().is_relative_to(output.parent):raise ValueError('Output parent symlink escapes publication root')
-        if file.is_symlink() and not file.resolve().is_relative_to(stage):raise ValueError('Export symlink escapes payload')
+        if not target.parent.resolve().is_relative_to(output_root):raise ValueError('Output parent symlink escapes publication root')
+        if file.is_symlink() and not file.resolve().is_relative_to(stage_root):raise ValueError('Export symlink escapes payload')
         previous=None
         if target.exists() or target.is_symlink():
             if target.is_dir():raise ValueError('Cannot overwrite output directory with a file')

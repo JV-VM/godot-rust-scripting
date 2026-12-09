@@ -19,7 +19,7 @@ def command(args, env, log=None, timeout=600):
     result = subprocess.run([str(x) for x in args], env=env, capture_output=True, text=True, timeout=timeout)
     output = result.stdout + result.stderr
     if log:
-        Path(log).write_text(output)
+        Path(log).write_text(output, encoding='utf-8')
     if result.returncode:
         raise RuntimeError(output[-8000:])
     return output
@@ -45,18 +45,18 @@ def main():
     (tools/'_sc_').touch()
     settings=tools/'editor_data'
     settings.mkdir(exist_ok=True)
-    (settings/'editor_settings-4.7.tres').write_text('[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "'+str(a.sdk)+'"\nexport/android/java_sdk_path = "'+str(a.java)+'"\n')
+    (settings/'editor_settings-4.7.tres').write_text('[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "'+str(a.sdk)+'"\nexport/android/java_sdk_path = "'+str(a.java)+'"\n', encoding='utf-8')
     keystore=root/'validation-debug.keystore'
     if not keystore.exists():
         command([a.java/'bin/keytool','-genkeypair','-keystore',keystore,'-alias','androiddebugkey','-storepass','android','-keypass','android','-dname','CN=Rust Integration Validation','-keyalg','RSA','-keysize','2048','-validity','365'],env)
     run_marker='RUST_ANDROID_RUN_'+str(time.time_ns())
     probe=PROBE.replace('func _ready():', 'func _ready():\n    print("'+run_marker+'")').replace('# ANDROID_LIFECYCLE_WAIT','print("RUST_ANDROID_READY")\n    await get_tree().create_timer(12).timeout')
-    (project/'probe.gd').write_text(probe)
+    (project/'probe.gd').write_text(probe, encoding='utf-8')
     config=project/'project.godot'
-    text=config.read_text()
+    text=config.read_text(encoding='utf-8')
     if 'textures/vram_compression/import_etc2_astc' not in text:
-        config.write_text(text.replace('renderer/rendering_method="gl_compatibility"', 'renderer/rendering_method="gl_compatibility"\ntextures/vram_compression/import_etc2_astc=true'))
-    base=(project/'export_presets.cfg').read_text().split('[preset.1]')[0]
+        config.write_text(text.replace('renderer/rendering_method="gl_compatibility"', 'renderer/rendering_method="gl_compatibility"\ntextures/vram_compression/import_etc2_astc=true'), encoding='utf-8')
+    base=(project/'export_presets.cfg').read_text(encoding='utf-8').split('[preset.1]')[0]
     def export(arch,index):
         apk=root/f'android-{arch}/rust-validation.apk'
         options=f'''\n[preset.{index}]
@@ -80,7 +80,7 @@ keystore/debug="{keystore}"
 keystore/debug_user="androiddebugkey"
 keystore/debug_password="android"
 '''
-        with (project/'export_presets.cfg').open('a') as stream: stream.write(options)
+        with (project/'export_presets.cfg').open('a', encoding='utf-8') as stream: stream.write(options)
         command([sys.executable, project/'addons/rust_scripting/tools/export_game.py','--godot',godot,'--project',project,'--os','android','--arch',arch,'--debug','--preset',f'Android {arch}','--output',apk],env,root/f'android-{arch}-export.log')
         abi='arm64-v8a' if arch=='arm64' else arch
         with zipfile.ZipFile(apk) as z:
@@ -95,7 +95,7 @@ keystore/debug_password="android"
         command([signers[-1], 'verify', apk],env,root/f'android-{arch}-signature.log')
         print('Signed APK and native payload: '+arch+' OK',flush=True)
         return apk
-    (project/'export_presets.cfg').write_text(base)
+    (project/'export_presets.cfg').write_text(base, encoding='utf-8')
     arm_apk=export('arm64',1)
     adb=[a.sdk/'platform-tools/adb']
     if a.serial:adb += ['-s',a.serial]
@@ -115,7 +115,7 @@ keystore/debug_password="android"
         deadline=time.monotonic()+timeout
         while time.monotonic()<deadline:
             output=command([*adb,'logcat','-d','-v','brief','godot:V','Godot:V','AndroidRuntime:E','*:S'],env)
-            (root/'android-runtime.log').write_text(output)
+            (root/'android-runtime.log').write_text(output, encoding='utf-8')
             if run_marker in output and marker in output[output.rfind(run_marker):]:return output[output.rfind(run_marker):]
             if run_marker in output and 'FATAL EXCEPTION' in output[output.rfind(run_marker):]:
                 raise RuntimeError(output[-8000:])

@@ -1,0 +1,67 @@
+// godot-rust-script
+// godot-rust-base: Node
+use godot::classes::Object;
+use godot::prelude::*;
+
+use crate::tasks::{self, OwnerTask};
+
+/// Runs a pathfinding search on Godot's WorkerThreadPool and applies the result on the main thread.
+#[derive(Default, crate::RustScriptProperties)]
+pub struct Script {
+    pending: Option<OwnerTask<Option<Vec<(i32, i32)>>>>,
+    last_path_len: i64,
+}
+
+#[crate::rust_script(fields)]
+impl Script {
+    #[signal]
+    fn path_found(length: i64) {}
+
+    /// Starts a search on a size x size grid. Returns false if a search is already running.
+    #[func]
+    fn request_path(&mut self, #[owner] owner: &mut Gd<Object>, size: i64) -> bool {
+        if self.pending.is_some() {
+            return false;
+        }
+        let size = size.clamp(2, 512) as i32;
+        // Only owned, Send data goes to the worker: no Gd, no scene access.
+        let grid = game_core::grid::Grid::open(size, size);
+        match tasks::spawn_for(owner, move |cancel| {
+            if cancel.is_cancelled() {
+                return None;
+            }
+            grid.shortest_path((0, 0), (size - 1, size - 1))
+        }) {
+            Ok(task) => {
+                self.pending = Some(task);
+                true
+            }
+            Err(error) => {
+                godot_error!("Could not start pathfinding: {error:?}");
+                false
+            }
+        }
+    }
+
+    #[func]
+    fn last_path_len(&self) -> i64 {
+        self.last_path_len
+    }
+
+    #[callback]
+    fn process(&mut self, _owner: &mut Gd<Object>, _delta: f64) {
+        let Some(task) = self.pending.as_mut() else { return };
+        match task.try_take() {
+            Ok(None) => {} // still running
+            Ok(Some((mut owner, path))) => {
+                self.pending = None;
+                self.last_path_len = path.map_or(-1, |p| p.len() as i64);
+                owner.emit_signal("path_found", &[self.last_path_len.to_variant()]);
+            }
+            Err(error) => {
+                self.pending = None;
+                godot_error!("Pathfinding failed: {error:?}");
+            }
+        }
+    }
+}
