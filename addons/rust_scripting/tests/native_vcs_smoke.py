@@ -9,6 +9,10 @@ from pathlib import Path
 from qualification_common import Fixture, write_json, isolated_godot
 
 
+AUTH_SETTINGS_OBSERVATION = 'auth-settings-forwarded'
+AUTH_SETTINGS_CHECK = 'credentials-applied'
+
+
 HOST = r'''use godot::builtin::AnyDictionary;
 use godot::classes::{EditorVcsInterface, IEditorVcsInterface, ResourceLoader, Script};
 use godot::classes::notify::ObjectNotification;
@@ -96,7 +100,7 @@ impl Script {
                         private: GString, passphrase: GString) {
         if user == "fixture-user" && password.is_empty() &&
             public == "/fixture/public" && private == "/fixture/private" && passphrase.is_empty() {
-            godot_print!("VCS_CONTRACT credentials");
+            godot_print!("VCS_CONTRACT auth-settings-forwarded");
         }
     }
 
@@ -425,7 +429,7 @@ HOOK_CHECKS = {
     '_discard_file': ('discard', 'discard-removes-file'),
     '_get_diff': ('diff 2', 'diff-input-and-native-render'),
     '_get_vcs_name': ('vcs-name', 'native-dialog-uses-backend-name'),
-    '_set_credentials': ('credentials', 'credentials-applied'),
+    '_set_credentials': (AUTH_SETTINGS_OBSERVATION, AUTH_SETTINGS_CHECK),
     '_create_branch': ('create-branch', 'created-branch-visible'),
     '_remove_branch': ('remove-branch', 'removed-branch-disappears'),
     '_create_remote': ('create-remote', 'created-remote-visible'),
@@ -467,7 +471,7 @@ def main():
                            if line.startswith('VCS_PROBE ')))
     if any(line.startswith(('ERROR:', 'SCRIPT ERROR:')) for line in output.splitlines()):
         raise RuntimeError(output[-8000:])
-    checks['credentials-applied'] = 'VCS_CONTRACT credentials' in output.splitlines()
+    checks[AUTH_SETTINGS_CHECK] = f'VCS_CONTRACT {AUTH_SETTINGS_OBSERVATION}' in output.splitlines()
     checks['remote-control-buttons'] = checks.get('remote-control-buttons', False) and 'VCS_CONTRACT push true' in output
     assertions = []
     failures = {}
