@@ -1,9 +1,11 @@
 """Cargo text belongs to the user, including aliases, workspace/target policies."""
+import hashlib
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'rust'))
 import sync_libraries as sync
 from script_inputs import prepare
@@ -92,5 +94,28 @@ class CargoSync(unittest.TestCase):
             Path(str(script)+'.uid').write_text('uid://abc', encoding='utf-8')
             prepare(root);self.assertEqual(json.loads(inventory.read_text(encoding='utf-8'))[0]['uid'],'uid://abc')
             script.unlink();prepare(root);self.assertEqual(json.loads(inventory.read_text(encoding='utf-8')),[])
+
+    def test_inventory_preserves_markers_split_across_reads(self):
+        with tempfile.TemporaryDirectory() as directory:
+            project, manifest = self.fixture(directory)
+            included = {
+                'attached.rs': b' ' * 34 + b'// godot-rust-script' + b'\t' * 24 + b'\r\nstruct Script;\n',
+                'packed.tscn': b'x' * 35 + b'type="RustScript"\n' + b'x' * 100,
+                'packed.tres': b'type="RustScript"',
+            }
+            ignored = {
+                'pure.rs': b'\n// godot-rust-script\n',
+                'wrong_marker.rs': b'// godot-rust-script extra\n',
+                'unrelated.tscn': b'x' * 150,
+            }
+            for name, data in (included | ignored).items():
+                (project / name).write_bytes(data)
+            with patch('script_inputs.CHUNK_SIZE', 37):
+                inventory = prepare(manifest.parent)
+            rows = json.loads(inventory.read_text(encoding='utf-8'))
+            self.assertEqual(
+                {row['path']: row['sha256'] for row in rows},
+                {name: hashlib.sha256(data).hexdigest() for name, data in included.items()},
+            )
 
 if __name__=='__main__':unittest.main()

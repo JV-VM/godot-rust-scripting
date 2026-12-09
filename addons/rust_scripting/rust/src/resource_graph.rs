@@ -212,33 +212,28 @@ fn read(path: &GString) -> Option<PackedByteArray> {
     if length > LIMIT + UID_HEADER {
         return None;
     }
-    let bytes = file.get_buffer(length as i64);
-    let raw = bytes.as_slice();
-    let payload = if raw.starts_with(UID_MAGIC) {
-        embedded_uid(raw)?;
-        &raw[UID_HEADER..]
+    let header = file.get_buffer(UID_HEADER.min(length) as i64);
+    let offset = if header.as_slice().starts_with(UID_MAGIC) {
+        embedded_uid(header.as_slice())?;
+        UID_HEADER
     } else {
-        raw
+        0
     };
-    (payload.len() <= LIMIT && payload.starts_with(b"RUSTGRAPH1\n"))
-        .then(|| PackedByteArray::from(payload))
+    let payload_len = length - offset;
+    if payload_len > LIMIT {
+        return None;
+    }
+    file.seek(offset as u64);
+    let payload = file.get_buffer(payload_len as i64);
+    (payload.len() == payload_len && payload.as_slice().starts_with(b"RUSTGRAPH1\n"))
+        .then_some(payload)
 }
 
 fn publish_graph(path: &GString, payload: &[u8], uid: Option<i64>) -> Error {
-    let Some(uid) = uid else {
-        return publish(path, payload);
-    };
-    let mut bytes = Vec::with_capacity(UID_HEADER + payload.len());
-    bytes.extend_from_slice(UID_MAGIC);
-    bytes.extend_from_slice(&uid.to_le_bytes());
-    bytes.extend_from_slice(payload);
-    publish(path, &bytes)
-}
-fn publish(path: &GString, bytes: &[u8]) -> Error {
     let absolute = godot::classes::ProjectSettings::singleton()
         .globalize_path(path)
         .to_string();
-    match atomic_write(std::path::Path::new(&absolute), bytes) {
+    match atomic_write(std::path::Path::new(&absolute), payload, uid) {
         Ok(()) => Error::OK,
         Err(error) => {
             godot_error!("Rust resource graph publication failed: {}", error);
@@ -247,7 +242,7 @@ fn publish(path: &GString, bytes: &[u8]) -> Error {
     }
 }
 
-fn atomic_write(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+fn atomic_write(path: &std::path::Path, payload: &[u8], uid: Option<i64>) -> std::io::Result<()> {
     static SERIAL: AtomicU64 = AtomicU64::new(0);
     let parent = path
         .parent()
@@ -281,7 +276,11 @@ fn atomic_write(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
         if let Ok(metadata) = std::fs::metadata(path) {
             file.set_permissions(metadata.permissions())?;
         }
-        file.write_all(bytes)?;
+        if let Some(uid) = uid {
+            file.write_all(UID_MAGIC)?;
+            file.write_all(&uid.to_le_bytes())?;
+        }
+        file.write_all(payload)?;
         file.sync_all()?;
         drop(file);
         std::fs::rename(&temporary, path)

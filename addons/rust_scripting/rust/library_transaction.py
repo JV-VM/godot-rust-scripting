@@ -52,13 +52,19 @@ def copy_checked(source: Path, destination: Path) -> None:
 
 def probe(source: Path, godot: str) -> None:
     """A real isolated Godot process checks registration before promotion."""
+    # Load the candidate in place. Copying large debug libraries into the
+    # temporary project can consume hundreds of MB when the temp dir is tmpfs.
+    library = json.dumps(source.resolve(strict=True).as_posix(), ensure_ascii=False)
     with tempfile.TemporaryDirectory(prefix='rust-native-validation-') as temp:
         root = Path(temp)
-        copy_checked(source, root/source.name)
         (root/'project.godot').write_text('config_version=5\n[application]\nconfig/name="Rust native candidate validation"\n', encoding='utf-8')
         (root/'.godot').mkdir()
         (root/'.godot/extension_list.cfg').write_text('res://candidate.gdextension\n', encoding='utf-8')
-        (root/'candidate.gdextension').write_text('[configuration]\nentry_symbol="gdext_rust_init"\ncompatibility_minimum="4.7"\nreloadable=false\n[libraries]\nlinux="res://'+source.name+'"\nwindows="res://'+source.name+'"\nmacos="res://'+source.name+'"\n', encoding='utf-8')
+        (root/'candidate.gdextension').write_text(
+            '[configuration]\nentry_symbol="gdext_rust_init"\ncompatibility_minimum="4.7"\n'
+            f'reloadable=false\n[libraries]\nlinux={library}\nwindows={library}\nmacos={library}\n',
+            encoding='utf-8',
+        )
         (root/'probe.gd').write_text('''extends SceneTree
 func _initialize():
     var found=false

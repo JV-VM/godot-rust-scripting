@@ -2,6 +2,13 @@
 
 This log describes changes to the installable Rust Scripting add-on. Release candidates require the Linux qualification gate; experimental features and unvalidated platforms remain separate; [the roadmap](docs/ROADMAP.md) distinguishes implementation from validated platform support.
 
+## 0.1.12-dev.42 — lower memory use
+
+- Validate the staged native candidate in place, avoiding a temporary copy of the debug library.
+- Scan text scenes in chunks in the editor and build helper, and read and write resource graph UID headers separately from the graph payload.
+- Start rust-analyzer on demand when there is Rust analysis work. An empty buffer list only updates an existing session.
+- See the [500 MB memory measurements](docs/OPTIMIZATION.md#500-mb-memory-budget) for the exported Linux test project, editor, and clean build.
+
 ## 0.1.12-dev.41 — game development guide
 
 - Add `docs/GAME_DEVELOPMENT_GUIDE.md` with tested examples in `examples/guide/` and `tests/guide_examples_smoke.py`.

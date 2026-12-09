@@ -19,6 +19,8 @@ const SOURCE_HASH_AUDIT_BATCH := 16
 const SOURCE_EVENT_AUDIT_BATCH := 16
 const SOURCE_INVENTORY_INTERVAL_MS := 30000
 const SOURCE_EVENT_DEBOUNCE_MS := 400
+const SOURCE_READ_CHUNK := 256 * 1024
+const RUST_SCENE_MARKER := 'type="RustScript"'
 const RustExportPlugin = preload("res://addons/rust_scripting/export.gd")
 const RustSyntaxHighlighter = preload("res://addons/rust_scripting/rust_highlighter.gd")
 const PureModuleMenu = preload("res://addons/rust_scripting/pure_module_menu.gd")
@@ -2013,11 +2015,33 @@ func _source_hash(path: String, force_hash: bool) -> String:
 	var metadata := _source_metadata(path)
 	if metadata.is_empty():
 		return ""
-	var digest := FileAccess.get_sha256(path)
-	if (path.ends_with(".tscn") or path.ends_with(".tres")) and not FileAccess.get_file_as_string(path).contains('type="RustScript"'):
-		digest = "container:plain"
+	var digest := _text_container_hash(path) if path.ends_with(".tscn") or path.ends_with(".tres") else FileAccess.get_sha256(path)
 	_source_fingerprints[path] = {"metadata": metadata, "modified_time": FileAccess.get_modified_time(path), "hash": digest}
 	return digest
+
+
+func _text_container_hash(path: String) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ""
+	var context := HashingContext.new()
+	if context.start(HashingContext.HASH_SHA256) != OK:
+		return ""
+	var remaining := file.get_length()
+	var found_marker := false
+	var tail := ""
+	while remaining > 0:
+		var count := mini(remaining, SOURCE_READ_CHUNK)
+		var bytes := file.get_buffer(count)
+		if bytes.size() != count or context.update(bytes) != OK:
+			return ""
+		remaining -= count
+		if not found_marker:
+			# Search for the ASCII marker without decoding the entire UTF-8 scene.
+			var text := tail + bytes.get_string_from_ascii()
+			found_marker = text.contains(RUST_SCENE_MARKER)
+			tail = text.right(RUST_SCENE_MARKER.length() - 1)
+	return context.finish().hex_encode() if found_marker else "container:plain"
 
 
 func _source_metadata(path: String) -> String:

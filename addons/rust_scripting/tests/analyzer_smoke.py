@@ -21,6 +21,23 @@ func _enter_tree() -> void:
     _run.call_deferred()
 
 func _run() -> void:
+    for i in range(10):
+        await get_tree().process_frame
+    var language: Object
+    for i in range(Engine.get_script_language_count()):
+        var candidate := Engine.get_script_language(i)
+        if candidate.has_method("analyzer_metrics"):
+            language = candidate
+            break
+    if language == null:
+        push_error("Rust language unavailable")
+        get_tree().quit(1)
+        return
+    language.call("analyzer_open_buffers", "{}")
+    if JSON.parse_string(language.call("analyzer_metrics")).started:
+        push_error("rust-analyzer started without an open Rust document")
+        get_tree().quit(1)
+        return
     for path in ["res://Scripts/worker.rs", "res://pure_core/src/lib.rs"]:
         var script: Script = load(path)
         if script == null:

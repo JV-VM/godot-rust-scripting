@@ -487,10 +487,22 @@ pub fn open_buffers(root: &str, buffers: &str) {
     if buffers.len() > 8 * 1024 * 1024 {
         return;
     }
-    if let (Some((_, shared)), Ok(values)) = (
-        sender(root),
-        serde_json::from_str::<HashMap<String, String>>(buffers),
-    ) {
+    let Ok(values) = serde_json::from_str::<HashMap<String, String>>(buffers) else {
+        return;
+    };
+    // An empty snapshot can close documents on an existing client. During
+    // startup or command-line export it has no documents to send at all.
+    let shared = if values.is_empty() {
+        slot()
+            .lock()
+            .unwrap()
+            .as_ref()
+            .filter(|client| client.root == root)
+            .map(|client| client.shared.clone())
+    } else {
+        sender(root).map(|(_, shared)| shared)
+    };
+    if let Some(shared) = shared {
         shared.lock().unwrap().pending_buffers = Some(values);
     }
 }
