@@ -43,7 +43,7 @@ def ignored(directory: str, names: list[str]) -> set[str]:
 
 def canonicalize_vendor_text(addon: Path) -> None:
     """Release text uses LF regardless of checkout settings; user projects are untouched."""
-    suffixes={'.gd','.cfg','.toml','.rs','.py','.md','.svg','.json','.yaml','.yml','.lock','.template','.example','.txt','.uid','.patch'}
+    suffixes={'.gd','.cfg','.toml','.rs','.cpp','.py','.md','.svg','.json','.yaml','.yml','.lock','.template','.example','.txt','.uid','.patch'}
     for path in addon.rglob('*'):
         if not path.is_file() or (path.suffix not in suffixes and path.name not in {'LICENSE','.gitignore','.gdignore'}):continue
         data=path.read_bytes();data.decode('utf-8')
